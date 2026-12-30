@@ -137,6 +137,7 @@ export const gen3Nhl5Board = {
     alarmLabel: "規制・緊急表示（国道19号実機再現・赤/橙 3色LED）",
     auxLabel: "工事・気象・所要時間表示（左端シンボル付・国道3号実機再現）",
     blinkTitle: "点滅灯（NHL形は非搭載）",
+    hasBlinkLamp: false,
     paintBrown: "標準 10R3/2",
     paintGray: "景観グレー",
     docPath: "docs/boards/gen3-nhl5.md",

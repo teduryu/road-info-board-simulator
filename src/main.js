@@ -4,6 +4,7 @@
 
 import { MODES } from "./core/modes.js";
 import { loadSpecLedFonts } from "./core/led-matrix.js";
+import { mountAllRigs } from "./rigs/index.js";
 import { BOARD_LIST, BOARDS_BY_ID } from "./boards/index.js";
 
 const state = {
@@ -22,6 +23,27 @@ function getCurrentBoard() {
 
 function getCurrentMode() {
   return MODES.find((m) => m.id === state.modeId) || MODES[0];
+}
+
+/**
+ * ローカル実行環境でのみ任意配置の公団ゴシックサブセットを動的ロードする
+ * （GitHub Pages 等の公開環境では非同梱のため 404 リクエスト自体を発行しない）
+ */
+async function loadOptionalLocalFonts() {
+  const host = window.location.hostname;
+  const isLocal = host === "localhost" || host === "127.0.0.1" || host === "::1";
+  if (!isLocal || typeof FontFace === "undefined") return;
+  try {
+    const face = new FontFace("KodanGothic", "url('./fonts/kodan_geom_clean.woff2') format('woff2')", {
+      weight: "400",
+      style: "normal",
+      display: "swap",
+    });
+    const loaded = await face.load();
+    document.fonts.add(loaded);
+  } catch {
+    // 任意配置のローカルフォントが未配置の場合はシステムゴシックへフォールバック
+  }
 }
 
 function updateThemeAndPaint() {
@@ -59,8 +81,22 @@ function renderAll() {
   document.getElementById("alarmSectionLabel").textContent = meta.alarmLabel;
   document.getElementById("auxSectionLabel").textContent = meta.auxLabel;
   document.getElementById("blinkOptionTitle").textContent = meta.blinkTitle;
+  document.getElementById("paintOptionTitle").textContent = meta.paintTitle || "筐体塗装仕様";
   document.getElementById("paintBrownBtn").textContent = meta.paintBrown;
   document.getElementById("paintGrayBtn").textContent = meta.paintGray;
+
+  const svgTitle = document.getElementById("svgTitle");
+  if (svgTitle) {
+    svgTitle.textContent = `${meta.shortName}（${mode.status}）`;
+  }
+
+  const hasBlink = meta.hasBlinkLamp !== false;
+  const blinkWrap = document.getElementById("blinkToggle");
+  blinkWrap.classList.toggle("disabled", !hasBlink);
+  blinkWrap.setAttribute("aria-disabled", hasBlink ? "false" : "true");
+  blinkWrap.querySelectorAll(".seg-btn").forEach((btn) => {
+    btn.disabled = !hasBlink;
+  });
 
   document.querySelectorAll(".gen-btn").forEach((btn) => {
     const active = btn.dataset.gen === state.gen;
@@ -84,12 +120,13 @@ function renderAll() {
   });
 }
 
-function showToast(msg) {
+function showToast(msg, duration = 2200) {
   const t = document.getElementById("toast");
+  if (!t) return;
   t.textContent = msg;
   t.classList.add("show");
   clearTimeout(showToast._tid);
-  showToast._tid = setTimeout(() => t.classList.remove("show"), 2200);
+  showToast._tid = setTimeout(() => t.classList.remove("show"), duration);
 }
 
 function buildButtons() {
@@ -118,6 +155,7 @@ function wireSegControl(id, onChange) {
   const wrap = document.getElementById(id);
   wrap.querySelectorAll(".seg-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
+      if (btn.disabled) return;
       wrap.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       onChange(btn.dataset.val);
@@ -155,8 +193,10 @@ function startTimers() {
   let lastBlinkTs = performance.now();
   setInterval(() => {
     if (state.blinkMode !== "on") return;
+    const board = getCurrentBoard();
+    if (board.meta.hasBlinkLamp === false) return;
     const now = performance.now();
-    const halfPeriod = getCurrentBoard().meta.blinkHalfPeriodMs ?? 375;
+    const halfPeriod = board.meta.blinkHalfPeriodMs ?? 375;
     if (now - lastBlinkTs >= halfPeriod) {
       lastBlinkTs = now;
       state.lampPhase = !state.lampPhase;
@@ -176,6 +216,7 @@ function startTimers() {
 }
 
 async function boot() {
+  mountAllRigs(document.getElementById("rigsMount"));
   BOARD_LIST.forEach((b) => {
     if (typeof b.init === "function") b.init();
   });
@@ -193,11 +234,16 @@ async function boot() {
   wireSegControl("paintToggle", (v) => { state.paintMode = v; renderAll(); });
   wireSvgExport();
 
-  await loadSpecLedFonts();
+  await Promise.all([loadSpecLedFonts(), loadOptionalLocalFonts()]);
   renderAll();
   startTimers();
 }
 
 boot().catch((err) => {
   console.error("Failed to initialize road-info-board-simulator:", err);
+  const dot = document.getElementById("statusDot");
+  const statusText = document.getElementById("statusText");
+  if (dot) dot.className = "status-dot red";
+  if (statusText) statusText.textContent = "初期化エラー：再読み込みしてください";
+  showToast("初期化に失敗しました。ページを再読み込みしてください。", 5000);
 });

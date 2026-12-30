@@ -127,10 +127,12 @@ function renderToyotaJct(root, sc, blinkOn) {
   routeG.appendChild(el("path", { d: shinPath, fill: "none", stroke: "rgba(0,0,0,0.22)", "stroke-width": 8.6, "stroke-dasharray": "1 11", "stroke-linejoin": "round" }));
   routeG.appendChild(el("path", { d: tomeiPath, fill: "none", stroke: "rgba(0,0,0,0.22)", "stroke-width": 8.6, "stroke-dasharray": "1 11" }));
 
-  if (sc.closure && blinkOn) {
-    routeG.appendChild(el("circle", { cx: 514, cy: 240, r: 13, fill: "#181c20", stroke: "#ff3524", "stroke-width": 2.2 }));
-    routeG.appendChild(el("line", { x1: 506, y1: 232, x2: 522, y2: 248, stroke: "#ff3524", "stroke-width": 3.8, "stroke-linecap": "round" }));
-    routeG.appendChild(el("line", { x1: 522, y1: 232, x2: 506, y2: 248, stroke: "#ff3524", "stroke-width": 3.8, "stroke-linecap": "round" }));
+  if (sc.closure) {
+    const blinkG = el("g", { id: "geomBlinkLayer", opacity: blinkOn ? "1" : "0" });
+    blinkG.appendChild(el("circle", { cx: 514, cy: 240, r: 13, fill: "#181c20", stroke: "#ff3524", "stroke-width": 2.2 }));
+    blinkG.appendChild(el("line", { x1: 506, y1: 232, x2: 522, y2: 248, stroke: "#ff3524", "stroke-width": 3.8, "stroke-linecap": "round" }));
+    blinkG.appendChild(el("line", { x1: 522, y1: 232, x2: 506, y2: 248, stroke: "#ff3524", "stroke-width": 3.8, "stroke-linecap": "round" }));
+    routeG.appendChild(blinkG);
   }
   root.appendChild(routeG);
 
@@ -335,13 +337,15 @@ function renderShutoko(root, mode, sc, blinkOn) {
   }
 
   // 事故×マーカー
-  const drawX = (cx, cy, s = 5.5) => {
-    root.appendChild(el("line", { x1: cx - s, y1: cy - s, x2: cx + s, y2: cy + s, stroke: "#ff2a1c", "stroke-width": 3.0, "stroke-linecap": "round" }));
-    root.appendChild(el("line", { x1: cx + s, y1: cy - s, x2: cx - s, y2: cy + s, stroke: "#ff2a1c", "stroke-width": 3.0, "stroke-linecap": "round" }));
-  };
-  if (sc.shutoAcc && blinkOn) {
+  if (sc.shutoAcc) {
+    const blinkG = el("g", { id: "geomBlinkLayer", opacity: blinkOn ? "1" : "0" });
+    const drawX = (cx, cy, s = 5.5) => {
+      blinkG.appendChild(el("line", { x1: cx - s, y1: cy - s, x2: cx + s, y2: cy + s, stroke: "#ff2a1c", "stroke-width": 3.0, "stroke-linecap": "round" }));
+      blinkG.appendChild(el("line", { x1: cx + s, y1: cy - s, x2: cx - s, y2: cy + s, stroke: "#ff2a1c", "stroke-width": 3.0, "stroke-linecap": "round" }));
+    };
     drawX(624, 336, 5.5);
     drawX(512, 241, 4.2);
+    root.appendChild(blinkG);
   }
 
   // 進行方向小矢印
@@ -413,6 +417,8 @@ export const gen3GraphicBoard = {
     alarmLabel: "渋滞・通行止シナリオ（路線帯赤・通行止×・所要時間赤）",
     auxLabel: "混雑・工事・順調シナリオ（路線帯橙/緑・迂回比較）",
     blinkTitle: "事故/通行止× 点滅表示",
+    hasBlinkLamp: true,
+    paintTitle: "表示形式・路線仕様",
     paintBrown: "豊田JCT実機",
     paintGray: "首都高C1/C2",
     blinkHalfPeriodMs: 375,
@@ -428,7 +434,7 @@ export const gen3GraphicBoard = {
     root.innerHTML = "";
     const sc = GEOM_SCENARIOS[mode.id] || GEOM_SCENARIOS.sagyo;
     const isShutoko = state.paintMode === "gray";
-    const blinkOn = state.blinkMode === "off" || state.lampPhase;
+    const blinkOn = state.blinkMode === "solid" ? true : state.lampPhase;
 
     if (!isShutoko) {
       renderToyotaJct(root, sc, blinkOn);
@@ -437,7 +443,10 @@ export const gen3GraphicBoard = {
     }
   },
 
-  updateLamps(mode, state) {
-    this.render(mode, state);
+  updateLamps(_mode, state) {
+    const blinkLayer = document.getElementById("geomBlinkLayer");
+    if (!blinkLayer) return;
+    const blinkOn = state.blinkMode === "solid" ? true : state.lampPhase;
+    blinkLayer.setAttribute("opacity", blinkOn ? "1" : "0");
   },
 };

@@ -31,6 +31,7 @@ export const gen2IncandescentBoard = {
     alarmLabel: "規制表示（昭和47年規格A型 3ブロック＋ルートマーク・単色白熱電球）",
     auxLabel: "補助・広報表示（昭和47年規格A型・電光式実機写真準拠）",
     blinkTitle: "点滅灯（電光式A型は非搭載）",
+    hasBlinkLamp: false,
     paintBrown: "景観ブラウン",
     paintGray: "標準トラス灰",
     docPath: "docs/boards/gen2-incandescent.md",

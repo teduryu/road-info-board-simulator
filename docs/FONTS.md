@@ -24,7 +24,13 @@ NHL5形・BL13形・図形情報板（NEXCO・首都高）のLED表示部は、�
 `src/boards/gen3-nhl5.js` や `src/boards/gen3-bl13.js` のプリセットに新しい文字を追加した場合、以下を実行して `src/data/spec-led-fonts.json` と確認用コンタクトシート（`scripts/out_led_fonts/*.png`、`.gitignore` 対象）を更新できます。
 
 ```bash
+# システム標準の日本語ゴシック（Noto Sans CJK / IPA / ヒラギノ / 游ゴシック等）を使用
 python3 scripts/build_spec_led_fonts.py
+
+# 任意のフォントディレクトリやフォールバック書体を明示指定する場合
+python3 scripts/build_spec_led_fonts.py --font-dir /path/to/fonts
+python3 scripts/build_spec_led_fonts.py --fallback-font /path/to/NotoSansCJK-Regular.ttc
+# 環境変数 ROAD_BOARD_FONT_DIR でも指定可能
 ```
 
 ## 2. 第三者フォントの再配布方針
@@ -41,3 +47,5 @@ python3 scripts/build_spec_led_fonts.py
 ```bash
 python3 scripts/setup_local_fonts.py /path/to/GDhwGoJA-OTF112b2.otf
 ```
+
+> **補足**: `src/main.js` の `loadOptionalLocalFonts()` はローカル環境（`localhost` / `127.0.0.1` / `::1`）でのみ `fonts/kodan_geom_clean.woff2` を動的ロードします。GitHub Pages 等の公開ホスト上ではリクエスト自体を発行しないため、ブラウザコンソールに 404 エラーは出ません。

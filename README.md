@@ -34,3 +34,7 @@ GitHub Codespaces では `.devcontainer/devcontainer.json` により Python 3.12
 - [`docs/SPECIFICATIONS.md`](docs/SPECIFICATIONS.md) — 7機種の横断仕様比較表・一次資料一覧
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — モジュール設計・プリセット編集・新機種追加ガイド
 - [`docs/FONTS.md`](docs/FONTS.md) — 固定ドットフォント生成手順・公団ゴシックのローカル適用とライセンス方針
+
+## ライセンス
+
+ソースコードおよび自作SVG・ドキュメントは [MIT License](LICENSE) の下で公開しています。第三者フォントの取り扱いについては [`docs/FONTS.md`](docs/FONTS.md) を参照してください。
