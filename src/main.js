@@ -4,7 +4,7 @@
 
 import { MODES } from "./core/modes.js";
 import { loadSpecLedFonts } from "./core/led-matrix.js";
-import { mountAllRigs } from "./rigs/index.js";
+import { mountSvgDefs, mountAllRigs } from "./rigs/index.js";
 import { BOARD_LIST, BOARDS_BY_ID } from "./boards/index.js";
 
 const state = {
@@ -23,6 +23,41 @@ function getCurrentBoard() {
 
 function getCurrentMode() {
   return MODES.find((m) => m.id === state.modeId) || MODES[0];
+}
+
+/**
+ * URLハッシュ（#<gen>/<modeId>/<paintMode>/<timeMode>）から状態を復元する
+ */
+function applyStateFromHash() {
+  const raw = window.location.hash.replace(/^#/, "").trim();
+  if (!raw) return;
+  const [gen, modeId, paintMode, timeMode] = raw.split("/");
+  if (gen && BOARDS_BY_ID[gen]) state.gen = gen;
+  if (modeId && MODES.some((m) => m.id === modeId)) {
+    state.modeId = modeId;
+    state.frameIdx = 0;
+  }
+  if (paintMode === "brown" || paintMode === "gray") state.paintMode = paintMode;
+  if (timeMode === "day" || timeMode === "night") state.timeMode = timeMode;
+}
+
+function syncUrlHash() {
+  const target = `#${state.gen}/${state.modeId}/${state.paintMode}/${state.timeMode}`;
+  if (window.location.hash !== target) {
+    try {
+      window.history.replaceState(null, "", target);
+    } catch {
+      // file:// 等で history.replaceState が制限される環境は無視
+    }
+  }
+}
+
+function syncSegControlUI(id, activeVal) {
+  const wrap = document.getElementById(id);
+  if (!wrap) return;
+  wrap.querySelectorAll(".seg-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.val === activeVal);
+  });
 }
 
 /**
@@ -46,17 +81,15 @@ async function loadOptionalLocalFonts() {
   }
 }
 
-function updateThemeAndPaint() {
+function updateThemeAndPaint(board) {
   const isNight = state.timeMode === "night";
   const isGray = state.paintMode === "gray";
   document.getElementById("stageCard").classList.toggle("night", isNight);
   document.getElementById("svgBg").setAttribute("fill", isNight ? "url(#bgGradNight)" : "url(#bgGradDay)");
 
-  BOARD_LIST.forEach((board) => {
-    if (typeof board.updatePaint === "function") {
-      board.updatePaint(isGray);
-    }
-  });
+  if (typeof board.updatePaint === "function") {
+    board.updatePaint(isGray);
+  }
 }
 
 function updateLamps() {
@@ -98,13 +131,17 @@ function renderAll() {
     btn.disabled = !hasBlink;
   });
 
-  document.querySelectorAll(".gen-btn").forEach((btn) => {
+  syncSegControlUI("timeToggle", state.timeMode);
+  syncSegControlUI("paintToggle", state.paintMode);
+
+  document.querySelectorAll("#genSelector .gen-btn").forEach((btn) => {
     const active = btn.dataset.gen === state.gen;
     btn.classList.toggle("active", active);
     btn.setAttribute("aria-selected", active ? "true" : "false");
+    btn.tabIndex = active ? 0 : -1;
   });
 
-  updateThemeAndPaint();
+  updateThemeAndPaint(board);
   board.render(mode, state);
   updateLamps();
 
@@ -118,6 +155,8 @@ function renderAll() {
       btn.classList.add(mode.color === "red" ? "active-red" : mode.color === "off" ? "active-off" : "active-amber");
     }
   });
+
+  syncUrlHash();
 }
 
 function showToast(msg, duration = 2200) {
@@ -127,6 +166,69 @@ function showToast(msg, duration = 2200) {
   t.classList.add("show");
   clearTimeout(showToast._tid);
   showToast._tid = setTimeout(() => t.classList.remove("show"), duration);
+}
+
+/**
+ * BOARD_LIST のメタデータから機種切替タブを動的生成し、WAI-ARIA キーボード操作を配線する
+ */
+function buildGenSelector() {
+  const bar = document.getElementById("genSelector");
+  bar.innerHTML = "";
+  const buttons = [];
+
+  BOARD_LIST.forEach((b) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "gen-btn";
+    btn.dataset.gen = b.id;
+    btn.setAttribute("role", "tab");
+    btn.setAttribute("aria-selected", "false");
+    btn.tabIndex = -1;
+
+    const titleSpan = document.createElement("span");
+    titleSpan.className = "gen-btn-title";
+    const tagSpan = document.createElement("span");
+    tagSpan.className = "gen-tag";
+    tagSpan.textContent = b.meta.tabTag || b.meta.shortName;
+    titleSpan.appendChild(tagSpan);
+    titleSpan.appendChild(document.createTextNode(b.meta.tabTitle || b.meta.shortName));
+
+    const subSpan = document.createElement("span");
+    subSpan.className = "gen-btn-sub";
+    subSpan.textContent = b.meta.tabSub || b.meta.subtitle;
+
+    btn.appendChild(titleSpan);
+    btn.appendChild(subSpan);
+
+    btn.addEventListener("click", () => {
+      state.gen = b.id;
+      renderAll();
+    });
+
+    btn.addEventListener("keydown", (e) => {
+      const idx = buttons.indexOf(btn);
+      let nextIdx = -1;
+      if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+        nextIdx = (idx + 1) % buttons.length;
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+        nextIdx = (idx - 1 + buttons.length) % buttons.length;
+      } else if (e.key === "Home") {
+        nextIdx = 0;
+      } else if (e.key === "End") {
+        nextIdx = buttons.length - 1;
+      }
+      if (nextIdx !== -1) {
+        e.preventDefault();
+        const targetBtn = buttons[nextIdx];
+        state.gen = targetBtn.dataset.gen;
+        renderAll();
+        targetBtn.focus();
+      }
+    });
+
+    bar.appendChild(btn);
+    buttons.push(btn);
+  });
 }
 
 function buildButtons() {
@@ -216,23 +318,25 @@ function startTimers() {
 }
 
 async function boot() {
+  mountSvgDefs(document.getElementById("svgDefsMount"));
   mountAllRigs(document.getElementById("rigsMount"));
   BOARD_LIST.forEach((b) => {
     if (typeof b.init === "function") b.init();
   });
-  buildButtons();
 
-  document.querySelectorAll("#genSelector .gen-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.gen = btn.dataset.gen;
-      renderAll();
-    });
-  });
+  applyStateFromHash();
+  buildGenSelector();
+  buildButtons();
 
   wireSegControl("blinkToggle", (v) => { state.blinkMode = v; state.lampPhase = true; updateLamps(); });
   wireSegControl("timeToggle", (v) => { state.timeMode = v; renderAll(); });
   wireSegControl("paintToggle", (v) => { state.paintMode = v; renderAll(); });
   wireSvgExport();
+
+  window.addEventListener("hashchange", () => {
+    applyStateFromHash();
+    renderAll();
+  });
 
   await Promise.all([loadSpecLedFonts(), loadOptionalLocalFonts()]);
   renderAll();

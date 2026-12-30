@@ -42,6 +42,9 @@ export const gen1RollsignBoard = {
   id: "gen1",
   meta: {
     shortName: "第1世代・字幕式B型",
+    tabTag: "第1世代",
+    tabTitle: "字幕式 道路情報表示装置（B型）",
+    tabSub: "昭和47年建設省規格 図-1完全準拠 ／ 1100mm角・淡かつ色5YR6/13・50×180注意灯・3段幕",
     subtitle: "第1世代・道路情報表示装置 B型 字幕式（昭和47年建設省道企発第52号 図-1完全準拠：1,100mm角・淡かつ色5YR6/13・50×180mm橙色注意灯・3段900×200mm乳白幕・写研ナールDB丸ゴシック）",
     alarmLabel: "規制表示（昭和47年規格B型 参考例：上段赤文字・中下段黒文字）",
     auxLabel: "補助・工事表示（昭和47年規格B型 参考例・三石第一トンネル実機）",
@@ -55,9 +58,6 @@ export const gen1RollsignBoard = {
   updatePaint(isGray) {
     document.getElementById("gen1Face").setAttribute("fill", isGray ? "url(#gen1BoxGray)" : "url(#gen1BoxOchre)");
     document.getElementById("gen1Shell").setAttribute("fill", isGray ? "#3a3d42" : "#8a4200");
-    document.getElementById("gen1MastRect").setAttribute("fill", "url(#mastGradGray)");
-    document.getElementById("gen1ArmUpper").setAttribute("fill", "url(#armGradGray)");
-    document.getElementById("gen1ArmLower").setAttribute("fill", "url(#armGradGray)");
   },
 
   render(mode, state) {

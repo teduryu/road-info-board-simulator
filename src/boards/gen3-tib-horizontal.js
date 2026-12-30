@@ -8,18 +8,7 @@
 import { el, addDomedBolt, addHexBolt } from "../core/svg.js";
 import { UPPER_GLYPHS, LOWER_GLYPHS } from "../data/glyphs-15x13.js";
 
-function renderUpperRow(colorMode, state) {
-  const platesG = document.getElementById("upperDividerPlates");
-  const dotsG = document.getElementById("upperLedDots");
-  platesG.innerHTML = "";
-  dotsG.innerHTML = "";
-
-  const isLit = colorMode !== "off";
-  const isRed = colorMode === "red";
-  const isGray = state.paintMode === "gray";
-  const plateFill = isGray ? "url(#dividerPlateGray)" : "url(#dividerPlateBrown)";
-  const cellBg = isGray ? "#2d3036" : "#534a4d";
-
+const UPPER_LAYOUT = (() => {
   const uiX = 454;
   const uiY = 136;
   const uiW = 472;
@@ -29,36 +18,58 @@ function renderUpperRow(colorMode, state) {
   const pitchX = (charBoxW - 10) / 5;
   const pitchY = (uiH - 10) / 6;
   const dotSize = Math.min(pitchX, pitchY) * 0.94;
-  const chars = ["ト", "ン", "ネ", "ル", "内"];
+  return { uiX, uiY, uiW, uiH, divW, charBoxW, pitchX, pitchY, dotSize, chars: ["ト", "ン", "ネ", "ル", "内"] };
+})();
 
-  const ledOuter = isRed ? "#ff2222" : "#ff5e12";
-  const ledInner = isRed ? "#ff9988" : "#ffca66";
-  const ledCore  = isRed ? "#ffe5e5" : "#fff6d6";
-  const glowUrl  = isRed ? "url(#upperGlowRed)" : "url(#upperGlowAmber)";
-  const glowOp   = state.timeMode === "night" ? 0.88 : 0.68;
+/** 上段固定LEDセルのDOM参照（initで1度だけ構築し、render時は属性のみ更新） */
+let upperCellBgs = [];
+let upperDivPlates = [];
+let upperDotClusters = [];
+
+function initUpperRowStructure() {
+  const platesG = document.getElementById("upperDividerPlates");
+  const dotsG = document.getElementById("upperLedDots");
+  platesG.innerHTML = "";
+  dotsG.innerHTML = "";
+  upperCellBgs = [];
+  upperDivPlates = [];
+  upperDotClusters = [];
+
+  const { uiX, uiY, uiH, divW, charBoxW, pitchX, pitchY, dotSize, chars } = UPPER_LAYOUT;
+  const half = dotSize / 2;
+  const rLed = dotSize * 0.145;
+  const ringR = dotSize * 0.255;
+
+  const coords = [[0, 0]];
+  for (let k = 0; k < 6; k++) {
+    const ang = (k * 60 + 30) * Math.PI / 180;
+    coords.push([ringR * Math.cos(ang), ringR * Math.sin(ang)]);
+  }
 
   chars.forEach((ch, i) => {
     const cx0 = uiX + i * (charBoxW + divW);
-    platesG.appendChild(el("rect", {
+    const bgRect = el("rect", {
       x: (cx0 + 1).toFixed(1), y: (uiY + 1).toFixed(1),
       width: (charBoxW - 2).toFixed(1), height: (uiH - 2).toFixed(1),
-      fill: cellBg,
-    }));
+      fill: "#534a4d",
+    });
+    platesG.appendChild(bgRect);
+    upperCellBgs.push(bgRect);
+
     if (i < 4) {
       const dx0 = cx0 + charBoxW;
-      platesG.appendChild(el("rect", {
+      const divRect = el("rect", {
         x: (dx0 + 1).toFixed(1), y: (uiY + 2).toFixed(1),
         width: (divW - 2).toFixed(1), height: (uiH - 4).toFixed(1),
-        fill: plateFill, stroke: "#262022", "stroke-width": 1.3,
-      }));
+        fill: "url(#dividerPlateBrown)", stroke: "#262022", "stroke-width": 1.3,
+      });
+      platesG.appendChild(divRect);
+      upperDivPlates.push(divRect);
     }
 
     const bm = UPPER_GLYPHS[ch];
     const gx0 = cx0 + (charBoxW - pitchX * 5) / 2;
     const gy0 = uiY + (uiH - pitchY * 6) / 2;
-    const half = dotSize / 2;
-    const rLed = dotSize * 0.145;
-    const ringR = dotSize * 0.255;
 
     for (let r = 0; r < 6; r++) {
       for (let c = 0; c < 5; c++) {
@@ -66,33 +77,68 @@ function renderUpperRow(colorMode, state) {
         const dx = gx0 + (c + 0.5) * pitchX;
         const dy = gy0 + (r + 0.5) * pitchY;
         const g = el("g", { transform: `translate(${dx.toFixed(2)},${dy.toFixed(2)})` });
-        g.appendChild(el("rect", { x: (-half + 1).toFixed(2), y: (-half + 1.8).toFixed(2), width: dotSize.toFixed(2), height: dotSize.toFixed(2), rx: 1.6, fill: "#171112", opacity: 0.72 }));
-        g.appendChild(el("rect", { x: (-half).toFixed(2), y: (-half).toFixed(2), width: dotSize.toFixed(2), height: dotSize.toFixed(2), rx: 1.6, fill: isLit ? "#3a231c" : "#252122", stroke: "#1a1312", "stroke-width": 0.8 }));
-        g.appendChild(el("rect", { x: (-half + 1.2).toFixed(2), y: (-half + 1.2).toFixed(2), width: (dotSize - 2.4).toFixed(2), height: (dotSize - 2.4).toFixed(2), rx: 1.0, fill: isLit ? "#291610" : "#1c191a" }));
 
-        if (isLit) {
-          g.appendChild(el("circle", { cx: 0, cy: 0, r: (dotSize * 0.56).toFixed(2), fill: glowUrl, opacity: glowOp }));
-        }
-        const coords = [[0, 0]];
-        for (let k = 0; k < 6; k++) {
-          const ang = (k * 60 + 30) * Math.PI / 180;
-          coords.push([ringR * Math.cos(ang), ringR * Math.sin(ang)]);
-        }
+        // 静的ソケット影＋枠
+        g.appendChild(el("rect", { x: (-half + 1).toFixed(2), y: (-half + 1.8).toFixed(2), width: dotSize.toFixed(2), height: dotSize.toFixed(2), rx: 1.6, fill: "#171112", opacity: 0.72 }));
+        const outerSock = el("rect", { x: (-half).toFixed(2), y: (-half).toFixed(2), width: dotSize.toFixed(2), height: dotSize.toFixed(2), rx: 1.6, fill: "#252122", stroke: "#1a1312", "stroke-width": 0.8 });
+        const innerSock = el("rect", { x: (-half + 1.2).toFixed(2), y: (-half + 1.2).toFixed(2), width: (dotSize - 2.4).toFixed(2), height: (dotSize - 2.4).toFixed(2), rx: 1.0, fill: "#1c191a" });
+        const glowCircle = el("circle", { cx: 0, cy: 0, r: (dotSize * 0.56).toFixed(2), fill: "url(#upperGlowAmber)", opacity: "0" });
+        g.appendChild(outerSock);
+        g.appendChild(innerSock);
+        g.appendChild(glowCircle);
+
+        const outerLeds = [];
+        const innerLeds = [];
         for (const [lx, ly] of coords) {
-          if (isLit) {
-            g.appendChild(el("circle", { cx: lx.toFixed(2), cy: ly.toFixed(2), r: rLed.toFixed(2), fill: ledOuter }));
-            g.appendChild(el("circle", { cx: lx.toFixed(2), cy: ly.toFixed(2), r: (rLed * 0.62).toFixed(2), fill: ledInner }));
-          } else {
-            g.appendChild(el("circle", { cx: lx.toFixed(2), cy: ly.toFixed(2), r: rLed.toFixed(2), fill: "#383032" }));
-          }
+          const o = el("circle", { cx: lx.toFixed(2), cy: ly.toFixed(2), r: rLed.toFixed(2), fill: "#383032" });
+          const n = el("circle", { cx: lx.toFixed(2), cy: ly.toFixed(2), r: (rLed * 0.62).toFixed(2), fill: "#ffca66", opacity: "0" });
+          g.appendChild(o);
+          g.appendChild(n);
+          outerLeds.push(o);
+          innerLeds.push(n);
         }
-        if (isLit) {
-          g.appendChild(el("circle", { cx: 0, cy: 0, r: (rLed * 0.95).toFixed(2), fill: ledCore, opacity: 0.92 }));
-        }
+        const coreLed = el("circle", { cx: 0, cy: 0, r: (rLed * 0.95).toFixed(2), fill: "#fff6d6", opacity: "0" });
+        g.appendChild(coreLed);
+
         dotsG.appendChild(g);
+        upperDotClusters.push({ outerSock, innerSock, glowCircle, outerLeds, innerLeds, coreLed });
       }
     }
   });
+}
+
+function updateUpperRowPaint(isGray) {
+  const plateFill = isGray ? "url(#dividerPlateGray)" : "url(#dividerPlateBrown)";
+  const cellBg = isGray ? "#2d3036" : "#534a4d";
+  upperCellBgs.forEach((n) => n.setAttribute("fill", cellBg));
+  upperDivPlates.forEach((n) => n.setAttribute("fill", plateFill));
+}
+
+function updateUpperRowLights(colorMode, state) {
+  const isLit = colorMode !== "off";
+  const isRed = colorMode === "red";
+  const ledOuter = isLit ? (isRed ? "#ff2222" : "#ff5e12") : "#383032";
+  const ledInner = isRed ? "#ff9988" : "#ffca66";
+  const ledCore  = isRed ? "#ffe5e5" : "#fff6d6";
+  const glowUrl  = isRed ? "url(#upperGlowRed)" : "url(#upperGlowAmber)";
+  const glowOp   = isLit ? String(state.timeMode === "night" ? 0.88 : 0.68) : "0";
+  const outerSockFill = isLit ? "#3a231c" : "#252122";
+  const innerSockFill = isLit ? "#291610" : "#1c191a";
+
+  for (let i = 0; i < upperDotClusters.length; i++) {
+    const c = upperDotClusters[i];
+    c.outerSock.setAttribute("fill", outerSockFill);
+    c.innerSock.setAttribute("fill", innerSockFill);
+    c.glowCircle.setAttribute("fill", glowUrl);
+    c.glowCircle.setAttribute("opacity", glowOp);
+    for (let j = 0; j < c.outerLeds.length; j++) {
+      c.outerLeds[j].setAttribute("fill", ledOuter);
+      c.innerLeds[j].setAttribute("fill", ledInner);
+      c.innerLeds[j].setAttribute("opacity", isLit ? "1" : "0");
+    }
+    c.coreLed.setAttribute("fill", ledCore);
+    c.coreLed.setAttribute("opacity", isLit ? "0.92" : "0");
+  }
 }
 
 function renderLowerRow(text4, colorMode, state) {
@@ -172,6 +218,9 @@ export const gen3TibHorizontalBoard = {
   id: "gen3",
   meta: {
     shortName: "第3世代・横型TIB",
+    tabTag: "第3世代・TIB",
+    tabTitle: "横型トンネル警報表示板",
+    tabSub: "実機写真トレース ／ 上段6×5固定LED・下段15×13格子4窓・白熱点滅灯",
     subtitle: "第3世代初期型・横型トンネル警報表示板（実機13文字ドットトレース：上段6×5固定LED／下段15×13格子4窓／白熱電球式点滅灯）",
     alarmLabel: "警報表示（赤色LED・右 赤ランプ点滅）",
     auxLabel: "補助表示（橙色LED・左 黄ランプ点滅）",
@@ -184,6 +233,9 @@ export const gen3TibHorizontalBoard = {
   },
 
   init() {
+    // 上段「トンネル内」の仕切り板・ソケット・LEDクラスタを1度だけ構築
+    initUpperRowStructure();
+
     // 黄色点滅灯レンズの縦プリズムリブ
     const ribsG = document.getElementById("yellowRibs");
     const paths = [];
@@ -215,11 +267,12 @@ export const gen3TibHorizontalBoard = {
     document.getElementById("upperBoxRect").setAttribute("fill", isGray ? "url(#upperBoxFaceGray)" : "url(#upperBoxFaceBrown)");
     document.getElementById("housingShell").setAttribute("fill", isGray ? "#8c9299" : "#473d3f");
     document.getElementById("visorBottom").setAttribute("fill", isGray ? "#9aa0a8" : "#655a5d");
+    updateUpperRowPaint(isGray);
   },
 
   render(mode, state) {
     const frameText = mode.frames[state.frameIdx % mode.frames.length];
-    renderUpperRow(mode.color, state);
+    updateUpperRowLights(mode.color, state);
     renderLowerRow(frameText, mode.color, state);
   },
 

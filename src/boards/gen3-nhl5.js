@@ -133,6 +133,9 @@ export const gen3Nhl5Board = {
   id: "gen3-nhl",
   meta: {
     shortName: "第3世代・国道NHL5形",
+    tabTag: "第3世代・NHL",
+    tabTitle: "国道 NHL5形 3色LED情報板",
+    tabSub: "国交省仕様＋国道19号実機 ／ W7020×H1740・10R3/2・赤橙黄緑3色LED",
     subtitle: "第3世代・国道 NHL5形 3色LED道路情報表示装置（国交省統一仕様書＋国道19号実機写真：W7,020×H1,740・10R3/2半艶・赤橙黄緑3色LED・門型トラス）",
     alarmLabel: "規制・緊急表示（国道19号実機再現・赤/橙 3色LED）",
     auxLabel: "工事・気象・所要時間表示（左端シンボル付・国道3号実機再現）",

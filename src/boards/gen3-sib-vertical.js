@@ -8,6 +8,10 @@
 import { el } from "../core/svg.js";
 import { LOWER_GLYPHS } from "../data/glyphs-15x13.js";
 
+function circleSubpath(cx, cy, r) {
+  return `M${(cx - r).toFixed(1)},${cy.toFixed(1)}a${r},${r} 0 1,0 ${(r * 2).toFixed(1)},0a${r},${r} 0 1,0 ${(-r * 2).toFixed(1)},0`;
+}
+
 function renderMatrix(frameText, colorMode) {
   const layer = document.getElementById("sibMatrixLayer");
   layer.innerHTML = "";
@@ -25,6 +29,10 @@ function renderMatrix(frameText, colorMode) {
   const litFill = colorMode === "red" ? "#ff3b28" : "#ff9d1a";
   const litCore = colorMode === "red" ? "#ffd0c4" : "#fff0be";
 
+  const offPaths = [];
+  const litPaths = [];
+  const corePaths = [];
+
   chars.forEach((ch, idx) => {
     const bm = LOWER_GLYPHS[ch] || LOWER_GLYPHS[" "];
     const yBase = startY0 + idx * charStepY;
@@ -35,20 +43,31 @@ function renderMatrix(frameText, colorMode) {
         const cy = yBase + r * cellY + cellY / 2;
         const on = !isOff && row[c] === "#";
         if (on) {
-          layer.appendChild(el("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: "2.2", fill: litFill, opacity: "0.95" }));
-          layer.appendChild(el("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: "1.0", fill: litCore }));
+          litPaths.push(circleSubpath(cx, cy, 2.2));
+          corePaths.push(circleSubpath(cx, cy, 1.0));
         } else {
-          layer.appendChild(el("circle", { cx: cx.toFixed(1), cy: cy.toFixed(1), r: "1.45", fill: "#232a32" }));
+          offPaths.push(circleSubpath(cx, cy, 1.45));
         }
       }
     }
   });
+
+  if (offPaths.length) {
+    layer.appendChild(el("path", { d: offPaths.join(""), fill: "#232a32" }));
+  }
+  if (litPaths.length) {
+    layer.appendChild(el("path", { d: litPaths.join(""), fill: litFill, opacity: "0.95" }));
+    layer.appendChild(el("path", { d: corePaths.join(""), fill: litCore }));
+  }
 }
 
 export const gen3SibVerticalBoard = {
   id: "gen3-sib",
   meta: {
     shortName: "第3世代・縦型SIB",
+    tabTag: "第3世代・SIB",
+    tabTitle: "縦型トンネル情報板（坑口用）",
+    tabSub: "国交省R3.3＋名古屋電機実機 ／ W600×H2700・15×13縦4字・赤黄2灯＋黄反射板",
     subtitle: "第3世代・縦型トンネル情報板 補助警報表示板 SIB（国交省R3.3＋名古屋電機実機：W600×H2,700・15×13縦4文字・赤黄2灯80回/分・黄地トンネル内反射板）",
     alarmLabel: "警報表示（赤色15×13縦4字・上段 赤点滅灯）",
     auxLabel: "補助表示（橙色15×13縦4字・下段 黄点滅灯）",

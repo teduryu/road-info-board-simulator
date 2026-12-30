@@ -27,6 +27,9 @@ export const gen3Bl13Board = {
   id: "gen3-bl",
   meta: {
     shortName: "第3世代・路側BL13",
+    tabTag: "第3世代・BL形",
+    tabTitle: "路側 3色LED B型情報板（BL13）",
+    tabSub: "BL形仕様＋冷水峠実機 ／ W1300角・10YR2/1・道路情報銘板・赤黄注意灯",
     subtitle: "第3世代・路側 3色LED B型情報板 BL13形（BL形仕様書＋冷水峠実機写真：W1,300角・10YR2/1半艶・白地道路情報銘板・赤黄LED注意灯45回/分）",
     alarmLabel: "規制・緊急表示（赤/橙 3色LED・左 赤注意灯45回/分）",
     auxLabel: "冬期・工事・気温表示（冷水峠実機再現・右 黄注意灯45回/分）",
