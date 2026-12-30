@@ -1,5 +1,7 @@
 # 第3世代 国道 NHL5形 3色LED道路情報表示装置
 
+[← 仕様索引](../SPECIFICATIONS.md) | [ドキュメント索引](../README.md)
+
 - **実装モジュール**: `src/boards/gen3-nhl5.js`
 - **字形データ**: `src/data/spec-led-fonts.json`（キー `nhl5`、`scripts/build_spec_led_fonts.py` で生成）
 - **SVGリグID**: `#rig-gen3-nhl`（`index.html`）
@@ -20,6 +22,11 @@
 ## 実物準拠範囲と推定・補間事項
 - **規格・実機準拠**: 672×144ドット（10 mmピッチ）、45×39ドット/字、行間3ドット・字間9/3ドットの自動レイアウト、`10R3/2` 塗装、および国道19号木曽（御岳山噴火通行止）・国道3号熊本（南高江町まで約20分）の表示例は仕様書・実機写真に基づいています。
 - **補間・簡略化**: OSフォント非依存とするため、45×39固定ドット字形は丸ゴシック系アウトラインから線幅3ドットで事前ラスタライズして `src/data/spec-led-fonts.json` へ格納しています。左端シンボルは48×48離散ドット配列による再現です。
+
+## 編集ポイント
+- **表示文面・シンボルの変更**: `src/boards/gen3-nhl5.js` 先頭の `NHL_PRESETS`（`sym`: `"accident" | "closed" | "work" | "snow" | "warn" | null`、`lines`: 3行セグメント配列）を編集します。
+- **未収録文字の追加**: プリセット編集後に `python3 scripts/build_spec_led_fonts.py` を実行して `src/data/spec-led-fonts.json` を再生成します（詳細: [`../FONTS.md`](../FONTS.md)）。
+- **シンボル図柄の調整**: 同ファイルの `drawNhlSymbol()` 内で48×48ドット図形を編集します。
 
 ## 出典・一次資料
 - 国土交通省「道路情報表示装置 NHL形表示機 機器仕様書」（令和4年3月）: https://www.mlit.go.jp/tec/it/denki/kikisiyou/touitusiyou_02NHLjouhoubanR0403.pdf

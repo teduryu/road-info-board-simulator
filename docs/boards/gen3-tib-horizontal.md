@@ -1,5 +1,7 @@
 # 第3世代 横型トンネル警報表示板（TIB）
 
+[← 仕様索引](../SPECIFICATIONS.md) | [ドキュメント索引](../README.md)
+
 - **実装モジュール**: `src/boards/gen3-tib-horizontal.js`
 - **字形データ**: `src/data/glyphs-15x13.js`（上段6×5固定LED・下段15×13ドット）
 - **SVGリグID**: `#rig-gen3`（`index.html`）
@@ -18,6 +20,11 @@
 ## 実物準拠範囲と推定・補間事項
 - **規格・実機準拠**: 上段6×5固定LEDの仕切り構造、下段15×13ドット×4窓と格子ルーバー、点滅周期80回/分、実機写真13文字のドット配列、景観ブラウン塗装と支柱フランジ構造は一次仕様書および実機写真に基づいています。
 - **補間・簡略化**: 実機写真に含まれない補助字形（例：`火 災 進 入 禁 工 障 有 凍 結 注 意 停 電`）は13文字のドット設計則に合わせて補完しています。
+
+## 編集ポイント
+- **表示文面の変更**: `src/core/modes.js` の `MODES[].frames`（4文字配列、2要素で1.5秒交互表示）を編集します。
+- **ドット字形の編集**: `src/data/glyphs-15x13.js` の `UPPER_GLYPHS`（6×5）および `LOWER_GLYPHS`（15×13）を編集します。
+- **点滅周期・塗装**: `src/boards/gen3-tib-horizontal.js` の `meta.blinkHalfPeriodMs`（既定 `375` ms = 80回/分）および `updatePaint()` で調整します。
 
 ## 出典・一次資料
 - 国土交通省「道路トンネル非常用設備 機器仕様書」（令和3年3月）: https://www.mlit.go.jp/tec/it/denki/kikisiyou/touitusiyou_08tnhijouyouR0303.pdf

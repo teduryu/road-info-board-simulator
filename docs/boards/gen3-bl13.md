@@ -1,5 +1,7 @@
 # 第3世代 路側 3色LED B型情報板（BL13形）
 
+[← 仕様索引](../SPECIFICATIONS.md) | [ドキュメント索引](../README.md)
+
 - **実装モジュール**: `src/boards/gen3-bl13.js`
 - **字形データ**: `src/data/spec-led-fonts.json`（キー `bl13_std`, `bl13_cnd`）
 - **SVGリグID**: `#rig-gen3-bl`（`index.html`）
@@ -19,6 +21,11 @@
 ## 実物準拠範囲と推定・補間事項
 - **規格・実機準拠**: W1,300 mm角筐体、`10YR2/1` 塗装、白地「道路情報」銘板、10 mmピッチ、標準22×19ドット／長体22×13ドットの丸ゴシック構成、45回/分LED注意灯、冷水峠実機の文面・配色は仕様書と実機写真に基づいています。
 - **補間・簡略化**: 仕様書の最小要件（96×110ドット以上）に対し、5文字×4段が収まる112×96ドット構成（標準22×19＋字間3・行間2）を採用しています。
+
+## 編集ポイント
+- **表示文面の変更**: `src/boards/gen3-bl13.js` 先頭の `BL_PRESETS`（4段の `[文字列, 色]` 配列、6文字以上の行は自動で22×13長体へ切替）を編集します。
+- **未収録文字の追加**: プリセット編集後に `python3 scripts/build_spec_led_fonts.py` を実行して `src/data/spec-led-fonts.json` を再生成します（詳細: [`../FONTS.md`](../FONTS.md)）。
+- **注意灯・塗装**: 同ファイルの `updateLamps()` / `updatePaint()` および `meta.blinkHalfPeriodMs`（既定 `667` ms = 45回/分）で調整します。
 
 ## 出典・一次資料
 - BL形表示機 機器仕様書（令和8年6月）: https://siz-road.or.jp/cms/wp-content/uploads/2026/06/%E7%89%B9%E8%A8%98%E4%BB%95%E6%A7%98%E6%9B%B8.pdf

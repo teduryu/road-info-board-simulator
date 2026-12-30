@@ -1,5 +1,7 @@
 # 第3世代 縦型トンネル情報板（補助警報表示板 SIB・坑口用）
 
+[← 仕様索引](../SPECIFICATIONS.md) | [ドキュメント索引](../README.md)
+
 - **実装モジュール**: `src/boards/gen3-sib-vertical.js`
 - **字形データ**: `src/data/glyphs-15x13.js`（横型TIBと共通の15×13ドット字形）
 - **SVGリグID**: `#rig-gen3-sib`（`index.html`）
@@ -19,6 +21,11 @@
 ## 実物準拠範囲と推定・補間事項
 - **規格・実機準拠**: W600×H2,700 mmの縦長筐体、15×13ドット×縦4文字（30 mmピッチ）、3文字文面の上詰め配置、赤／黄2灯の80回/分点滅、黄地「トンネル内」反射板は仕様書とメーカー実機写真に基づいています。
 - **補間・簡略化**: 横型TIBと共通の `LOWER_GLYPHS` 15×13ドット配列を使用しています。
+
+## 編集ポイント
+- **表示文面の変更**: `src/core/modes.js` の `MODES[].frames` を編集します（3文字文面は自動で上詰め配置）。
+- **ドット字形の編集**: 横型TIBと共通の `src/data/glyphs-15x13.js`（`LOWER_GLYPHS`）を編集します。
+- **点滅周期・支柱塗装**: `src/boards/gen3-sib-vertical.js` の `meta.blinkHalfPeriodMs`（既定 `375` ms = 80回/分）および `updatePaint()` で調整します。
 
 ## 出典・一次資料
 - 国土交通省「道路トンネル非常用設備 機器仕様書」（令和3年3月）: https://www.mlit.go.jp/tec/it/denki/kikisiyou/touitusiyou_08tnhijouyouR0303.pdf
