@@ -1,0 +1,14 @@
+# Local third-party font binaries (not redistributed in public repo)
+fonts/*.otf
+fonts/*.ttf
+fonts/*.ttc
+fonts/*.woff
+fonts/*.woff2
+fonts/*.zip
+
+# Build & editor artifacts
+*.prev
+__pycache__/
+*.pyc
+.DS_Store
+shots/
