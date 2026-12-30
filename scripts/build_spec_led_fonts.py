@@ -25,13 +25,12 @@ FONT_MARU_BL_CND = resolve_font(os.path.join(FONT_DIR, "AP-OTF-ShinMGoPr6N-Light
 FONT_KAKU_NEXCO = resolve_font(os.path.join(FONT_DIR, "AP-OTF-ShinGoPr6N-Regular.otf"))   # 新ゴR: clean 3-dot stroke at 45x39
 FONT_KAKU_SHUTO = resolve_font(os.path.join(FONT_DIR, "AP-OTF-ShinGoPr6N-Light.otf"))     # 新ゴL: crisp 1.5-2 dot stroke at 24x21
 
-with open("index.html") as f:
-    HTML = f.read()
-
-def get_block(start_pat, end_pat):
-    s = HTML.find(start_pat)
-    e = HTML.find(end_pat, s)
-    return HTML[s:e]
+def read_block(path, start_pat, end_pat):
+    with open(path, encoding="utf-8") as f:
+        txt = f.read()
+    s = txt.find(start_pat)
+    e = txt.find(end_pat, s) if end_pat else len(txt)
+    return txt[s:e]
 
 def extract_chars(blk):
     strs = re.findall(r'"([^"]+)"', blk)
@@ -43,8 +42,8 @@ def extract_chars(blk):
                     chars.add(c)
     return sorted(chars)
 
-nhl_chars = extract_chars(get_block("const NHL_PRESETS =", "const LED3_COLORS ="))
-bl_blk = get_block("const BL_PRESETS =", "function renderGen3Bl")
+nhl_chars = extract_chars(read_block("src/boards/gen3-nhl5.js", "export const NHL_PRESETS =", "const symCanvas"))
+bl_blk = read_block("src/boards/gen3-bl13.js", "export const BL_PRESETS =", "export const gen3Bl13Board")
 bl_chars = extract_chars(bl_blk)
 # Find which BL13 rows have >= 6 chars (need condensed 22x13 glyphs)
 bl_cnd_chars = set()
@@ -335,8 +334,10 @@ bundle = {
     "sh_kji":    {"w": 21, "h": 24, "g": {k: pack_grid(v) for k, v in shuto_kanji_glyphs.items()}},
 }
 json_str = json.dumps(bundle, ensure_ascii=False, separators=(",", ":"))
-with open(os.path.join(OUT_DIR, "spec_led_fonts.json"), "w") as f:
+OUT_JSON = "src/data/spec-led-fonts.json"
+os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
+with open(OUT_JSON, "w", encoding="utf-8") as f:
     f.write(json_str)
 
-print(f"Generated spec_led_fonts.json: {len(json_str):,} bytes ({len(json_str)/1024:.1f} KB)")
+print(f"Generated {OUT_JSON}: {len(json_str):,} bytes ({len(json_str)/1024:.1f} KB)")
 print("Contact sheets saved to:", OUT_DIR)

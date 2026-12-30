@@ -1,20 +1,18 @@
-# 収録7機種の仕様・一次資料リファレンス
+# 収録7機種の仕様・一次資料リファレンス索引
 
-| 世代・機種 | 主な根拠資料 | 表示仕様・ドット構成 |
-| :--- | :--- | :--- |
-| **第1世代 字幕式B型** | 昭和47年建設省道企発第52号 図-1 | 1,100×1,100mm、5YR6/13橙筐体、50×180mm注意灯、3段900×200mm幕 |
-| **第2世代 電光式A型** | 昭和47年規格 参考図-3・実機写真 | W8,000×H850mm、両端15×21ルートマークB、11×15×13白熱電球窓 |
-| **第3世代 横型トンネル警報表示板（TIB）** | 国交省仕様書・実機写真13字ドットトレース | 15×13ドット×4文字、赤/橙2色LED |
-| **第3世代 国道NHL5形 3色LED情報板** | 国交省NHL形機器仕様書R4.3 / 主制御機R2.3 / 岩崎電気 / 国道19号実機 | 672×144ドット（10mmピッチ）、45×39ドット/字、丸ゴシック体（線幅3ドット）、左144×144シンボル |
-| **第3世代 縦型トンネル情報板（SIB）** | 国交省トンネル非常用設備仕様書R3.3 / 名古屋電機工業・星和電機実機 | W600×H2,700×D250mm、15×13ドット×縦4文字（30mmピッチ）、3文字上詰め |
-| **第3世代 高速・都市高速 3色LED図形情報板** | NEXCO標準仕様・名古屋電機工業 豊田JCT実機・首都高公式図 | 豊田JCT（160×48時間窓・右詰め縦長半角数字・連続発光路線帯）／首都高C1/C2（280×84文字窓＋全路線網・区間分割渋滞） |
-| **第3世代 路側3色LED B型情報板（BL13形）** | BL形機器仕様書（R8.6）・名古屋電機工業BL13冷水峠実機 | W1,300×H1,300mm、112×96ドット（10mmピッチ）、標準22×19ドット／6〜8字長体22×13ドット、丸ゴシック体 |
+本リポジトリに収録した7機種の詳細な寸法・ドット構成・検証済み事項／推定事項・一次資料URLは、標識ごとの個別ドキュメントに整理しています。
 
-## 主な一次資料URL
-- 国土交通省「道路情報表示装置 NHL形表示機 機器仕様書」（令和4年3月）: https://www.mlit.go.jp/tec/it/denki/kikisiyou/touitusiyou_02NHLjouhoubanR0403.pdf
-- 国土交通省「道路情報表示装置 主制御機 機器仕様書」（令和2年3月）: https://www.mlit.go.jp/tec/it/denki/kikisiyou/touitusiyou_14jouhoubanMCR0203.pdf
-- 国土交通省「道路トンネル非常用設備 機器仕様書」（令和3年3月）: https://www.mlit.go.jp/tec/it/denki/kikisiyou/touitusiyou_08tnhijouyouR0303.pdf
-- BL形表示機 機器仕様書: https://siz-road.or.jp/cms/wp-content/uploads/2026/06/%E7%89%B9%E8%A8%98%E4%BB%95%E6%A7%98%E6%9B%B8.pdf
-- 名古屋電機工業（高速道路向け・BL13・一般道向け）: https://www.nagoya-denki.co.jp/products/highway/ / https://www.nagoya-denki.co.jp/products/bl13/
-- 岩崎電気「道路情報表示システム」: https://www.iwasaki.co.jp/display/road_message_system/
-- 首都高速道路「図形情報板」: https://www.shutoko.jp/driving/convenience/geometry/
+| 世代・機種 | 実装モジュール | 詳細仕様・出典ドキュメント | 主な表示仕様・ドット構成 |
+| :--- | :--- | :--- | :--- |
+| **第1世代 字幕式B型** | `src/boards/gen1-rollsign.js` | [`docs/boards/gen1-rollsign.md`](boards/gen1-rollsign.md) | 1,100×1,100 mm、`5YR6/13`橙筐体、50×180 mm注意灯（45回/分）、3段900×200 mm乳白幕 |
+| **第2世代 電光式A型** | `src/boards/gen2-incandescent.js` | [`docs/boards/gen2-incandescent.md`](boards/gen2-incandescent.md) | W8,000×H850 mm、両端15×21ルートマークB、11×(15×13)白熱電球窓、門型トラス |
+| **第3世代 横型TIB** | `src/boards/gen3-tib-horizontal.js` | [`docs/boards/gen3-tib-horizontal.md`](boards/gen3-tib-horizontal.md) | 上段6×5固定LED「トンネル内」、下段15×13ドット×4窓、赤/黄点滅灯（80回/分） |
+| **第3世代 国道NHL5形** | `src/boards/gen3-nhl5.js` | [`docs/boards/gen3-nhl5.md`](boards/gen3-nhl5.md) | 672×144ドット（10 mmピッチ）、45×39ドット/字（丸ゴシック・線幅3ドット）、左144×144シンボル |
+| **第3世代 縦型SIB** | `src/boards/gen3-sib-vertical.js` | [`docs/boards/gen3-sib-vertical.md`](boards/gen3-sib-vertical.md) | W600×H2,700 mm、15×13ドット×縦4文字（30 mmピッチ・3文字上詰め）、赤/黄点滅灯（80回/分） |
+| **第3世代 3色LED図形情報板** | `src/boards/gen3-graphic.js` | [`docs/boards/gen3-graphic.md`](boards/gen3-graphic.md) | 豊田JCT（160×48時間窓・連続発光路線帯）／首都高C1/C2（280×84文字窓＋全路線網・区間分割渋滞） |
+| **第3世代 路側BL13形** | `src/boards/gen3-bl13.js` | [`docs/boards/gen3-bl13.md`](boards/gen3-bl13.md) | W1,300 mm角、112×96ドット（10 mmピッチ）、標準22×19／6〜8字長体22×13ドット、LED注意灯（45回/分） |
+
+## 共通方針
+- **表示対象範囲**: 支柱・アーム・門型トラスおよび表示板筐体のみを再現対象としています（歩廊・手すり・スピーカー等の付帯設備は省略）。
+- **固定ドットフォント**: 3色LED機種（NHL5・BL13・図形情報板）は OS フォントに依存せず実機ドット配列を再現するため、1bitビットマップを `src/data/spec-led-fonts.json` に事前生成しています（生成スクリプト：`scripts/build_spec_led_fonts.py`）。
+- **第三者フォントの取り扱い**: 再配布条件のある商用・有償または要許諾フォント（公団ゴシック等）のバイナリは公開リポジトリに同梱せず、ローカル環境で任意導入する構成としています（`scripts/setup_local_fonts.py`）。
