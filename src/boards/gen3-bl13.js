@@ -1,0 +1,87 @@
+/**
+ * 第3世代 路側 3色LED B型道路情報表示装置（BL13形）
+ * 根拠資料: docs/boards/gen3-bl13.md
+ * - BL形表示機 機器仕様書（R8.6 / R6.7）＋名古屋電機工業 BL13冷水峠実機写真
+ * - W1,300×H1,300×D250mm、10YR2/1半艶、112×96ドット（10mmピッチ）
+ * - 標準22×19ドット（5字×4段）／6〜8字長体22×13ドット、丸ゴシック体、LED注意灯（45回/分）
+ */
+
+import { appendCachedLedImage, stampSpecGlyph } from "../core/led-matrix.js";
+
+/** シナリオ別BL13表示プリセット（冷水峠実機・徳島県仕様書実例含む） */
+export const BL_PRESETS = {
+  jiko:    [["通行止", "red"],       ["交通事故のため", "amber"], ["５ｋｍ先", "amber"],     ["う回願います", "green"]],
+  kasai:   [["車両通行止", "red"],   ["災害発生", "red"],         ["○○峠 付近", "amber"],  ["進入不可", "red"]],
+  shinnyu: [["全面通行止", "red"],   ["がけ崩れ発生", "amber"],   ["○○トンネル先", "amber"],["復旧未定", "red"]],
+  alt:     [["異常気象", "red"],     ["通行規制中", "red"],       ["落石の恐れ", "amber"],   ["う回願います", "amber"]],
+  sagyo:   [["片側交互通行", "amber"],["道路維持作業", "amber"],  ["２ｋｍ先", "amber"],     ["徐行願います", "green"]],
+  kata:    [["片側通行", "amber"],   ["舗装工事中", "amber"],     ["この先 １ｋｍ", "amber"],["通行注意", "amber"]],
+  koji:    [["道路工事中", "amber"], ["昼間車線規制", "amber"],   ["○○地内", "amber"],     ["ご協力下さい", "green"]],
+  kosho:   [["只今の気温", "green"], ["－２℃", "amber"],         ["路面凍結", "amber"],     ["スリップ注意", "red"]], // 徳島県仕様書実例
+  toketsu: [["冷水峠", "amber"],     ["積雪・凍結のため", "amber"],["チェーン等", "red"],    ["必要", "red"]],         // 名古屋電機BL13実機再現
+  teiden:  [["濃霧発生", "amber"],   ["視界不良", "amber"],       ["点灯・徐行", "green"],   ["車間距離確保", "amber"]],
+  off:     [],
+};
+
+export const gen3Bl13Board = {
+  id: "gen3-bl",
+  meta: {
+    shortName: "第3世代・路側BL13",
+    tabTag: "第3世代・BL形",
+    tabTitle: "路側 3色LED B型情報板（BL13）",
+    tabSub: "BL形仕様＋冷水峠実機 ／ W1300角・10YR2/1・道路情報銘板・赤黄注意灯",
+    subtitle: "第3世代・路側 3色LED B型情報板 BL13形（BL形仕様書＋冷水峠実機写真：W1,300角・10YR2/1半艶・白地道路情報銘板・赤黄LED注意灯45回/分）",
+    alarmLabel: "規制・緊急表示（赤/橙 3色LED・左 赤注意灯45回/分）",
+    auxLabel: "冬期・工事・気温表示（冷水峠実機再現・右 黄注意灯45回/分）",
+    blinkTitle: "LED注意灯（BL形規格 45回/分）",
+    paintBrown: "標準 10YR2/1",
+    paintGray: "旧B型 5YR6/13",
+    blinkHalfPeriodMs: 667, // 45回/分
+    docPath: "docs/boards/gen3-bl13.md",
+  },
+
+  updatePaint(isGray) {
+    document.getElementById("blFace").setAttribute("fill", isGray ? "url(#gen1BoxOchre)" : "url(#blBodyDark)");
+    document.getElementById("blShell").setAttribute("fill", isGray ? "#8a4200" : "#1e1c1a");
+  },
+
+  render(mode) {
+    const layer = document.getElementById("blLedLayer");
+    layer.innerHTML = "";
+    const rows = BL_PRESETS[mode.id] || [];
+    if (!rows.length) return;
+
+    // BL形仕様: 10mmピッチ 112×96ドット（標準22×19／6〜8字長体22×13）
+    const cacheKey = `bl13_${mode.id}`;
+    appendCachedLedImage(layer, cacheKey, 423, 131, 334, 284, 112, 96, 4, (ctx, px) => {
+      rows.forEach(([str, col], rowIdx) => {
+        const chars = Array.from(str);
+        const useCnd = chars.length >= 6;
+        const fk = useCnd ? "bl13_cnd" : "bl13_std";
+        const cw = useCnd ? 13 : 19;
+        const spW = useCnd ? 6 : 10;
+        const gap = useCnd ? (chars.length >= 8 ? 1 : 2) : 3;
+        const totalW = chars.reduce((a, ch, i) => a + ((ch === " " || ch === "　") ? spW : cw) + (i > 0 ? gap : 0), 0);
+        let curX = Math.round((112 - totalW) / 2);
+        const rowY = 1 + rowIdx * 24; // 22ドット文字＋2ドット行間
+        chars.forEach((ch) => {
+          if (ch === " " || ch === "　") {
+            curX += spW + gap;
+          } else {
+            stampSpecGlyph(ctx, fk, ch, curX, rowY, px, col);
+            curX += cw + gap;
+          }
+        });
+      });
+    });
+  },
+
+  updateLamps(mode, state) {
+    const activeOn = state.blinkMode === "solid" ? true : state.lampPhase;
+    const useRed = mode.color === "red" || mode.id === "toketsu";
+    const redLit = mode.color !== "off" && useRed && activeOn;
+    const yelLit = mode.color !== "off" && !useRed && activeOn;
+    document.getElementById("blLampRed").setAttribute("fill", redLit ? "#ff3524" : "#4a1616");
+    document.getElementById("blLampYellow").setAttribute("fill", yelLit ? "#ffbe18" : "#3b3e42");
+  },
+};

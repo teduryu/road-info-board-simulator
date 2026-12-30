@@ -1,0 +1,298 @@
+/**
+ * 7機種共通SVG <defs>（グラデーション・フィルタ・パターン定義）
+ */
+export const SVG_DEFS = `
+<linearGradient id="bgGradDay" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#f2f1f0"/>
+  <stop offset="100%" stop-color="#e3e0de"/>
+</linearGradient>
+<linearGradient id="bgGradNight" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#111622"/>
+  <stop offset="100%" stop-color="#090c12"/>
+</linearGradient>
+
+<!-- Brown (景観ダークブラウン) palette -->
+<linearGradient id="mastGradBrown" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0%" stop-color="#2c2527"/>
+  <stop offset="24%" stop-color="#5d5355"/>
+  <stop offset="40%" stop-color="#766c6f"/>
+  <stop offset="68%" stop-color="#3c3436"/>
+  <stop offset="100%" stop-color="#211b1d"/>
+</linearGradient>
+<linearGradient id="armGradBrown" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#8b8385"/>
+  <stop offset="24%" stop-color="#696063"/>
+  <stop offset="65%" stop-color="#3b3335"/>
+  <stop offset="100%" stop-color="#262022"/>
+</linearGradient>
+<linearGradient id="housingFaceBrown" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#5b5053"/>
+  <stop offset="16%" stop-color="#6e6366"/>
+  <stop offset="70%" stop-color="#665b5e"/>
+  <stop offset="100%" stop-color="#52474a"/>
+</linearGradient>
+<linearGradient id="upperBoxFaceBrown" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#766b6e"/>
+  <stop offset="100%" stop-color="#605659"/>
+</linearGradient>
+<linearGradient id="dividerPlateBrown" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#8b8285"/>
+  <stop offset="100%" stop-color="#776f72"/>
+</linearGradient>
+
+<!-- Standard Gray (マンセルN7.0 + 黒色半艶前面) palette -->
+<linearGradient id="mastGradGray" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0%" stop-color="#5c6066"/>
+  <stop offset="26%" stop-color="#a2a7ad"/>
+  <stop offset="44%" stop-color="#bfc4ca"/>
+  <stop offset="72%" stop-color="#747980"/>
+  <stop offset="100%" stop-color="#484c52"/>
+</linearGradient>
+<linearGradient id="armGradGray" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#bfc4ca"/>
+  <stop offset="26%" stop-color="#9ca1a8"/>
+  <stop offset="68%" stop-color="#676b72"/>
+  <stop offset="100%" stop-color="#474b52"/>
+</linearGradient>
+<linearGradient id="housingFaceGray" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#2c2f34"/>
+  <stop offset="18%" stop-color="#3a3d42"/>
+  <stop offset="75%" stop-color="#33363b"/>
+  <stop offset="100%" stop-color="#25282c"/>
+</linearGradient>
+<linearGradient id="upperBoxFaceGray" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#44484f"/>
+  <stop offset="100%" stop-color="#31343a"/>
+</linearGradient>
+<linearGradient id="dividerPlateGray" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#52565e"/>
+  <stop offset="100%" stop-color="#3f434a"/>
+</linearGradient>
+
+<linearGradient id="visorInner" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#1d181a"/>
+  <stop offset="55%" stop-color="#2f282a"/>
+  <stop offset="100%" stop-color="#433b3d"/>
+</linearGradient>
+<radialGradient id="boltGrad" cx="35%" cy="30%" r="70%">
+  <stop offset="0%" stop-color="#bab0b3"/>
+  <stop offset="60%" stop-color="#7a7073"/>
+  <stop offset="100%" stop-color="#42393c"/>
+</radialGradient>
+
+<!-- Lamp glass gradients -->
+<radialGradient id="grad-lamp-yellow-lit" cx="46%" cy="56%" r="58%">
+  <stop offset="0%" stop-color="#ffc940"/>
+  <stop offset="48%" stop-color="#e38d12"/>
+  <stop offset="86%" stop-color="#9e5607"/>
+  <stop offset="100%" stop-color="#613104"/>
+</radialGradient>
+<radialGradient id="grad-lamp-yellow-off" cx="46%" cy="52%" r="58%">
+  <stop offset="0%" stop-color="#9c6b1c"/>
+  <stop offset="58%" stop-color="#6e470c"/>
+  <stop offset="90%" stop-color="#452a05"/>
+  <stop offset="100%" stop-color="#291803"/>
+</radialGradient>
+<radialGradient id="filamentGlowYellow" cx="50%" cy="50%" r="50%">
+  <stop offset="0%" stop-color="#fffce0" stop-opacity="1"/>
+  <stop offset="38%" stop-color="#ffb724" stop-opacity="0.95"/>
+  <stop offset="100%" stop-color="#ff6600" stop-opacity="0"/>
+</radialGradient>
+
+<radialGradient id="grad-lamp-red-lit" cx="46%" cy="54%" r="58%">
+  <stop offset="0%" stop-color="#ff3845"/>
+  <stop offset="48%" stop-color="#d91424"/>
+  <stop offset="86%" stop-color="#870914"/>
+  <stop offset="100%" stop-color="#4a040a"/>
+</radialGradient>
+<radialGradient id="grad-lamp-red-off" cx="44%" cy="46%" r="58%">
+  <stop offset="0%" stop-color="#b81725"/>
+  <stop offset="58%" stop-color="#820d17"/>
+  <stop offset="88%" stop-color="#50050c"/>
+  <stop offset="100%" stop-color="#2d0206"/>
+</radialGradient>
+<radialGradient id="filamentGlowRed" cx="50%" cy="50%" r="50%">
+  <stop offset="0%" stop-color="#ffe5e5" stop-opacity="1"/>
+  <stop offset="38%" stop-color="#ff3040" stop-opacity="0.95"/>
+  <stop offset="100%" stop-color="#d40014" stop-opacity="0"/>
+</radialGradient>
+
+<!-- LED glow gradients -->
+<radialGradient id="upperGlowAmber" cx="50%" cy="50%" r="50%">
+  <stop offset="0%" stop-color="#ff8c24" stop-opacity="1"/>
+  <stop offset="100%" stop-color="#ff3d00" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="upperGlowRed" cx="50%" cy="50%" r="50%">
+  <stop offset="0%" stop-color="#ff3020" stop-opacity="1"/>
+  <stop offset="100%" stop-color="#cc0000" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="lowerGlowAmber" cx="50%" cy="50%" r="50%">
+  <stop offset="0%" stop-color="#ffb020" stop-opacity="0.95"/>
+  <stop offset="65%" stop-color="#ff6a00" stop-opacity="0.32"/>
+  <stop offset="100%" stop-color="#ff4800" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="lowerGlowRed" cx="50%" cy="50%" r="50%">
+  <stop offset="0%" stop-color="#ff2e2e" stop-opacity="0.95"/>
+  <stop offset="65%" stop-color="#d40010" stop-opacity="0.35"/>
+  <stop offset="100%" stop-color="#990000" stop-opacity="0"/>
+</radialGradient>
+
+<!-- Gen 1: Showa 47 Spec Matte Milky Film & 40W Fluorescent Internal Lighting -->
+<linearGradient id="gen1FilmDayLit" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#ecebe3"/>
+  <stop offset="14%" stop-color="#f7f6ef"/>
+  <stop offset="50%" stop-color="#faf9f2"/>
+  <stop offset="86%" stop-color="#f3f2ea"/>
+  <stop offset="100%" stop-color="#e2e0d6"/>
+</linearGradient>
+<linearGradient id="gen1FilmDayOff" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#c4c2b8"/>
+  <stop offset="50%" stop-color="#d2d0c6"/>
+  <stop offset="100%" stop-color="#bab8ae"/>
+</linearGradient>
+<linearGradient id="gen1FilmNightLit" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#dde4dc"/>
+  <stop offset="18%" stop-color="#f2f6ef"/>
+  <stop offset="50%" stop-color="#f7faf3"/>
+  <stop offset="82%" stop-color="#edf2ea"/>
+  <stop offset="100%" stop-color="#d2dad1"/>
+</linearGradient>
+<linearGradient id="gen1FilmNightOff" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#2c2e30"/>
+  <stop offset="50%" stop-color="#35383a"/>
+  <stop offset="100%" stop-color="#26282a"/>
+</linearGradient>
+<linearGradient id="gen1FrameMatte" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#353436"/>
+  <stop offset="50%" stop-color="#262527"/>
+  <stop offset="100%" stop-color="#1b1a1c"/>
+</linearGradient>
+
+<!-- Gen 2: Single-Color Incandescent Tungsten Bulb Matrix (6W / 1.5W Clear Glass Bulbs) -->
+<radialGradient id="bulbGlowWarmDay" cx="50%" cy="50%" r="50%">
+  <stop offset="0%" stop-color="#fffef4" stop-opacity="1"/>
+  <stop offset="38%" stop-color="#ffe096" stop-opacity="0.92"/>
+  <stop offset="72%" stop-color="#f2a93b" stop-opacity="0.36"/>
+  <stop offset="100%" stop-color="#d97b16" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="bulbGlowWarmNight" cx="50%" cy="50%" r="50%">
+  <stop offset="0%" stop-color="#fffef6" stop-opacity="1"/>
+  <stop offset="35%" stop-color="#ffe49e" stop-opacity="0.96"/>
+  <stop offset="70%" stop-color="#f5ae42" stop-opacity="0.48"/>
+  <stop offset="100%" stop-color="#cc7214" stop-opacity="0"/>
+</radialGradient>
+
+<!-- Gen 1 B-Type Housing Gradients (Munsell 5YR6/13 ochre-brown & photo gray) -->
+<linearGradient id="gen1BoxGray" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#80858c"/>
+  <stop offset="15%" stop-color="#6c7178"/>
+  <stop offset="85%" stop-color="#5a5f66"/>
+  <stop offset="100%" stop-color="#484c52"/>
+</linearGradient>
+<!-- Munsell 5YR 6/13 (淡かつ色 / 日塗工旧番236 / #DF7400) -->
+<linearGradient id="gen1BoxOchre" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#ec8818"/>
+  <stop offset="16%" stop-color="#df7400"/>
+  <stop offset="86%" stop-color="#c96500"/>
+  <stop offset="100%" stop-color="#ab5200"/>
+</linearGradient>
+<linearGradient id="gen1RectLampLit" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0%" stop-color="#e87e00"/>
+  <stop offset="28%" stop-color="#ffbe26"/>
+  <stop offset="50%" stop-color="#fff4b8"/>
+  <stop offset="72%" stop-color="#ffbe26"/>
+  <stop offset="100%" stop-color="#d96e00"/>
+</linearGradient>
+<linearGradient id="gen1RectLampOff" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0%" stop-color="#4d2c08"/>
+  <stop offset="35%" stop-color="#7a490f"/>
+  <stop offset="50%" stop-color="#8c5614"/>
+  <stop offset="65%" stop-color="#7a490f"/>
+  <stop offset="100%" stop-color="#452707"/>
+</linearGradient>
+<linearGradient id="gen2TrussGray" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#9fb0ad"/>
+  <stop offset="45%" stop-color="#7c8f8c"/>
+  <stop offset="100%" stop-color="#536360"/>
+</linearGradient>
+<linearGradient id="gen2TrussBrown" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#6f6467"/>
+  <stop offset="45%" stop-color="#504649"/>
+  <stop offset="100%" stop-color="#322b2d"/>
+</linearGradient>
+<linearGradient id="gen2HousingFace" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#222326"/>
+  <stop offset="14%" stop-color="#17181b"/>
+  <stop offset="88%" stop-color="#131417"/>
+  <stop offset="100%" stop-color="#0d0e10"/>
+</linearGradient>
+<clipPath id="clip-gen1-lamp-l"><rect x="462.2" y="88.6" width="18.6" height="73.2" rx="1"/></clipPath>
+<clipPath id="clip-gen1-lamp-r"><rect x="819.2" y="88.6" width="18.6" height="73.2" rx="1"/></clipPath>
+
+<filter id="dropShadow" x="-8%" y="-8%" width="118%" height="122%">
+  <feDropShadow dx="0" dy="9" stdDeviation="10" flood-color="#1a1416" flood-opacity="0.24"/>
+</filter>
+<clipPath id="clip-lamp-yellow"><circle cx="352" cy="188" r="55"/></clipPath>
+<clipPath id="clip-lamp-red"><circle cx="1028" cy="188" r="55"/></clipPath>
+<!-- Gen 3 Expansion: NHL5 / SIB / Graphic / BL13 Gradients & LED Dot Masks -->
+<linearGradient id="nhlBodyBrown" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#5d4b46"/>
+  <stop offset="18%" stop-color="#4e3e3a"/>
+  <stop offset="85%" stop-color="#41332f"/>
+  <stop offset="100%" stop-color="#312623"/>
+</linearGradient>
+<linearGradient id="nhlBodyGray" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#7c8288"/>
+  <stop offset="18%" stop-color="#686e74"/>
+  <stop offset="85%" stop-color="#565b61"/>
+  <stop offset="100%" stop-color="#404449"/>
+</linearGradient>
+<linearGradient id="blBodyDark" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#45403c"/>
+  <stop offset="20%" stop-color="#332f2c"/>
+  <stop offset="85%" stop-color="#272421"/>
+  <stop offset="100%" stop-color="#1b1917"/>
+</linearGradient>
+<linearGradient id="geomGreenGrad" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#108a60"/>
+  <stop offset="18%" stop-color="#0b7d56"/>
+  <stop offset="88%" stop-color="#086b49"/>
+  <stop offset="100%" stop-color="#06583c"/>
+</linearGradient>
+<pattern id="ledDotGrid4" width="4" height="4" patternUnits="userSpaceOnUse">
+  <rect width="4" height="4" fill="#111316"/>
+  <circle cx="2" cy="2" r="1.25" fill="#1e2228"/>
+</pattern>
+<pattern id="ledLouverPattern" width="8" height="4" patternUnits="userSpaceOnUse">
+  <line x1="0" y1="0.5" x2="8" y2="0.5" stroke="#000000" stroke-width="0.9" opacity="0.52"/>
+</pattern>
+<radialGradient id="sibRedLit" cx="50%" cy="46%" r="54%">
+  <stop offset="0%" stop-color="#fff0e8"/>
+  <stop offset="30%" stop-color="#ff4838"/>
+  <stop offset="72%" stop-color="#e01b10"/>
+  <stop offset="100%" stop-color="#6b0a05"/>
+</radialGradient>
+<radialGradient id="sibRedOff" cx="50%" cy="46%" r="54%">
+  <stop offset="0%" stop-color="#4d2626"/>
+  <stop offset="65%" stop-color="#2c1616"/>
+  <stop offset="100%" stop-color="#190d0d"/>
+</radialGradient>
+<radialGradient id="sibYellowLit" cx="50%" cy="46%" r="54%">
+  <stop offset="0%" stop-color="#fffbe0"/>
+  <stop offset="30%" stop-color="#ffcb2b"/>
+  <stop offset="72%" stop-color="#ea8c00"/>
+  <stop offset="100%" stop-color="#6e3c00"/>
+</radialGradient>
+<radialGradient id="sibYellowOff" cx="50%" cy="46%" r="54%">
+  <stop offset="0%" stop-color="#464b50"/>
+  <stop offset="65%" stop-color="#2a2e32"/>
+  <stop offset="100%" stop-color="#181b1e"/>
+</radialGradient>
+<filter id="ledGlowSoft" filterUnits="userSpaceOnUse" x="0" y="0" width="1180" height="590">
+  <feGaussianBlur stdDeviation="1.35" result="blur"/>
+  <feMerge>
+    <feMergeNode in="blur"/>
+    <feMergeNode in="SourceGraphic"/>
+  </feMerge>
+</filter>
+`;
