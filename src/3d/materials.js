@@ -8,7 +8,7 @@
  */
 
 import * as THREE from "three";
-import { PAINT_PALETTES } from "./constants.js";
+import { PAINT_PALETTES, SIGN_FONTS } from "./constants.js";
 
 function makePrng(seedInit) {
   let s = seedInit;
@@ -392,11 +392,11 @@ function createNameplateTexture() {
   ctx.fillStyle = "#d5dbe3";
   ctx.fillRect(20, 20, 472, 52);
   ctx.fillStyle = "#16191e";
-  ctx.font = "bold 26px sans-serif";
+  ctx.font = `700 26px ${SIGN_FONTS.gona}`;
   ctx.textAlign = "center";
   ctx.fillText("道路トンネル非常用設備 警報表示板", 256, 55);
 
-  ctx.font = "20px monospace";
+  ctx.font = `700 19px ${SIGN_FONTS.specMono}`;
   ctx.textAlign = "left";
   const rows = [
     ["形　　式", "TIB-H3 (LED横型・白熱点滅灯付)"],

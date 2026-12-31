@@ -153,3 +153,16 @@ export const CAMERA_PRESETS = {
     target: [1.15, 4.15, -5.5],
   },
 };
+
+/**
+ * 3Dモデル内 標識・銘板・路面標示用フォントファミリー定義
+ * - naaru: 写研ナール（公団丸ゴシック）系 — 道路標識・補助標識・非常設備表示
+ * - gona:  写研ゴナ（極太広懐角ゴシック）系 — トンネル坑口扁額・管理銘板・制御盤
+ * - pavementHand: 溶融式手引き施工の独特な手書き書体 — 路面標示（速度落せ・50）
+ */
+export const SIGN_FONTS = {
+  naaru: '"M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Kosugi Maru", sans-serif',
+  gona: '"Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif',
+  pavementHand: '"Yusei Magic", "Klee One", "Hiragino Kaku Gothic ProN", sans-serif',
+  specMono: '"Zen Kaku Gothic New", "BIZ UDGothic", monospace',
+};
