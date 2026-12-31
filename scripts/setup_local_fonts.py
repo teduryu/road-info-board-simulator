@@ -15,6 +15,7 @@ from fontTools.pens.boundsPen import BoundsPen
 TARGET_CHARS = (
     "新東名東京御殿場浜松いなさ三ヶ日東海環状伊勢湾岸道四日市豊田東出口"
     "空港中央関東現在地"
+    "名神高速道路岐阜羽島以東チェーン必要大垣－関ヶ原事故通行止天王山トンネル火災進入禁止米原雪一宮渋滞小牧車線規制栗東京都工事津南故障注意付近路面凍結彦根濃霧"
     "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.- "
 )
 

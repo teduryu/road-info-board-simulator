@@ -24,6 +24,8 @@ export const GEN1_MEISHIN_PRESETS = {
 
 const isKanaOrSymbol = (ch) => /[ぁ-んァ-ヶー－\-]/.test(ch);
 
+const KODAN = "'KodanGothic','GD-高速道路ゴシックJA-OTF','Zen Kaku Gothic New','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',sans-serif";
+
 function drawShowaRollChar(parent, ch, cx, cy, sizePx, fillCol, opacityVal, scaleX = 0.92) {
   const t = el("text", {
     x: "0",
@@ -32,9 +34,9 @@ function drawShowaRollChar(parent, ch, cx, cy, sizePx, fillCol, opacityVal, scal
     "dominant-baseline": "central",
     fill: fillCol,
     opacity: opacityVal,
-    "font-family": "'Zen Kaku Gothic New', 'M PLUS Rounded 1c', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif",
+    "font-family": KODAN,
     "font-size": sizePx.toFixed(1),
-    "font-weight": "900",
+    "font-weight": "700",
     transform: `translate(${cx.toFixed(1)},${(cy + sizePx * 0.03).toFixed(1)}) scale(${scaleX.toFixed(4)},1)`,
   });
   t.textContent = ch;
