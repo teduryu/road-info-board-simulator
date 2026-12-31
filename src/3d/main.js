@@ -218,7 +218,11 @@ function boot() {
     if (!p) return;
     state.activePreset = presetKey;
     document.querySelectorAll("#cameraPresets .preset-btn").forEach((b) => {
-      b.classList.toggle("active", b.dataset.preset === presetKey);
+      const isAct = b.dataset.preset === presetKey;
+      b.classList.toggle("active", isAct);
+      if (isAct && b.scrollIntoView) {
+        b.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+      }
     });
     if (instant) {
       camAnim = null;
@@ -341,15 +345,35 @@ function boot() {
       refreshVisuals();
     });
 
-    // Panel Collapse Toggle
+    // Panel Collapse Toggle（ヘッダー全体タップ対応＆モバイル初期折りたたみ）
+    const panelHeader = document.getElementById("panelHeader");
     const toggleBtn = document.getElementById("panelToggleBtn");
     const panel = document.getElementById("controlPanel");
     if (toggleBtn && panel) {
-      toggleBtn.addEventListener("click", () => {
-        const collapsed = panel.classList.toggle("collapsed");
-        toggleBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
-        toggleBtn.textContent = collapsed ? "操作パネルを開く" : "閉じる";
-      });
+      const setCollapsed = (collapsed) => {
+        panel.classList.toggle("collapsed", collapsed);
+        const expanded = collapsed ? "false" : "true";
+        toggleBtn.setAttribute("aria-expanded", expanded);
+        if (panelHeader) panelHeader.setAttribute("aria-expanded", expanded);
+        toggleBtn.textContent = collapsed ? "操作" : "閉じる";
+      };
+      if (window.innerWidth <= 768) {
+        setCollapsed(true);
+      }
+      const onToggle = (e) => {
+        e.stopPropagation();
+        setCollapsed(!panel.classList.contains("collapsed"));
+      };
+      toggleBtn.addEventListener("click", onToggle);
+      if (panelHeader) {
+        panelHeader.addEventListener("click", onToggle);
+        panelHeader.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setCollapsed(!panel.classList.contains("collapsed"));
+          }
+        });
+      }
     }
   }
 

@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>第3世代 横型トンネル警報表示板（TIB）3Dモデル｜Three.js</title>
 <link rel="stylesheet" href="../styles/3d.css">
 <script type="importmap">
@@ -17,85 +17,76 @@
 <body>
 <div id="viewport" aria-label="第3世代 横型トンネル警報表示板（TIB）3Dモデル"></div>
 
-<header class="hud-topbar">
-  <div class="hud-title">
-    <div class="hud-title-row">
-      <span class="hud-badge">3D / Three.js</span>
-      <h1>第3世代 横型トンネル警報表示板（TIB）</h1>
+<div class="hud-dock">
+  <aside class="control-panel" id="controlPanel">
+    <div class="panel-header" id="panelHeader" role="button" tabindex="0" aria-controls="panelBody" aria-expanded="true">
+      <div class="panel-status">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="panel-status-text" id="statusText">補助表示：トンネル内 作業中</span>
+      </div>
+      <button type="button" class="panel-toggle-btn" id="panelToggleBtn" aria-expanded="true">閉じる</button>
     </div>
-    <p>国交省仕様準拠（W1,906×H1,064×D320mm・30mmピッチ・上段6×5固定7素子LED・下段15×13格子ルーバー4窓・白熱点滅灯80回/分）</p>
-  </div>
-  <div class="hud-actions">
-    <div class="status-pill">
-      <span class="status-dot" id="statusDot"></span>
-      <span id="statusText">補助表示：トンネル内 作業中</span>
-    </div>
-    <a class="nav-link" id="backTo2dLink" href="../#gen3/sagyo/brown/day">← 2Dシミュレーターへ</a>
-  </div>
-</header>
+    <div class="panel-body" id="panelBody">
+      <div class="control-group">
+        <div class="section-label"><span class="badge-red"></span>警報表示（赤LED・右 赤ランプ点滅）</div>
+        <div class="btn-row" id="alarmBtns"></div>
+      </div>
+      <div class="control-group">
+        <div class="section-label"><span class="badge-amber"></span>補助表示（橙LED・左 黄ランプ点滅）</div>
+        <div class="btn-row" id="auxBtns"></div>
+      </div>
+      <div class="control-group">
+        <div class="section-label"><span class="badge-off"></span>待機状態</div>
+        <div class="btn-row" id="offBtns"></div>
+      </div>
 
-<div class="camera-bar" id="cameraPresets" role="toolbar" aria-label="カメラアングル切替"></div>
+      <div class="divider-line"></div>
 
-<aside class="control-panel" id="controlPanel">
-  <div class="panel-header">
-    <span class="panel-title">表示・構造コントロール</span>
-    <button type="button" class="panel-toggle-btn" id="panelToggleBtn" aria-expanded="true">閉じる</button>
-  </div>
-  <div class="panel-body">
-    <div class="control-group">
-      <div class="section-label"><span class="badge-red"></span>警報表示（赤LED・右 赤ランプ点滅）</div>
-      <div class="btn-row" id="alarmBtns"></div>
-    </div>
-    <div class="control-group">
-      <div class="section-label"><span class="badge-amber"></span>補助表示（橙LED・左 黄ランプ点滅）</div>
-      <div class="btn-row" id="auxBtns"></div>
-    </div>
-    <div class="control-group">
-      <div class="section-label"><span class="badge-off"></span>待機状態</div>
-      <div class="btn-row" id="offBtns"></div>
-    </div>
+      <div class="option-row">
+        <span class="option-title">点滅灯（80回/分）</span>
+        <div class="seg-group" id="blinkToggle">
+          <button type="button" class="seg-btn active" data-val="on">点滅</button>
+          <button type="button" class="seg-btn" data-val="solid">常時点灯</button>
+        </div>
+      </div>
+      <div class="option-row">
+        <span class="option-title">時間帯・環境光</span>
+        <div class="seg-group" id="timeToggle">
+          <button type="button" class="seg-btn active" data-val="day">昼間</button>
+          <button type="button" class="seg-btn" data-val="night">夜間</button>
+        </div>
+      </div>
+      <div class="option-row">
+        <span class="option-title">筐体・支柱塗装</span>
+        <div class="seg-group" id="paintToggle">
+          <button type="button" class="seg-btn active" data-val="brown">景観ブラウン</button>
+          <button type="button" class="seg-btn" data-val="gray">標準N7.0</button>
+        </div>
+      </div>
+      <div class="option-row">
+        <span class="option-title">経年劣化（ウェザリング）</span>
+        <div class="seg-group" id="weatherToggle">
+          <button type="button" class="seg-btn active" data-val="weathered">実機経年</button>
+          <button type="button" class="seg-btn" data-val="clean">新品</button>
+        </div>
+      </div>
+      <div class="option-row">
+        <span class="option-title">背面保守扉</span>
+        <div class="seg-group" id="doorToggle">
+          <button type="button" class="seg-btn active" data-val="closed">閉</button>
+          <button type="button" class="seg-btn" data-val="open">開（内部電装）</button>
+        </div>
+      </div>
 
-    <div class="divider-line"></div>
-
-    <div class="option-row">
-      <span class="option-title">点滅灯（80回/分）</span>
-      <div class="seg-group" id="blinkToggle">
-        <button type="button" class="seg-btn active" data-val="on">点滅</button>
-        <button type="button" class="seg-btn" data-val="solid">常時点灯</button>
+      <div class="panel-footer">
+        <a class="nav-link" id="backTo2dLink" href="../#gen3/sagyo/brown/day">← 2Dシミュレーターへ</a>
+        <span class="hint-text">1本指：回転 ／ ピンチ：ズーム</span>
       </div>
     </div>
-    <div class="option-row">
-      <span class="option-title">時間帯・環境光</span>
-      <div class="seg-group" id="timeToggle">
-        <button type="button" class="seg-btn active" data-val="day">昼間</button>
-        <button type="button" class="seg-btn" data-val="night">夜間</button>
-      </div>
-    </div>
-    <div class="option-row">
-      <span class="option-title">筐体・支柱塗装</span>
-      <div class="seg-group" id="paintToggle">
-        <button type="button" class="seg-btn active" data-val="brown">景観ブラウン</button>
-        <button type="button" class="seg-btn" data-val="gray">標準N7.0</button>
-      </div>
-    </div>
-    <div class="option-row">
-      <span class="option-title">経年劣化（ウェザリング）</span>
-      <div class="seg-group" id="weatherToggle">
-        <button type="button" class="seg-btn active" data-val="weathered">実機経年</button>
-        <button type="button" class="seg-btn" data-val="clean">新品</button>
-      </div>
-    </div>
-    <div class="option-row">
-      <span class="option-title">背面保守扉</span>
-      <div class="seg-group" id="doorToggle">
-        <button type="button" class="seg-btn active" data-val="closed">閉</button>
-        <button type="button" class="seg-btn" data-val="open">開（内部電装）</button>
-      </div>
-    </div>
+  </aside>
 
-    <p class="hint-text">ドラッグ：回転 ／ ホイール：ズーム ／ 右ドラッグ：平行移動</p>
-  </div>
-</aside>
+  <div class="camera-bar" id="cameraPresets" role="toolbar" aria-label="カメラアングル切替"></div>
+</div>
 
 <script type="module" src="../src/3d/main.js"></script>
 </body>
