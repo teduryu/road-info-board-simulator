@@ -197,7 +197,7 @@ export function buildUpperDisplay(mats) {
     }
   });
 
-  const socketGeo = new RoundedBoxGeometry(dotSize, dotSize, 0.008, 2, 0.0015);
+  const socketGeo = new RoundedBoxGeometry(dotSize, dotSize, 0.008, 1, 0.0015);
   const socketInst = new THREE.InstancedMesh(socketGeo, mats.darkMetal, dotCenters.length);
   const dummy = new THREE.Object3D();
   dotCenters.forEach((pt, idx) => {
@@ -217,7 +217,7 @@ export function buildUpperDisplay(mats) {
     hexOffsets.push([ringR * Math.cos(ang), ringR * Math.sin(ang)]);
   }
 
-  const ledGeo = new THREE.SphereGeometry(rLed, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.65);
+  const ledGeo = new THREE.SphereGeometry(rLed, 8, 6, 0, Math.PI * 2, 0, Math.PI * 0.65);
   ledGeo.rotateX(Math.PI / 2);
 
   // 素子ごとの決定論的輝度ムラ属性（±8%相当）

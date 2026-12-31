@@ -398,6 +398,9 @@ export function buildHousing(mats) {
   const rightDoorPivot = createRearDoor(false);
   root.add(leftDoorPivot, rightDoorPivot);
 
+  // 扉が完全に閉じている間は内部電装を非表示にして描画負荷をゼロ化
+  interior.visible = false;
+
   let doorTargetOpen = 0;
   let doorCurrentOpen = 0;
 
@@ -406,16 +409,28 @@ export function buildHousing(mats) {
   }
 
   function updateDoors(dt) {
+    const prev = doorCurrentOpen;
     const diff = doorTargetOpen - doorCurrentOpen;
     if (Math.abs(diff) < 0.001) {
       doorCurrentOpen = doorTargetOpen;
     } else {
       doorCurrentOpen += diff * Math.min(1, dt * 6.5);
     }
-    const maxAngle = Math.PI * 0.42;
-    leftDoorPivot.rotation.y = -doorCurrentOpen * maxAngle;
-    rightDoorPivot.rotation.y = doorCurrentOpen * maxAngle;
+    const changed = doorCurrentOpen !== prev;
+    if (changed) {
+      const maxAngle = Math.PI * 0.42;
+      leftDoorPivot.rotation.y = -doorCurrentOpen * maxAngle;
+      rightDoorPivot.rotation.y = doorCurrentOpen * maxAngle;
+      interior.visible = doorCurrentOpen > 0.001;
+    }
+    return changed;
   }
 
-  return { group: root, setDoorsOpen, updateDoors };
+  return {
+    group: root,
+    setDoorsOpen,
+    updateDoors,
+    doorPivots: [leftDoorPivot, rightDoorPivot],
+    interior,
+  };
 }

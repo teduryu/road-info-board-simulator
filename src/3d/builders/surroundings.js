@@ -49,111 +49,6 @@ function makePrng(seedInit) {
   };
 }
 
-/**
- * 3マップ PBR アスファルト舗装（Albedo / Roughness / Bump：わだち艶むら・クラック・補修パッチ）
- */
-function createRoadAsphaltMaps() {
-  const w = 512;
-  const h = 512;
-
-  const albCanvas = document.createElement("canvas");
-  albCanvas.width = w;
-  albCanvas.height = h;
-  const actx = albCanvas.getContext("2d");
-
-  const roughCanvas = document.createElement("canvas");
-  roughCanvas.width = w;
-  roughCanvas.height = h;
-  const rctx = roughCanvas.getContext("2d");
-
-  const bumpCanvas = document.createElement("canvas");
-  bumpCanvas.width = w;
-  bumpCanvas.height = h;
-  const bctx = bumpCanvas.getContext("2d");
-
-  actx.fillStyle = "#313337";
-  actx.fillRect(0, 0, w, h);
-  rctx.fillStyle = "rgb(225,225,225)";
-  rctx.fillRect(0, 0, w, h);
-  bctx.fillStyle = "rgb(128,128,128)";
-  bctx.fillRect(0, 0, w, h);
-
-  const rand = makePrng(4099);
-  for (let i = 0; i < 24000; i++) {
-    const x = rand() * w;
-    const y = rand() * h;
-    const v = Math.floor(30 + rand() * 42);
-    actx.fillStyle = `rgb(${v},${v},${v + 2})`;
-    actx.fillRect(x, y, 1.4, 1.4);
-
-    const bv = Math.floor(92 + rand() * 72);
-    bctx.fillStyle = `rgb(${bv},${bv},${bv})`;
-    bctx.fillRect(x, y, 1.5, 1.5);
-  }
-
-  // タイヤ走行帯（わだち）：暗く研磨されてラフネス低下
-  [0.18, 0.34, 0.66, 0.82].forEach((u) => {
-    const cx = u * w;
-    const ag = actx.createLinearGradient(cx - 32, 0, cx + 32, 0);
-    ag.addColorStop(0.0, "rgba(18,19,21,0.0)");
-    ag.addColorStop(0.5, "rgba(16,17,19,0.28)");
-    ag.addColorStop(1.0, "rgba(18,19,21,0.0)");
-    actx.fillStyle = ag;
-    actx.fillRect(cx - 32, 0, 64, h);
-
-    const rg = rctx.createLinearGradient(cx - 30, 0, cx + 30, 0);
-    rg.addColorStop(0.0, "rgba(155,155,155,0.0)");
-    rg.addColorStop(0.5, "rgba(148,148,148,0.68)");
-    rg.addColorStop(1.0, "rgba(155,155,155,0.0)");
-    rctx.fillStyle = rg;
-    rctx.fillRect(cx - 30, 0, 60, h);
-  });
-
-  // 舗装補修パッチ
-  actx.fillStyle = "rgba(22,23,26,0.45)";
-  actx.fillRect(w * 0.14, h * 0.28, w * 0.22, h * 0.16);
-  actx.strokeStyle = "rgba(12,13,15,0.65)";
-  actx.lineWidth = 2;
-  actx.strokeRect(w * 0.14, h * 0.28, w * 0.22, h * 0.16);
-
-  // 微細な路面ひび割れ（クラック）
-  actx.strokeStyle = "rgba(15,16,18,0.55)";
-  bctx.strokeStyle = "rgb(45,45,45)";
-  actx.lineWidth = 1.1;
-  bctx.lineWidth = 1.3;
-  for (let c = 0; c < 6; c++) {
-    let cx = rand() * w;
-    let cy = rand() * h;
-    actx.beginPath();
-    bctx.beginPath();
-    actx.moveTo(cx, cy);
-    bctx.moveTo(cx, cy);
-    for (let s = 0; s < 14; s++) {
-      cx += (rand() - 0.5) * 26;
-      cy += 10 + rand() * 16;
-      actx.lineTo(cx, cy);
-      bctx.lineTo(cx, cy);
-    }
-    actx.stroke();
-    bctx.stroke();
-  }
-
-  const wrap = (c, isColor) => {
-    const t = new THREE.CanvasTexture(c);
-    if (isColor) t.colorSpace = THREE.SRGBColorSpace;
-    t.wrapS = THREE.RepeatWrapping;
-    t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(1, 10);
-    t.anisotropy = 4;
-    return t;
-  };
-  return {
-    map: wrap(albCanvas, true),
-    roughnessMap: wrap(roughCanvas, false),
-    bumpMap: wrap(bumpCanvas, false),
-  };
-}
-
 function createGratingTexture() {
   const w = 128;
   const h = 256;
@@ -185,17 +80,31 @@ function createPortalConcreteTexture() {
   canvas.height = h;
   const ctx = canvas.getContext("2d");
 
-  ctx.fillStyle = "#8a8c88";
-  ctx.fillRect(0, 0, w, h);
-
-  const rand = makePrng(7711);
-  for (let i = 0; i < 14000; i++) {
-    const x = rand() * w;
-    const y = rand() * h;
-    const g = Math.floor(110 + rand() * 48);
-    ctx.fillStyle = `rgba(${g},${g},${g - 2},0.34)`;
-    ctx.fillRect(x, y, 1.8, 1.8);
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    d[i] = 138; d[i + 1] = 140; d[i + 2] = 136; d[i + 3] = 255;
   }
+  const rand = makePrng(7711);
+  const af = 0.34, inv = 1 - af;
+  for (let i = 0; i < 14000; i++) {
+    const x0 = (rand() * w) | 0;
+    const y0 = (rand() * h) | 0;
+    const g = (110 + rand() * 48) | 0;
+    for (let dy = 0; dy < 2; dy++) {
+      const yy = y0 + dy;
+      if (yy >= h) break;
+      for (let dx = 0; dx < 2; dx++) {
+        const xx = x0 + dx;
+        if (xx >= w) break;
+        const idx = (yy * w + xx) * 4;
+        d[idx] = (g * af + d[idx] * inv) | 0;
+        d[idx + 1] = (g * af + d[idx + 1] * inv) | 0;
+        d[idx + 2] = ((g - 2) * af + d[idx + 2] * inv) | 0;
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
 
   ctx.strokeStyle = "rgba(44,46,44,0.42)";
   ctx.lineWidth = 1.6;

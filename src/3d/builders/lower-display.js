@@ -200,7 +200,7 @@ export function buildLowerDisplay(mats) {
     [0, dy * 0.95],
   ];
 
-  const ledGeo = new THREE.SphereGeometry(ledR, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.65);
+  const ledGeo = new THREE.SphereGeometry(ledR, 8, 5, 0, Math.PI * 2, 0, Math.PI * 0.65);
   ledGeo.rotateX(Math.PI / 2);
 
   // 素子ごとの決定論的輝度・色度ムラ属性（±8%相当）
@@ -342,13 +342,17 @@ export function buildLowerDisplay(mats) {
 
     let ledIndex = 0;
     let cellIndex = 0;
+    let litCount = 0;
+    const palette = isRed ? redSub : amberSub;
+    const activeGlowCol = isRed ? glowRed : glowAmber;
+    const activeBounceCol = isRed ? bounceRed : bounceAmber;
+
     for (let w = 0; w < 4; w++) {
       const bm = LOWER_GLYPHS[chars[w]] || LOWER_GLYPHS[" "];
       for (let r = 0; r < lowerRows; r++) {
         for (let c = 0; c < lowerCols; c++) {
           const lit = !isOff && bm[r][c] === "#";
           if (lit) {
-            const palette = isRed ? redSub : amberSub;
             for (let s = 0; s < 3; s++) {
               tmpColor.copy(palette[s]).multiplyScalar(boost);
               ledInst.setColorAt(ledIndex++, tmpColor);
@@ -357,37 +361,36 @@ export function buildLowerDisplay(mats) {
             dummy.position.set(gx, gy, gz);
             dummy.scale.set(1, 1, 1);
             dummy.updateMatrix();
-            glowInst.setMatrixAt(cellIndex, dummy.matrix);
-            tmpColor.copy(isRed ? glowRed : glowAmber).multiplyScalar(boost);
-            glowInst.setColorAt(cellIndex, tmpColor);
+            glowInst.setMatrixAt(litCount, dummy.matrix);
+            tmpColor.copy(activeGlowCol).multiplyScalar(boost);
+            glowInst.setColorAt(litCount, tmpColor);
 
             dummy.position.set(gx, gy, louverDepth * 0.42 + 0.006);
-            dummy.scale.set(1, 1, 1);
             dummy.updateMatrix();
-            bounceInst.setMatrixAt(cellIndex, dummy.matrix);
-            tmpColor.copy(isRed ? bounceRed : bounceAmber).multiplyScalar(boost);
-            bounceInst.setColorAt(cellIndex, tmpColor);
+            bounceInst.setMatrixAt(litCount, dummy.matrix);
+            tmpColor.copy(activeBounceCol).multiplyScalar(boost);
+            bounceInst.setColorAt(litCount, tmpColor);
+            litCount++;
           } else {
             for (let s = 0; s < 3; s++) {
               ledInst.setColorAt(ledIndex++, offColor);
             }
-            dummy.position.set(0, -100, 0);
-            dummy.scale.set(0.0001, 0.0001, 0.0001);
-            dummy.updateMatrix();
-            glowInst.setMatrixAt(cellIndex, dummy.matrix);
-            glowInst.setColorAt(cellIndex, blackColor);
-            bounceInst.setMatrixAt(cellIndex, dummy.matrix);
-            bounceInst.setColorAt(cellIndex, blackColor);
           }
           cellIndex++;
         }
       }
     }
     ledInst.instanceColor.needsUpdate = true;
-    glowInst.instanceMatrix.needsUpdate = true;
-    glowInst.instanceColor.needsUpdate = true;
-    bounceInst.instanceMatrix.needsUpdate = true;
-    bounceInst.instanceColor.needsUpdate = true;
+    glowInst.count = litCount;
+    bounceInst.count = litCount;
+    glowInst.visible = litCount > 0;
+    bounceInst.visible = litCount > 0;
+    if (litCount > 0) {
+      glowInst.instanceMatrix.needsUpdate = true;
+      if (glowInst.instanceColor) glowInst.instanceColor.needsUpdate = true;
+      bounceInst.instanceMatrix.needsUpdate = true;
+      if (bounceInst.instanceColor) bounceInst.instanceColor.needsUpdate = true;
+    }
     windowHalos.forEach(({ sprite, mat }, w) => {
       const show = !isOff && chars[w] !== " " && isNight;
       sprite.visible = show;

@@ -73,6 +73,7 @@ function mergeGeometriesWithColor(geos) {
   out.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
   out.setAttribute("color", new THREE.BufferAttribute(col, 3));
   out.setIndex(new THREE.BufferAttribute(idx, 1));
+  for (const g of geos) g.dispose();
   return out;
 }
 

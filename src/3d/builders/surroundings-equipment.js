@@ -845,12 +845,17 @@ export function buildTunnelHydrantCabinet(x, z, mats, sosLampMat) {
   const g = new THREE.Group();
   g.position.set(x, 0.26, z);
 
-  const redMat = new THREE.MeshStandardMaterial({ color: 0xb81d22, roughness: 0.44, metalness: 0.20 });
-  const faceMat = new THREE.MeshStandardMaterial({
-    map: createHydrantCabinetTexture(),
-    roughness: 0.40,
-    metalness: 0.14,
-  });
+  if (!buildTunnelHydrantCabinet._mats) {
+    buildTunnelHydrantCabinet._mats = {
+      redMat: new THREE.MeshStandardMaterial({ color: 0xb81d22, roughness: 0.44, metalness: 0.20 }),
+      faceMat: new THREE.MeshStandardMaterial({
+        map: createHydrantCabinetTexture(),
+        roughness: 0.40,
+        metalness: 0.14,
+      }),
+    };
+  }
+  const { redMat, faceMat } = buildTunnelHydrantCabinet._mats;
   const box = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.45, 1.00), [
     faceMat, // +X（車道側正面）
     redMat,
@@ -1019,7 +1024,10 @@ export function buildJetFan(x, y, z, casingMat, darkMat, galvMat, stainlessMat) 
   });
 
   // 落下防止ワイヤーロープ（安全ワイヤ4本：ケーシング上部→天井アンカーへ斜め張り）
-  const wireMat = new THREE.MeshStandardMaterial({ color: 0x9aa2aa, roughness: 0.35, metalness: 0.80 });
+  if (!buildJetFan._wireMat) {
+    buildJetFan._wireMat = new THREE.MeshStandardMaterial({ color: 0x9aa2aa, roughness: 0.35, metalness: 0.80 });
+  }
+  const wireMat = buildJetFan._wireMat;
   [[-0.36, 1.35], [0.36, 1.35], [-0.36, -1.35], [0.36, -1.35]].forEach(([wx, wz]) => {
     const p0 = new THREE.Vector3(wx, 0.38, wz * 0.82);
     const p1 = new THREE.Vector3(wx * 1.45, 0.98, wz);
