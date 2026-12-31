@@ -9,6 +9,16 @@
 import * as THREE from "three";
 import { buildTerrainAndVegetation } from "./surroundings-terrain.js";
 import {
+  createSeamlessAsphaltPBR,
+  buildRoadWearDecals,
+  createWeatheredRoadLineTexture,
+  createConcreteSlabPBR,
+  createCurbBlockPBR,
+  createFormworkNormalMap,
+  createTunnelLiningPBR,
+  buildGroundContactAOs,
+} from "./surroundings-pbr.js";
+import {
   buildWBeamGuardrailRun,
   buildRoadSigns,
   buildStreetLamp,
@@ -347,11 +357,16 @@ export function buildSurroundings(mats) {
   const portalConcreteTex = createPortalConcreteTexture();
   const portalMat = new THREE.MeshStandardMaterial({
     map: portalConcreteTex,
-    roughness: 0.90,
-    metalness: 0.03,
+    normalMap: createFormworkNormalMap(),
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    roughness: 0.88,
+    metalness: 0.04,
   });
+  const tunnelLiningPBR = createTunnelLiningPBR();
   const tunnelLiningMat = new THREE.MeshStandardMaterial({
-    color: 0x25272b,
+    map: tunnelLiningPBR.map,
+    normalMap: tunnelLiningPBR.normalMap,
+    normalScale: new THREE.Vector2(0.9, 0.9),
     roughness: 0.94,
     metalness: 0.02,
     side: THREE.DoubleSide,
@@ -388,12 +403,12 @@ export function buildSurroundings(mats) {
   // =========================================================================
   const roadLen = 65.5;
   const roadCenterZ = (26.0 + (PORTAL_Z - TUNNEL_LEN)) / 2;
-  const asphaltMaps = createRoadAsphaltMaps();
+  const asphaltMaps = createSeamlessAsphaltPBR();
   const roadMat = new THREE.MeshStandardMaterial({
     map: asphaltMaps.map,
     roughnessMap: asphaltMaps.roughnessMap,
-    bumpMap: asphaltMaps.bumpMap,
-    bumpScale: 0.012,
+    normalMap: asphaltMaps.normalMap,
+    normalScale: new THREE.Vector2(0.85, 0.85),
     roughness: 0.92,
     metalness: 0.06,
   });
@@ -401,10 +416,16 @@ export function buildSurroundings(mats) {
   carriageway.rotation.x = -Math.PI / 2;
   carriageway.position.set(ROAD_CX, 0.002, roadCenterZ);
   carriageway.receiveShadow = true;
-  root.add(carriageway);
+  root.add(carriageway, buildRoadWearDecals(ROAD_CX, PORTAL_Z), buildGroundContactAOs(PORTAL_Z));
 
   // 左右コンクリート街渠エプロン（外側線と縁石の間の排水帯）
-  const apronMat = new THREE.MeshStandardMaterial({ color: 0x7b7e7c, roughness: 0.88 });
+  const apronPBR = createConcreteSlabPBR(1, 32);
+  const apronMat = new THREE.MeshStandardMaterial({
+    map: apronPBR.map,
+    normalMap: apronPBR.normalMap,
+    normalScale: new THREE.Vector2(0.7, 0.7),
+    roughness: 0.86,
+  });
   [-0.84, 6.40].forEach((ax) => {
     const apron = new THREE.Mesh(new THREE.PlaneGeometry(0.24, roadLen), apronMat);
     apron.rotation.x = -Math.PI / 2;
@@ -432,7 +453,13 @@ export function buildSurroundings(mats) {
   // 左右の管理用歩道・路肩コンクリート（アプローチ区間のみ）
   const approachLen = 26.0 - PORTAL_Z;
   const approachCz = (26.0 + PORTAL_Z) / 2;
-  const walkMat = new THREE.MeshStandardMaterial({ color: 0x7e807d, roughness: 0.90 });
+  const walkPBR = createConcreteSlabPBR(1, 18);
+  const walkMat = new THREE.MeshStandardMaterial({
+    map: walkPBR.map,
+    normalMap: walkPBR.normalMap,
+    normalScale: new THREE.Vector2(0.75, 0.75),
+    roughness: 0.88,
+  });
   const leftWalk = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.14, approachLen), walkMat);
   leftWalk.position.set(-1.74, 0.07, approachCz);
   leftWalk.receiveShadow = true;
@@ -450,7 +477,7 @@ export function buildSurroundings(mats) {
   root.add(leftInspect, rightInspect);
 
   // 外側白線（150mm）＆ 追越禁止オレンジ中央実線（150mm）
-  const whiteLineMat = new THREE.MeshStandardMaterial({ color: 0xd6dade, roughness: 0.84 });
+  const whiteLineMat = new THREE.MeshStandardMaterial({ map: createWeatheredRoadLineTexture("#d8dce0", 8123), roughness: 0.84 });
   [-0.72, 6.28].forEach((lx) => {
     const line = new THREE.Mesh(new THREE.PlaneGeometry(0.15, roadLen), whiteLineMat);
     line.rotation.x = -Math.PI / 2;
@@ -459,7 +486,7 @@ export function buildSurroundings(mats) {
     root.add(line);
   });
 
-  const centerLineMat = new THREE.MeshStandardMaterial({ color: 0xd98a18, roughness: 0.80 });
+  const centerLineMat = new THREE.MeshStandardMaterial({ map: createWeatheredRoadLineTexture("#da8b18", 8231), roughness: 0.80 });
   const centerLine = new THREE.Mesh(new THREE.PlaneGeometry(0.15, roadLen), centerLineMat);
   centerLine.rotation.x = -Math.PI / 2;
   centerLine.position.set(ROAD_CX, 0.006, roadCenterZ);
@@ -496,9 +523,15 @@ export function buildSurroundings(mats) {
   root.add(studBases, studLenses);
 
   // 右側L型縁石
+  const curbPBR = createCurbBlockPBR(62);
   const rightCurb = new THREE.Mesh(
     new THREE.BoxGeometry(0.18, 0.14, approachLen),
-    new THREE.MeshStandardMaterial({ color: 0x929490, roughness: 0.88 })
+    new THREE.MeshStandardMaterial({
+      map: curbPBR.map,
+      normalMap: curbPBR.normalMap,
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughness: 0.86,
+    })
   );
   rightCurb.position.set(6.52, 0.07, approachCz);
   rightCurb.receiveShadow = true;
@@ -621,12 +654,14 @@ export function buildSurroundings(mats) {
   // =========================================================================
   const liningPts = getTunnelArchPoints(28);
   const liningPos = [];
+  const liningUV = [];
   const liningIdx = [];
   const segZ = 10;
   for (let iz = 0; iz <= segZ; iz++) {
     const z = -(iz / segZ) * TUNNEL_LEN;
     for (let ip = 0; ip < liningPts.length; ip++) {
       liningPos.push(liningPts[ip].x, liningPts[ip].y, z);
+      liningUV.push(ip / (liningPts.length - 1), iz / segZ);
     }
   }
   const stride = liningPts.length;
@@ -642,6 +677,7 @@ export function buildSurroundings(mats) {
   const liningGeo = new THREE.BufferGeometry();
   liningGeo.setIndex(liningIdx);
   liningGeo.setAttribute("position", new THREE.Float32BufferAttribute(liningPos, 3));
+  liningGeo.setAttribute("uv", new THREE.Float32BufferAttribute(liningUV, 2));
   liningGeo.computeVertexNormals();
   portalGroup.add(new THREE.Mesh(liningGeo, tunnelLiningMat));
 

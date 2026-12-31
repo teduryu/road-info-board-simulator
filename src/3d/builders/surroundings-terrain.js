@@ -8,6 +8,7 @@
  */
 
 import * as THREE from "three";
+import { createTerrainRockNormalMap, createWeepHoleStainTexture, createConcreteSlabPBR } from "./surroundings-pbr.js";
 
 function makePrng(seedInit) {
   let s = seedInit;
@@ -182,8 +183,16 @@ function buildRetainingWall(xFront, sideSign, zStart, zEnd, portalMat, darkMat, 
   wall.receiveShadow = true;
   g.add(wall);
 
-  // 水抜きパイプ（1.8m間隔・千鳥2段）
+  // 水抜きパイプ（1.8m間隔・千鳥2段）＋パイプ直下の白華・苔ストリークデカール
   const pipeGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.08, 10).rotateZ(Math.PI / 2);
+  const stainMat = new THREE.MeshBasicMaterial({
+    map: createWeepHoleStainTexture(),
+    transparent: true,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+  });
+  const wallSlopeTilt = Math.atan2(0.32, 3.30);
   const minZ = Math.min(zStart, zEnd);
   const maxZ = Math.max(zStart, zEnd);
   let k = 0;
@@ -193,6 +202,19 @@ function buildRetainingWall(xFront, sideSign, zStart, zEnd, portalMat, darkMat, 
     const pipe = new THREE.Mesh(pipeGeo, darkMat);
     pipe.position.set(faceX - sideSign * 0.015, py, z);
     g.add(pipe);
+
+    // 水抜き穴直下の縦汚れストリーク（擁壁の傾斜面 0.32/3.30 に沿わせて貼付）
+    const stainH = py - 0.14;
+    if (stainH > 0.25) {
+      const midY = py - stainH / 2;
+      const midX = xFront + (midY / 3.30) * 0.32 * sideSign - sideSign * 0.012;
+      const stain = new THREE.Mesh(new THREE.PlaneGeometry(0.28, stainH), stainMat);
+      stain.position.set(midX, midY, z);
+      stain.rotation.order = "YXZ";
+      stain.rotation.y = sideSign > 0 ? -Math.PI / 2 : Math.PI / 2;
+      stain.rotation.x = -wallSlopeTilt;
+      g.add(stain);
+    }
     k++;
   }
 
@@ -378,7 +400,9 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
   const terrainMat = new THREE.MeshStandardMaterial({
     vertexColors: true,
     map: createTerrainDetailTexture(),
-    roughness: 0.95,
+    normalMap: createTerrainRockNormalMap(),
+    normalScale: new THREE.Vector2(1.15, 1.15),
+    roughness: 0.94,
     metalness: 0.0,
   });
   const terrainMesh = new THREE.Mesh(geo, terrainMat);
@@ -466,7 +490,14 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
   root.add(buildRetainingWall(-2.52, -1, portalZ, 16.5, portalMat, mats.darkMetal, mats.galvanized));
   root.add(buildRetainingWall(8.08, 1, portalZ, 16.5, portalMat, mats.darkMetal, mats.galvanized));
 
-  const cribMat = new THREE.MeshStandardMaterial({ color: 0x949691, roughness: 0.92, metalness: 0.02 });
+  const cribPBR = createConcreteSlabPBR(1, 2);
+  const cribMat = new THREE.MeshStandardMaterial({
+    map: cribPBR.map,
+    normalMap: cribPBR.normalMap,
+    normalScale: new THREE.Vector2(0.8, 0.8),
+    roughness: 0.90,
+    metalness: 0.02,
+  });
   root.add(buildSlopeCribbing3D(roadCx, portalZ, -1, sampleH, cribMat, mats.galvanized));
   root.add(buildSlopeCribbing3D(roadCx, portalZ, 1, sampleH, cribMat, mats.galvanized));
 
