@@ -1,14 +1,25 @@
 /**
  * 第3世代 横型TIB 周辺環境ビルダー（超精細 2車線アプローチ道路・道路付属設備・NATMトンネル坑口・山岳地形）
  * - 3マップPBRアスファルト（わだち艶むら・ひび割れ・補修パッチ・骨材バンプ）＋街渠エプロン＋U字溝グレーチング
- * - 正確なW字波型断面ExtrudeGeometryガードレール（オフセットブラケット・端部袖ビーム・デリネーター）
- * - 3Dアルミ台座キャッツアイ・道路標識2基（最高速度50＋補助「トンネル内点灯」／警戒「トンネル」）・道路照明灯2基
- * - 実寸NATM馬蹄形コンクリート坑門・タイル目地腰壁・覆工打継目地・大型ジェットファン2基・ナトリウム灯・非常設備
+ * - surroundings-equipment.js による国交省・道路協会準拠の道路付属設備・トンネル非常用設備・換気照明設備
+ * - 実寸NATM馬蹄形コンクリート坑門・タイル目地腰壁・覆工打継目地・監査歩廊手すり・ケーブルラック
  * - surroundings-terrain.js による連続fBm山岳地形・実体3D法枠・もたれ式擁壁・多層有機樹木群
  */
 
 import * as THREE from "three";
 import { buildTerrainAndVegetation } from "./surroundings-terrain.js";
+import {
+  buildWBeamGuardrailRun,
+  buildRoadSigns,
+  buildStreetLamp,
+  buildLocalControlCabinet,
+  buildPortalPushButtonBox,
+  buildTunnelHydrantCabinet,
+  buildTunnelEmergencyPhone,
+  buildTunnelExitGuideSign,
+  buildJetFan,
+  buildTunnelGalleryAndLighting,
+} from "./surroundings-equipment.js";
 
 const ROAD_CX = 2.78;     // 中央線X（左外側線 -0.72m 〜 右外側線 +6.28m、車道幅7.0m）
 const PORTAL_Z = -11.5;   // トンネル坑門前面Z
@@ -54,7 +65,6 @@ function createRoadAsphaltMaps() {
   bctx.fillStyle = "rgb(128,128,128)";
   bctx.fillRect(0, 0, w, h);
 
-  // 骨材粒状ノイズ（Albedo & Bump）
   const rand = makePrng(4099);
   for (let i = 0; i < 24000; i++) {
     const x = rand() * w;
@@ -86,7 +96,7 @@ function createRoadAsphaltMaps() {
     rctx.fillRect(cx - 30, 0, 60, h);
   });
 
-  // 舗装補修パッチ（色の濃い新アスファルト継ぎ当て）
+  // 舗装補修パッチ
   actx.fillStyle = "rgba(22,23,26,0.45)";
   actx.fillRect(w * 0.14, h * 0.28, w * 0.22, h * 0.16);
   actx.strokeStyle = "rgba(12,13,15,0.65)";
@@ -131,9 +141,6 @@ function createRoadAsphaltMaps() {
   };
 }
 
-/**
- * U字溝グレーチング（排水溝スチール格子蓋）テクスチャ
- */
 function createGratingTexture() {
   const w = 128;
   const h = 256;
@@ -157,9 +164,6 @@ function createGratingTexture() {
   return tex;
 }
 
-/**
- * トンネル坑門 打放しコンクリートテクスチャ（型枠目地・Pコン穴・雨だれ煤）
- */
 function createPortalConcreteTexture() {
   const w = 512;
   const h = 512;
@@ -223,9 +227,6 @@ function createPortalConcreteTexture() {
   return tex;
 }
 
-/**
- * トンネル内 白色タイル腰壁テクスチャ（タイル目地＋下部排ガス汚れグラデーション）
- */
 function createTunnelTileTexture() {
   const w = 256;
   const h = 256;
@@ -252,7 +253,6 @@ function createTunnelTileTexture() {
     ctx.stroke();
   }
 
-  // 下部（路面付近）の排ガス・跳ね泥汚損グラデーション
   const soot = ctx.createLinearGradient(0, h * 0.45, 0, h);
   soot.addColorStop(0, "rgba(26,25,24,0.0)");
   soot.addColorStop(1, "rgba(24,23,22,0.58)");
@@ -269,25 +269,29 @@ function createTunnelTileTexture() {
 
 function createTunnelNameplateTexture() {
   const w = 512;
-  const h = 144;
+  const h = 152;
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");
 
-  ctx.fillStyle = "#1c2026";
+  // 鋳造ブロンズ暗色地＋二重縁取り
+  ctx.fillStyle = "#1b2025";
   ctx.fillRect(0, 0, w, h);
   ctx.strokeStyle = "#cfd4da";
   ctx.lineWidth = 6;
   ctx.strokeRect(8, 8, w - 16, h - 16);
+  ctx.strokeStyle = "#8a929a";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(16, 16, w - 32, h - 32);
 
   ctx.fillStyle = "#eef2f6";
   ctx.textAlign = "center";
-  ctx.font = "bold 44px sans-serif";
-  ctx.fillText("新 国 見 ト ン ネ ル", w / 2, 74);
-  ctx.fillStyle = "#c4ccd6";
-  ctx.font = "bold 24px monospace";
-  ctx.fillText("延 長  1,240 m", w / 2, 114);
+  ctx.font = "bold 42px sans-serif";
+  ctx.fillText("新 国 見 ト ン ネ ル", w / 2, 70);
+  ctx.fillStyle = "#c8d0d8";
+  ctx.font = "bold 22px monospace";
+  ctx.fillText("延 長  1,240 m   ／   2021年3月竣工", w / 2, 114);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -320,94 +324,6 @@ function createHazardStripeTexture() {
   return tex;
 }
 
-/**
- * 規制標識「50」＋補助標識「トンネル内点灯」テクスチャ
- */
-function createSpeed50Texture() {
-  const size = 256;
-  const c = document.createElement("canvas");
-  c.width = size;
-  c.height = size;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#f2f4f6";
-  ctx.beginPath();
-  ctx.arc(128, 128, 124, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "#c82026";
-  ctx.lineWidth = 26;
-  ctx.beginPath();
-  ctx.arc(128, 128, 108, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.fillStyle = "#123478";
-  ctx.font = "bold 116px sans-serif";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("50", 128, 134);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function createAuxSignTexture(line1, line2) {
-  const w = 256;
-  const h = 112;
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#f0f2f4";
-  ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = "#182028";
-  ctx.lineWidth = 6;
-  ctx.strokeRect(5, 5, w - 10, h - 10);
-  ctx.fillStyle = "#141920";
-  ctx.font = "bold 34px sans-serif";
-  ctx.textAlign = "center";
-  ctx.fillText(line1, w / 2, 48);
-  ctx.fillText(line2, w / 2, 92);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-function createWarningTunnelSignTexture() {
-  const size = 256;
-  const c = document.createElement("canvas");
-  c.width = size;
-  c.height = size;
-  const ctx = c.getContext("2d");
-  ctx.clearRect(0, 0, size, size);
-
-  // 正立菱形プレート（角丸風）
-  ctx.save();
-  ctx.translate(128, 128);
-  ctx.rotate(Math.PI / 4);
-  ctx.fillStyle = "#f2b414";
-  ctx.fillRect(-86, -86, 172, 172);
-  ctx.strokeStyle = "#181a1c";
-  ctx.lineWidth = 10;
-  ctx.strokeRect(-76, -76, 152, 152);
-  ctx.restore();
-
-  // 垂直正立のトンネル警戒ピクト（アーチシルエット）
-  ctx.fillStyle = "#181a1c";
-  ctx.beginPath();
-  ctx.moveTo(82, 172);
-  ctx.lineTo(82, 120);
-  ctx.arc(128, 120, 46, Math.PI, 0, false);
-  ctx.lineTo(174, 172);
-  ctx.lineTo(154, 172);
-  ctx.lineTo(154, 124);
-  ctx.arc(128, 124, 26, 0, Math.PI, true);
-  ctx.lineTo(102, 172);
-  ctx.closePath();
-  ctx.fill();
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
 function getTunnelArchPoints(segments = 28) {
   const pts = [];
   pts.push(new THREE.Vector2(-ARCH_RX, 0));
@@ -419,160 +335,6 @@ function getTunnelArchPoints(segments = 28) {
   }
   pts.push(new THREE.Vector2(ARCH_RX, 0));
   return pts;
-}
-
-/**
- * 本物のW字波型断面（ExtrudeGeometry）ガードレール＋オフセットブラケット＋袖ビーム＋デリネーター
- */
-function buildWBeamGuardrailRun(xPos, zStart, zEnd, faceDir, railMat, postMat, delinMat) {
-  const g = new THREE.Group();
-  const len = Math.abs(zEnd - zStart);
-  const zMid = (zStart + zEnd) / 2;
-
-  // W型波型断面プロファイル（常にCCW巻き方向で生成し、右側はY軸180度回転で法線反転を防止）
-  const profile = new THREE.Shape();
-  const pts = [
-    [0.0, -0.175],
-    [0.075, -0.140],
-    [0.075, -0.060],
-    [0.015, 0.0],
-    [0.075, 0.060],
-    [0.075, 0.140],
-    [0.0, 0.175],
-    [-0.008, 0.175],
-    [0.065, 0.136],
-    [0.065, 0.064],
-    [0.005, 0.0],
-    [0.065, -0.064],
-    [0.065, -0.136],
-    [-0.008, -0.175],
-  ];
-  profile.moveTo(pts[0][0], pts[0][1]);
-  for (let i = 1; i < pts.length; i++) profile.lineTo(pts[i][0], pts[i][1]);
-  profile.closePath();
-
-  const beamGeo = new THREE.ExtrudeGeometry(profile, {
-    depth: len,
-    bevelEnabled: false,
-  });
-  beamGeo.translate(0, 0, -len / 2);
-  const beam = new THREE.Mesh(beamGeo, railMat);
-  beam.position.set(xPos + faceDir * 0.045, 0.62, zMid);
-  if (faceDir < 0) beam.rotation.y = Math.PI;
-  beam.castShadow = true;
-  beam.receiveShadow = true;
-  g.add(beam);
-
-  // 両端の丸み付き袖ビーム端末
-  const endCapGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.35, 14, 1, false, 0, Math.PI);
-  [Math.min(zStart, zEnd), Math.max(zStart, zEnd)].forEach((ez, ei) => {
-    const cap = new THREE.Mesh(endCapGeo, railMat);
-    cap.position.set(xPos + faceDir * 0.06, 0.62, ez);
-    cap.rotation.y = ei === 0 ? Math.PI : 0;
-    g.add(cap);
-  });
-
-  // 2m間隔の鋼管支柱＋オフセットブラケット＋6m間隔デリネーター
-  const postGeo = new THREE.CylinderGeometry(0.052, 0.052, 0.90, 12);
-  const capGeo = new THREE.CylinderGeometry(0.057, 0.057, 0.016, 12);
-  const bracketGeo = new THREE.BoxGeometry(0.07, 0.24, 0.09);
-  const delinStemGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.10, 8);
-  const delinDiscGeo = new THREE.CylinderGeometry(0.045, 0.045, 0.018, 16).rotateX(Math.PI / 2);
-  const minZ = Math.min(zStart, zEnd);
-  const maxZ = Math.max(zStart, zEnd);
-  let idx = 0;
-  for (let z = minZ + 0.5; z <= maxZ - 0.3; z += 2.0) {
-    const post = new THREE.Mesh(postGeo, postMat);
-    post.position.set(xPos, 0.45, z);
-    post.castShadow = true;
-    const cap = new THREE.Mesh(capGeo, postMat);
-    cap.position.set(xPos, 0.905, z);
-    const brk = new THREE.Mesh(bracketGeo, postMat);
-    brk.position.set(xPos + faceDir * 0.035, 0.62, z);
-    g.add(post, cap, brk);
-
-    if (idx % 3 === 0) {
-      const stem = new THREE.Mesh(delinStemGeo, postMat);
-      stem.position.set(xPos, 0.95, z);
-      const disc = new THREE.Mesh(delinDiscGeo, delinMat);
-      disc.position.set(xPos + faceDir * 0.01, 1.00, z);
-      g.add(stem, disc);
-    }
-    idx++;
-  }
-
-  return g;
-}
-
-/**
- * 道路照明灯（曲線アーム付きテーパー鋼管柱・高さ8.2m＋灯具）
- */
-function buildStreetLamp(x, z, armDirX, poleMat, darkMat, lensMat) {
-  const g = new THREE.Group();
-  g.position.set(x, 0.14, z);
-
-  const flangeBase = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.03, 0.32), poleMat);
-  flangeBase.position.y = 0.015;
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.13, 0.24, 14), poleMat);
-  base.position.y = 0.14;
-  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.095, 7.6, 16), poleMat);
-  pole.position.y = 3.94;
-  pole.castShadow = true;
-
-  const armCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 7.55, 0),
-    new THREE.Vector3(armDirX * 0.45, 8.05, 0),
-    new THREE.Vector3(armDirX * 1.45, 8.22, 0),
-    new THREE.Vector3(armDirX * 2.10, 8.20, 0),
-  ]);
-  const arm = new THREE.Mesh(new THREE.TubeGeometry(armCurve, 20, 0.036, 10, false), poleMat);
-  arm.castShadow = true;
-
-  // 流線形LED道路灯具（アルミダイキャスト筐体＋放熱フィン＋発光面）
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.085, 0.26), darkMat);
-  head.position.set(armDirX * 2.32, 8.19, 0);
-  const cowl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.62, 12).rotateZ(Math.PI / 2), darkMat);
-  cowl.scale.set(1, 0.45, 1.0);
-  cowl.position.set(armDirX * 2.32, 8.24, 0);
-  const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.19), lensMat);
-  lens.rotation.x = Math.PI / 2;
-  lens.position.set(armDirX * 2.32, 8.145, 0);
-  g.add(flangeBase, cowl);
-
-  const light = new THREE.PointLight(0xffcb82, 0.0, 15.0, 1.8);
-  light.position.set(armDirX * 2.25, 7.85, 0);
-
-  g.add(base, pole, arm, head, lens, light);
-  return { group: g, light };
-}
-
-/**
- * トンネル内 大型ジェットファン（換気機：円筒ケーシング・吸排気ベルマウス・吊り金具）
- */
-function buildJetFan(x, y, z, casingMat, darkMat, galvMat) {
-  const g = new THREE.Group();
-  g.position.set(x, y, z);
-
-  const body = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.52, 2.8, 24).rotateX(Math.PI / 2), casingMat);
-  const frontLip = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.045, 10, 24), galvMat);
-  frontLip.position.z = 1.40;
-  const backLip = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.045, 10, 24), galvMat);
-  backLip.position.z = -1.40;
-  const bore = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 2.84, 20).rotateX(Math.PI / 2), darkMat);
-  const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 1.1, 12).rotateX(Math.PI / 2), darkMat);
-
-  // 天井からの吊り金具（前後2組）
-  const strutGeo = new THREE.BoxGeometry(0.06, 0.55, 0.08);
-  [-0.95, 0.95].forEach((sz) => {
-    const sL = new THREE.Mesh(strutGeo, galvMat);
-    sL.position.set(-0.28, 0.65, sz);
-    const sR = new THREE.Mesh(strutGeo, galvMat);
-    sR.position.set(0.28, 0.65, sz);
-    g.add(sL, sR);
-  });
-
-  g.add(body, frontLip, backLip, bore, hub);
-  return g;
 }
 
 export function buildSurroundings(mats) {
@@ -602,12 +364,20 @@ export function buildSurroundings(mats) {
     roughness: 0.40,
     metalness: 0.42,
   });
-  const delinMat = new THREE.MeshStandardMaterial({
+  // 日本の道路規格：左側路肩＝白色反射体、右側（対向側）＝橙色反射体
+  const delinWhiteMat = new THREE.MeshStandardMaterial({
+    color: 0xf2f6fa,
+    emissive: 0x556068,
+    emissiveIntensity: 0.30,
+    roughness: 0.22,
+    metalness: 0.18,
+  });
+  const delinAmberMat = new THREE.MeshStandardMaterial({
     color: 0xff9810,
     emissive: 0x663400,
-    emissiveIntensity: 0.40,
-    roughness: 0.24,
-    metalness: 0.20,
+    emissiveIntensity: 0.35,
+    roughness: 0.22,
+    metalness: 0.18,
   });
 
   // =========================================================================
@@ -656,7 +426,7 @@ export function buildSurroundings(mats) {
     });
   }
 
-  // 左右の管理用歩道・路肩コンクリート（アプローチ区間 z = PORTAL_Z 〜 +26m のみ、トンネル内は監査廊へ切替）
+  // 左右の管理用歩道・路肩コンクリート（アプローチ区間のみ）
   const approachLen = 26.0 - PORTAL_Z;
   const approachCz = (26.0 + PORTAL_Z) / 2;
   const walkMat = new THREE.MeshStandardMaterial({ color: 0x7e807d, roughness: 0.90 });
@@ -668,7 +438,7 @@ export function buildSurroundings(mats) {
   rightWalk.receiveShadow = true;
   root.add(leftWalk, rightWalk);
 
-  // トンネル内部の左右監査廊（内空幅9.0mに厳密収容：幅0.76m・高さ0.22m＋安全手すり）
+  // トンネル内部の左右監査廊（内空幅9.0mに厳密収容：幅0.76m・高さ0.22m）
   const inspectGeo = new THREE.BoxGeometry(0.76, 0.22, TUNNEL_LEN);
   const leftInspect = new THREE.Mesh(inspectGeo, walkMat);
   leftInspect.position.set(ROAD_CX - ARCH_RX + 0.38, 0.11, PORTAL_Z - TUNNEL_LEN / 2);
@@ -731,86 +501,18 @@ export function buildSurroundings(mats) {
   root.add(rightCurb);
 
   // =========================================================================
-  // 2. W字断面ガードレール（TIB基礎と非干渉）・道路標識2基・道路照明灯2基
+  // 2. 実物仕様 道路付属設備（Gr-B-2Eガードレール・標識2基・路側制御盤・TS8B-S照明灯2基）
   // =========================================================================
-  root.add(buildWBeamGuardrailRun(-1.84, 1.8, 22.0, 1, guardrailMat, mats.galvanized, delinMat));
-  root.add(buildWBeamGuardrailRun(-1.84, -10.8, -1.8, 1, guardrailMat, mats.galvanized, delinMat));
-  root.add(buildWBeamGuardrailRun(7.38, -10.8, 22.0, -1, guardrailMat, mats.galvanized, delinMat));
+  root.add(buildWBeamGuardrailRun(-1.84, 1.8, 22.0, 1, guardrailMat, mats.galvanized, delinWhiteMat));
+  root.add(buildWBeamGuardrailRun(-1.84, -10.8, -1.8, 1, guardrailMat, mats.galvanized, delinWhiteMat));
+  root.add(buildWBeamGuardrailRun(7.38, -10.8, 22.0, -1, guardrailMat, mats.galvanized, delinAmberMat));
 
-  // 標識1：最高速度「50」＋補助標識「トンネル内点灯」（左路肩 z = +6.8m・UV正立＋裏面Uバンド金具）
-  const sign1 = new THREE.Group();
-  sign1.position.set(-1.52, 0.14, 6.8);
-  const s1Pole = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 3.15, 14), mats.galvanized);
-  s1Pole.position.y = 1.575;
-  s1Pole.castShadow = true;
-  const s1Back = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.012, 32).rotateX(Math.PI / 2), mats.galvanized);
-  s1Back.position.set(0, 2.75, 0.040);
-  const s1Face = new THREE.Mesh(
-    new THREE.CircleGeometry(0.318, 32),
-    new THREE.MeshStandardMaterial({ map: createSpeed50Texture(), roughness: 0.30, metalness: 0.12 })
-  );
-  s1Face.position.set(0, 2.75, 0.048);
-  const s1Aux = new THREE.Mesh(
-    new THREE.BoxGeometry(0.56, 0.24, 0.012),
-    [mats.galvanized, mats.galvanized, mats.galvanized, mats.galvanized, new THREE.MeshStandardMaterial({ map: createAuxSignTexture("トンネル内", "点灯"), roughness: 0.34 }), mats.galvanized]
-  );
-  s1Aux.position.set(0, 2.24, 0.042);
-  [2.86, 2.64, 2.24].forEach((cy) => {
-    const clamp = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.040, 0.026, 12), mats.stainless);
-    clamp.position.set(0, cy, 0);
-    sign1.add(clamp);
-  });
-  sign1.add(s1Pole, s1Back, s1Face, s1Aux);
-  root.add(sign1);
+  root.add(buildRoadSigns(mats));
+  root.add(buildLocalControlCabinet(mats));
 
-  // 標識2：警戒標識「トンネル」（右路肩坑口手前 z = -7.2m・垂直正立ピクトグラム＋菱形アルミ背板）
-  const sign2 = new THREE.Group();
-  sign2.position.set(7.05, 0.14, -7.2);
-  const s2Pole = new THREE.Mesh(new THREE.CylinderGeometry(0.032, 0.032, 2.95, 14), mats.galvanized);
-  s2Pole.position.y = 1.475;
-  s2Pole.castShadow = true;
-  const s2Back = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.012), mats.galvanized);
-  s2Back.rotation.z = Math.PI / 4;
-  s2Back.position.set(0, 2.60, 0.038);
-  const s2Face = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.66, 0.66),
-    new THREE.MeshStandardMaterial({ map: createWarningTunnelSignTexture(), transparent: true, alphaTest: 0.5, roughness: 0.32 })
-  );
-  s2Face.position.set(0, 2.60, 0.046);
-  [2.72, 2.48].forEach((cy) => {
-    const clamp = new THREE.Mesh(new THREE.CylinderGeometry(0.040, 0.040, 0.026, 12), mats.stainless);
-    clamp.position.set(0, cy, 0);
-    sign2.add(clamp);
-  });
-  sign2.add(s2Pole, s2Back, s2Face);
-  root.add(sign2);
-
-  // TIB支柱脇の現場制御盤・電源端子箱（国交省標準自立キャビネット＋基礎＋ケーブル管）
-  const ctrlCab = new THREE.Group();
-  ctrlCab.position.set(-1.92, 0.14, -0.62);
-  const cabBase = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.22, 0.40), mats.concrete);
-  cabBase.position.y = 0.11;
-  const cabBody = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.78, 0.32), mats.shell);
-  cabBody.position.y = 0.61;
-  cabBody.castShadow = true;
-  cabBody.receiveShadow = true;
-  const cabRoof = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.035, 0.36), mats.flange);
-  cabRoof.position.y = 1.015;
-  const cabHandle = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.09, 0.022), mats.stainless);
-  cabHandle.position.set(0.14, 0.62, 0.17);
-  const cabPipe = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.018, 0.018, 0.58, 10).rotateZ(Math.PI / 2),
-    mats.conduit
-  );
-  cabPipe.position.set(0.32, 0.16, 0.38);
-  cabPipe.rotation.y = -0.65;
-  ctrlCab.add(cabBase, cabBody, cabRoof, cabHandle, cabPipe);
-  root.add(ctrlCab);
-
-  // 道路照明灯2基（アプローチ部）
   const streetLensMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.55, 0.55), toneMapped: false });
-  const lampR = buildStreetLamp(7.10, 4.8, -1, mats.galvanized, mats.darkMetal, streetLensMat);
-  const lampL = buildStreetLamp(-1.55, 14.5, 1, mats.galvanized, mats.darkMetal, streetLensMat);
+  const lampR = buildStreetLamp(7.10, 4.8, -1, mats.galvanized, mats.darkMetal, mats.stainless, streetLensMat);
+  const lampL = buildStreetLamp(-1.55, 14.5, 1, mats.galvanized, mats.darkMetal, mats.stainless, streetLensMat);
   root.add(lampR.group, lampL.group);
 
   // =========================================================================
@@ -872,40 +574,44 @@ export function buildSurroundings(mats) {
   const archRing = new THREE.Mesh(new THREE.ExtrudeGeometry(ringShape, { depth: 0.15, bevelEnabled: false }), portalMat);
   portalGroup.add(archRing);
 
-  // 坑門銘板（「新国見トンネル 延長 1,240m」）
+  // 坑門銘板（「新国見トンネル 延長 1,240m / 2021年3月竣工」＋四隅ステンレスボルト）
   const nameplate = new THREE.Mesh(
-    new THREE.BoxGeometry(3.2, 0.88, 0.09),
+    new THREE.BoxGeometry(3.2, 0.92, 0.09),
     new THREE.MeshStandardMaterial({
       map: createTunnelNameplateTexture(),
-      roughness: 0.42,
-      metalness: 0.25,
+      roughness: 0.40,
+      metalness: 0.28,
     })
   );
   nameplate.position.set(0, 7.62, 0.08);
   portalGroup.add(nameplate);
+  const npBoltGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.03, 6).rotateX(Math.PI / 2);
+  [[-1.46, 0.34], [1.46, 0.34], [-1.46, -0.34], [1.46, -0.34]].forEach(([bx, by]) => {
+    const nb = new THREE.Mesh(npBoltGeo, mats.stainless);
+    nb.position.set(bx, 7.62 + by, 0.13);
+    portalGroup.add(nb);
+  });
 
-  // 左右ゼブラ反射板（ハザードマーカー）
+  // 左右ゼブラ反射板（坑口視線誘導板・アルミ枠付き）
   const hazardMat = new THREE.MeshStandardMaterial({
     map: createHazardStripeTexture(),
-    roughness: 0.35,
-    metalness: 0.15,
+    roughness: 0.34,
+    metalness: 0.16,
   });
   [-ARCH_RX - 0.18, ARCH_RX + 0.18].forEach((hx) => {
-    const hz = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.15, 0.04), hazardMat);
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.20, 0.035), mats.galvanized);
+    frame.position.set(hx, 1.25, 0.15);
+    const hz = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.15, 0.042), hazardMat);
     hz.position.set(hx, 1.25, 0.16);
-    portalGroup.add(hz);
+    portalGroup.add(frame, hz);
   });
 
-  // 左坑口脇 非常警報装置（押しボタン箱＋赤色位置表示灯）
-  const sosBox = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.42, 0.14), mats.darkMetal);
-  sosBox.position.set(-ARCH_RX - 0.65, 1.65, 0.08);
+  // 左坑口脇 押ボタン式通報装置（P）＋赤色位置表示灯
   const sosLampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.22, 0.15), toneMapped: false });
-  const sosLamp = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), sosLampMat);
-  sosLamp.position.set(-ARCH_RX - 0.65, 2.02, 0.10);
-  portalGroup.add(sosBox, sosLamp);
+  portalGroup.add(buildPortalPushButtonBox(-ARCH_RX - 0.72, 1.62, 0.10, mats, sosLampMat));
 
   // =========================================================================
-  // 4. トンネル内部（覆工・打継目地・タイル腰壁・ジェットファン2基・ナトリウム灯・非常設備）
+  // 4. トンネル内部（覆工・打継目地・タイル腰壁・ジェットファン・非常用設備・照明）
   // =========================================================================
   const liningPts = getTunnelArchPoints(28);
   const liningPos = [];
@@ -933,14 +639,22 @@ export function buildSurroundings(mats) {
   liningGeo.computeVertexNormals();
   portalGroup.add(new THREE.Mesh(liningGeo, tunnelLiningMat));
 
+  // 覆工コンクリート打継目地（セントル1スパン10.5mピッチ）
+  const jointMat = new THREE.MeshStandardMaterial({ color: 0x16181a, roughness: 0.95 });
+  [-10.5, -21.0].forEach((jz) => {
+    const jointCurvePts = liningPts.map((p) => new THREE.Vector3(p.x * 0.994, p.y * 0.996, jz));
+    const jCurve = new THREE.CatmullRomCurve3(jointCurvePts);
+    portalGroup.add(new THREE.Mesh(new THREE.TubeGeometry(jCurve, 32, 0.024, 6, false), jointMat));
+  });
+
   // 坑内左右の白色タイル腰壁（目地＆下部排ガス汚れ付き）
-  const tileWallGeo = new THREE.PlaneGeometry(TUNNEL_LEN, ARCH_WALL_H - 0.14);
+  const tileWallGeo = new THREE.PlaneGeometry(TUNNEL_LEN, ARCH_WALL_H - 0.22);
   const leftTile = new THREE.Mesh(tileWallGeo, tunnelTileMat);
   leftTile.rotation.y = Math.PI / 2;
-  leftTile.position.set(-ARCH_RX + 0.03, 0.14 + (ARCH_WALL_H - 0.14) / 2, -TUNNEL_LEN / 2);
+  leftTile.position.set(-ARCH_RX + 0.03, 0.22 + (ARCH_WALL_H - 0.22) / 2, -TUNNEL_LEN / 2);
   const rightTile = new THREE.Mesh(tileWallGeo, tunnelTileMat);
   rightTile.rotation.y = -Math.PI / 2;
-  rightTile.position.set(ARCH_RX - 0.03, 0.14 + (ARCH_WALL_H - 0.14) / 2, -TUNNEL_LEN / 2);
+  rightTile.position.set(ARCH_RX - 0.03, 0.22 + (ARCH_WALL_H - 0.22) / 2, -TUNNEL_LEN / 2);
   portalGroup.add(leftTile, rightTile);
 
   // トンネル最奥の暗闇エンドキャップ
@@ -951,43 +665,24 @@ export function buildSurroundings(mats) {
   backCap.position.set(0, (ARCH_WALL_H + ARCH_RY) / 2, -TUNNEL_LEN + 0.1);
   portalGroup.add(backCap);
 
-  // 大型ジェットファン2基（天井懸架・z = -6.5m 坑内）
+  // 口径φ1,030mm×全長3.6m 大型ジェットファン2基（防振吊り金具＋落下防止ワイヤー付き）
   const fanCasingMat = new THREE.MeshStandardMaterial({ color: 0x4e545c, roughness: 0.45, metalness: 0.65 });
-  portalGroup.add(buildJetFan(-1.35, 5.45, -7.2, fanCasingMat, mats.darkMetal, mats.galvanized));
-  portalGroup.add(buildJetFan(1.35, 5.45, -7.2, fanCasingMat, mats.darkMetal, mats.galvanized));
+  portalGroup.add(buildJetFan(-1.35, 5.45, -7.2, fanCasingMat, mats.darkMetal, mats.galvanized, mats.stainless));
+  portalGroup.add(buildJetFan(1.35, 5.45, -7.2, fanCasingMat, mats.darkMetal, mats.galvanized, mats.stainless));
 
-  // 坑内壁面の消火栓・非常設備（赤色表示灯）＆緑色非常口誘導灯
-  const exitGreenMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.25, 1.85, 0.55), toneMapped: false });
-  [-8.5, -20.5].forEach((ez) => {
-    const hydrantBox = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.95, 0.62), new THREE.MeshStandardMaterial({ color: 0xa82020, roughness: 0.45 }));
-    hydrantBox.position.set(-ARCH_RX + 0.10, 1.15, ez);
-    const redDot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), sosLampMat);
-    redDot.position.set(-ARCH_RX + 0.16, 1.92, ez);
-    const exitSign = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.42), exitGreenMat);
-    exitSign.position.set(ARCH_RX - 0.08, 1.85, ez - 3.0);
-    portalGroup.add(hydrantBox, redDot, exitSign);
-  });
+  // 坑内非常用設備（左壁：消火栓・消火器・押ボタン一体盤 / 右壁：非常電話＋国交省標準W1200×H400誘導表示板）
+  portalGroup.add(buildTunnelHydrantCabinet(-ARCH_RX + 0.14, -8.5, mats, sosLampMat));
+  portalGroup.add(buildTunnelHydrantCabinet(-ARCH_RX + 0.14, -20.5, mats, sosLampMat));
+  portalGroup.add(buildTunnelEmergencyPhone(ARCH_RX - 0.19, -12.5, mats));
+  portalGroup.add(buildTunnelExitGuideSign(ARCH_RX - 0.08, 2.02, -9.8, "10 m", false, mats));
+  portalGroup.add(buildTunnelExitGuideSign(ARCH_RX - 0.08, 2.02, -21.8, "22 m", false, mats));
 
-  // 坑内高圧ナトリウム灯（入口緩和照明＋基本照明）
-  const fixtureBodyGeo = new THREE.BoxGeometry(0.28, 0.10, 1.05);
-  const fixtureLensGeo = new THREE.PlaneGeometry(0.22, 0.94);
+  // 監査歩廊手すり＋ケーブルラック＋ブラケット付きトンネル照明灯具
   const sodiumMat = new THREE.MeshBasicMaterial({
     color: new THREE.Color(2.2, 1.15, 0.25),
     toneMapped: false,
   });
-  const lampZs = [-1.8, -4.2, -6.8, -10.2, -14.0, -18.2, -22.8, -26.5];
-  lampZs.forEach((lz) => {
-    [-2.45, 2.45].forEach((lx) => {
-      const body = new THREE.Mesh(fixtureBodyGeo, mats.darkMetal);
-      body.position.set(lx, 5.88, lz);
-      body.rotation.z = lx < 0 ? 0.36 : -0.36;
-      const lens = new THREE.Mesh(fixtureLensGeo, sodiumMat);
-      lens.rotation.x = Math.PI / 2;
-      lens.position.set(0, -0.055, 0);
-      body.add(lens);
-      portalGroup.add(body);
-    });
-  });
+  buildTunnelGalleryAndLighting(portalGroup, ARCH_RX, TUNNEL_LEN, mats, sodiumMat);
 
   const portalSodiumLight = new THREE.PointLight(0xff9c30, 9.0, 17.0, 1.8);
   portalSodiumLight.position.set(0, 5.2, -2.5);
@@ -1020,7 +715,8 @@ export function buildSurroundings(mats) {
       isNight ? 0.30 : 0.24
     );
     studLensMat.emissiveIntensity = isNight ? 1.45 : 0.25;
-    delinMat.emissiveIntensity = isNight ? 1.15 : 0.25;
+    delinWhiteMat.emissiveIntensity = isNight ? 1.10 : 0.25;
+    delinAmberMat.emissiveIntensity = isNight ? 1.15 : 0.25;
     streetLensMat.color.setRGB(
       isNight ? 2.4 : 0.55,
       isNight ? 1.85 : 0.55,
