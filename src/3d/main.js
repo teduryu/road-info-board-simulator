@@ -14,7 +14,7 @@ import { CAMERA_PRESETS } from "./constants.js";
 import { createCameraController } from "./controls.js";
 import { createMaterialLibrary } from "./materials.js";
 import { buildEnvironment } from "./environment.js";
-import { useMaxChannelBloomThreshold } from "./led-optics.js";
+import { bloomPureRedByRedChannel } from "./led-optics.js";
 import { buildHousing } from "./builders/housing.js";
 import { buildLamps } from "./builders/lamps.js";
 import { buildUpperDisplay } from "./builders/upper-display.js";
@@ -170,7 +170,7 @@ async function boot() {
     0.26, // radius
     1.25  // threshold（1.25超の高輝度LED・白熱灯コアのみ選択発光、空は発光させない）
   );
-  useMaxChannelBloomThreshold(bloomPass);
+  bloomPureRedByRedChannel(bloomPass);
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
 

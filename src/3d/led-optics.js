@@ -73,14 +73,21 @@ export const LED_GLSL = /* glsl */ `
 `;
 
 /**
- * UnrealBloomPass の抽出を輝度から最大チャンネル値に替える。
+ * UnrealBloomPass の抽出で、純赤の発光（赤のLEDと点滅灯）だけは輝度ではなく赤チャンネルの値で判定する。
  * 輝度のままだと純赤は明るくても閾値に届かず、にじみが出ない。
+ * 路面の白線や坑内のナトリウム灯は、元の輝度判定のまま変えない。
  */
-export function useMaxChannelBloomThreshold(bloomPass) {
+export function bloomPureRedByRedChannel(bloomPass) {
   const mat = bloomPass.materialHighPassFilter;
+  const original = "float v = luminance( texel.xyz );";
+  if (!mat.fragmentShader.includes(original)) {
+    console.warn("UnrealBloomPass の抽出シェーダーが想定と違うため、赤のにじみ補正を省きます");
+    return;
+  }
   mat.fragmentShader = mat.fragmentShader.replace(
-    "luminance( texel.xyz )",
-    "max( texel.r, max( texel.g, texel.b ) )"
+    original,
+    `float redPurity = 1.0 - max( texel.g, texel.b ) / max( texel.r, 1e-4 );
+			float v = mix( luminance( texel.xyz ), texel.r, smoothstep( 0.80, 0.92, redPurity ) );`
   );
   mat.needsUpdate = true;
 }
