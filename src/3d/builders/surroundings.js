@@ -600,19 +600,19 @@ export function buildSurroundings(mats) {
   const portalW = 15.6;
   const portalH = 8.9;
   const portalThick = 1.4;
+  // 単一の門型外周輪郭で坑門壁を生成（holes による y=0 車道横断シルの発生を防止）
+  const archPts = getTunnelArchPoints(32);
   const wallShape = new THREE.Shape();
-  wallShape.moveTo(-portalW / 2, 0);
-  wallShape.lineTo(portalW / 2, 0);
+  wallShape.moveTo(-portalW / 2, -0.25);
+  wallShape.lineTo(-ARCH_RX, -0.25);
+  for (let i = 0; i < archPts.length; i++) {
+    wallShape.lineTo(archPts[i].x, archPts[i].y);
+  }
+  wallShape.lineTo(ARCH_RX, -0.25);
+  wallShape.lineTo(portalW / 2, -0.25);
   wallShape.lineTo(portalW / 2, portalH);
   wallShape.lineTo(-portalW / 2, portalH);
   wallShape.closePath();
-
-  const archPts = getTunnelArchPoints(32);
-  const archHole = new THREE.Path();
-  archHole.moveTo(archPts[0].x, archPts[0].y);
-  for (let i = 1; i < archPts.length; i++) archHole.lineTo(archPts[i].x, archPts[i].y);
-  archHole.closePath();
-  wallShape.holes.push(archHole);
 
   const portalWallGeo = new THREE.ExtrudeGeometry(wallShape, {
     depth: portalThick,
