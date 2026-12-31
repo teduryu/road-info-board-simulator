@@ -9,6 +9,9 @@
 import * as THREE from "three";
 import { Sky } from "three/addons/objects/Sky.js";
 import { DIM } from "./constants.js";
+import { PORTAL_Z, APPROACH_LEN, APPROACH_CENTER_Z } from "./layout.js";
+
+const SKY_RADIUS = 420;
 import { createCurbBlockPBR } from "./builders/surroundings-pbr.js";
 
 /**
@@ -228,7 +231,7 @@ function createBakedDaySkyDome(renderer) {
   quadGeo.dispose();
   bakeMat.dispose();
 
-  const geo = new THREE.SphereGeometry(124, 32, 20);
+  const geo = new THREE.SphereGeometry(SKY_RADIUS, 32, 20);
   const mat = new THREE.MeshBasicMaterial({
     map: bakeRT.texture,
     side: THREE.BackSide,
@@ -244,7 +247,7 @@ function createBakedDaySkyDome(renderer) {
  * 夜間背景用 山間部ナイトスカイドーム（微細な星・薄雲・遠景地平線グロー）
  */
 function createNightSkyDome() {
-  const geo = new THREE.SphereGeometry(124, 28, 16);
+  const geo = new THREE.SphereGeometry(SKY_RADIUS, 28, 16);
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -362,8 +365,9 @@ export function buildEnvironment(scene, renderer) {
     roughness: 0.96,
     metalness: 0.0,
   });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(210, 210), earthBaseMat);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), earthBaseMat);
   ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -9.5; // 谷側の斜面より下
   ground.receiveShadow = true;
   groundGroup.add(ground);
 
@@ -381,22 +385,22 @@ export function buildEnvironment(scene, renderer) {
   groundGroup.add(contactShadow);
 
   // 左側コンクリート縁石（L型歩車道境界ブロック・アプローチ区間のみ）
-  const leftCurbPBR = createCurbBlockPBR(62);
+  const leftCurbPBR = createCurbBlockPBR(Math.round(APPROACH_LEN / 0.605));
   const curbMat = new THREE.MeshStandardMaterial({
     map: leftCurbPBR.map,
     normalMap: leftCurbPBR.normalMap,
     normalScale: new THREE.Vector2(0.85, 0.85),
     roughness: 0.86,
   });
-  const curb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 37.5), curbMat);
-  curb.position.set(-0.96, 0.07, 7.25);
+  const curb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, APPROACH_LEN), curbMat);
+  curb.position.set(-0.96, 0.07, APPROACH_CENTER_Z);
   curb.receiveShadow = true;
   groundGroup.add(curb);
 
   scene.add(groundGroup);
 
-  const dayFog = new THREE.Fog(0xc0d4e6, 32, 118);
-  const nightFog = new THREE.Fog(0x070c16, 22, 92);
+  const dayFog = new THREE.Fog(0xc0d4e6, 70, 470);
+  const nightFog = new THREE.Fog(0x070c16, 50, 330);
 
   function setTimeMode(isNight) {
     if (isNight) {
@@ -434,5 +438,25 @@ export function buildEnvironment(scene, renderer) {
     }
   }
 
-  return { setTimeMode, groundGroup };
+  /**
+   * 影は約50m四方だけ焼き付ける。カメラが坑口側へ移ったら、焼き付ける場所も坑口前へ移す
+   * @returns {boolean} 場所が変わった（影の再描画が要る）か
+   */
+  let shadowAtPortal = false;
+  function updateShadowFocus(cameraZ) {
+    // 境目で何度も切り替わらないよう、戻る位置をずらす
+    const next = shadowAtPortal ? cameraZ < -46 : cameraZ < -54;
+    if (next === shadowAtPortal) return false;
+    shadowAtPortal = next;
+    const dz = next ? PORTAL_Z + 11.5 : 0;
+    sunLight.position.z = 15.0 + dz;
+    sunLight.target.position.z = -3.0 + dz;
+    sunLight.updateMatrix();
+    sunLight.target.updateMatrix();
+    sunLight.updateMatrixWorld();
+    sunLight.target.updateMatrixWorld();
+    return true;
+  }
+
+  return { setTimeMode, groundGroup, updateShadowFocus };
 }

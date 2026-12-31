@@ -10,7 +10,8 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 
 import { MODES } from "../core/modes.js";
-import { CAMERA_PRESETS } from "./constants.js";
+import { CAMERA_PRESETS, DIM, DRIVER } from "./constants.js";
+import { createAlarmController } from "./alarm.js";
 import { createCameraController } from "./controls.js";
 import { createMaterialLibrary } from "./materials.js";
 import { buildEnvironment } from "./environment.js";
@@ -37,6 +38,7 @@ const state = {
   weathering: "clean",
   doorsOpen: false,
   autoRotate: false,
+  sound: "off",
   activePreset: "threeQuarter",
 };
 
@@ -127,7 +129,7 @@ async function boot() {
   };
 
   // 2. Camera & Intuitive Mouse/Touch/Keyboard Controller
-  const camera = new THREE.PerspectiveCamera(40, width / height, 0.05, 240);
+  const camera = new THREE.PerspectiveCamera(40, width / height, 0.05, 900);
   const camController = createCameraController({
     camera,
     domElement: renderer.domElement,
@@ -265,6 +267,35 @@ async function boot() {
   // ダブルクリック注視の対象オブジェクトを登録（スカイドーム除外）
   camController.setFocusObjects([tibRoot, surroundings.group]);
 
+  // 警報の一連の動き
+  const alarm = createAlarmController({
+    showMode: (modeId) => {
+      setMode(modeId);
+      // 坑口で通報を見ていたら、表示板が見える位置へ移る
+      if (state.activePreset === "approach" && !camController.getDrive()) camController.moveToPreset("threeQuarter");
+    },
+    setTunnelLamps: (on) => surroundings.setAlarmLamps(on),
+    onPhase: () => refreshVisuals(),
+  });
+  const speakerPos = new THREE.Vector3(DIM.housingRightX + 0.19, DIM.housingCenterY + 0.14, 0);
+
+  /** 点滅と交互表示は、切り替えた瞬間を起点に数え直す */
+  function setMode(modeId) {
+    state.modeId = modeId;
+    state.frameIdx = 0;
+    state.lampPhase = true;
+    lastBlinkTs = lastFrameTs = performance.now();
+  }
+
+  function getStatusText(mode) {
+    const phase = alarm.getPhase();
+    if (phase === "reported") return "通報：坑内の赤色表示灯が点滅";
+    const short = mode.status.replace("警報表示：トンネル内 ", "");
+    if (phase === "alarming") return `警報：${short}（警報音 鳴動中）`;
+    if (phase === "held") return `警報：${short}（消滅まで保持）`;
+    return mode.status;
+  }
+
   // 5. State Synchronization
   function refreshVisuals() {
     const mode = getCurrentMode();
@@ -291,7 +322,7 @@ async function boot() {
     const dot = document.getElementById("statusDot");
     const statusText = document.getElementById("statusText");
     if (dot) dot.className = "status-dot" + (mode.color === "red" ? " red" : mode.color === "off" ? " off" : "");
-    if (statusText) statusText.textContent = mode.status;
+    if (statusText) statusText.textContent = getStatusText(mode);
 
     document.querySelectorAll(".mode-btn").forEach((btn) => {
       btn.classList.remove("active-amber", "active-red", "active-off");
@@ -310,6 +341,13 @@ async function boot() {
     syncSeg("paintToggle", state.paintMode);
     syncSeg("weatherToggle", state.weathering);
     syncSeg("doorToggle", state.doorsOpen ? "open" : "closed");
+    syncSeg("soundToggle", state.sound);
+    const driving = Boolean(camController.getDrive());
+    const driveBtn = document.getElementById("driveBtn");
+    if (driveBtn) {
+      driveBtn.textContent = driving ? "走行を止める" : `${DRIVER.speedKmh}km/hで近づく`;
+      driveBtn.classList.toggle("active-off", driving);
+    }
 
     syncUrlHash();
     markDirty();
@@ -342,12 +380,41 @@ async function boot() {
       btn.dataset.id = m.id;
       btn.textContent = m.label;
       btn.addEventListener("click", () => {
-        state.modeId = m.id;
-        state.frameIdx = 0;
-        state.lampPhase = true;
+        setMode(m.id);
+        if (m.color === "red") alarm.raise();
+        else alarm.clear();
         refreshVisuals();
       });
       groups[m.group].appendChild(btn);
+    });
+
+    // 警報の流れと運転者の目線（狭い画面では、操作パネルを畳んで場面を見せる）
+    const revealScene = () => {
+      const panel = document.getElementById("controlPanel");
+      if (window.innerWidth <= 768 && !panel.classList.contains("collapsed")) {
+        document.getElementById("panelToggleBtn").click();
+      }
+    };
+    document.getElementById("reportBtn").addEventListener("click", () => {
+      // すでに警報が出ていたら、消してから通報をやり直す
+      if (getCurrentMode().color === "red") setMode("off");
+      if (!camController.getDrive() && state.activePreset !== "driver") camController.moveToPreset("approach");
+      alarm.report();
+      revealScene();
+    });
+    document.getElementById("driveBtn").addEventListener("click", () => {
+      if (camController.getDrive()) {
+        camController.stopDrive();
+        return;
+      }
+      state.activePreset = "driver";
+      camController.startDrive({
+        ...DRIVER,
+        shouldStop: () => getCurrentMode().color === "red",
+        onEnd: () => refreshVisuals(),
+      });
+      refreshVisuals();
+      revealScene();
     });
 
     const wireSeg = (id, cb) => {
@@ -357,6 +424,7 @@ async function boot() {
       });
     };
     wireSeg("blinkToggle", (v) => { state.blinkMode = v; state.lampPhase = true; refreshVisuals(); });
+    wireSeg("soundToggle", (v) => { state.sound = v; alarm.setSound(v === "on"); refreshVisuals(); });
     wireSeg("timeToggle", (v) => { state.timeMode = v; refreshVisuals(); });
     wireSeg("paintToggle", (v) => { state.paintMode = v; refreshVisuals(); });
     wireSeg("weatherToggle", (v) => { state.weathering = v; refreshVisuals(); });
@@ -398,6 +466,11 @@ async function boot() {
     }
   }
 
+  // アニメーションの時計（buildUI からも参照するため先に用意する）
+  let lastTime = performance.now();
+  let lastBlinkTs = lastTime;
+  let lastFrameTs = lastTime;
+
   buildUI();
   refreshVisuals();
 
@@ -414,35 +487,53 @@ async function boot() {
   });
 
   document.addEventListener("visibilitychange", () => {
+    alarm.setSuspended(document.hidden);
     if (!document.hidden) {
       lastTime = performance.now();
       markDirty();
     }
   });
 
-  // 8. Animation Loop
-  let lastTime = performance.now();
-  let lastBlinkTs = lastTime;
-  let lastFrameTs = lastTime;
+  // カメラ位置に応じた追従: 離れて見るほど手前のクリップ面を遠ざけ（遠景のちらつき防止）、影の焼き付け場所を移す
+  function syncCameraDependents() {
+    const near = THREE.MathUtils.clamp(camera.position.distanceTo(camController.controls.target) * 0.03, 0.05, 0.6);
+    if (Math.abs(near - camera.near) > camera.near * 0.1) {
+      camera.near = near;
+      camera.updateProjectionMatrix();
+      needsRender = true;
+    }
+    if (env.updateShadowFocus(camera.position.z)) {
+      renderer.shadowMap.needsUpdate = true;
+      needsRender = true;
+    }
+  }
 
+  // 8. Animation Loop
   function animate(now) {
     requestAnimationFrame(animate);
     if (document.hidden) return;
 
-    const dt = Math.min(0.1, (now - lastTime) / 1000);
+    const elapsed = Math.max(0, (now - lastTime) / 1000);
+    const dt = Math.min(0.1, elapsed);
     lastTime = now;
 
     // 80回/分点滅タイマー
+    // 描画の間隔で周期が延びないよう、経過した半周期の数だけ進める
     if (state.blinkMode === "on" && now - lastBlinkTs >= BLINK_HALF_PERIOD_MS) {
-      lastBlinkTs = now;
-      state.lampPhase = !state.lampPhase;
+      const steps = Math.floor((now - lastBlinkTs) / BLINK_HALF_PERIOD_MS);
+      lastBlinkTs += steps * BLINK_HALF_PERIOD_MS;
+      if (steps % 2 === 1) state.lampPhase = !state.lampPhase;
     }
+
+    // 警報の段階（通報 → 表示と警報音 → 自動停止）。音とずれないよう実時間で進める
+    if (alarm.update(Math.min(1.5, elapsed), camera.position.distanceTo(speakerPos))) needsRender = true;
 
     // 1.5秒交互表示タイマー
     const mode = getCurrentMode();
     if (mode.frames.length > 1 && now - lastFrameTs >= ALT_FRAME_PERIOD_MS) {
-      lastFrameTs = now;
-      state.frameIdx = (state.frameIdx + 1) % mode.frames.length;
+      const steps = Math.floor((now - lastFrameTs) / ALT_FRAME_PERIOD_MS);
+      lastFrameTs += steps * ALT_FRAME_PERIOD_MS;
+      state.frameIdx = (state.frameIdx + steps) % mode.frames.length;
       lowerDisplay.setFrame(mode.frames[state.frameIdx], mode.color, state.timeMode === "night");
       needsRender = true;
     }
@@ -469,6 +560,7 @@ async function boot() {
     if (camController.update(dt)) {
       needsRender = true;
     }
+    syncCameraDependents();
 
     if (needsRender) {
       composer.render();
@@ -483,6 +575,9 @@ async function boot() {
     setMode: (modeId) => { state.modeId = modeId; state.frameIdx = 0; state.lampPhase = true; refreshVisuals(); },
     setTime: (t) => { state.timeMode = t; refreshVisuals(); },
     setPaint: (p) => { state.paintMode = p; refreshVisuals(); },
+    getPhase: () => alarm.getPhase(),
+    getDrive: () => camController.getDrive(),
+    getState: () => ({ ...state }),
     setDoors: (open) => {
       state.doorsOpen = open;
       housing.setDoorsOpen(open);

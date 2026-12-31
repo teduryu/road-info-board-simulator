@@ -19,10 +19,11 @@ const TARGET_BOUNDS = {
   maxX: 18,
   minY: 0.35,
   maxY: 12.5,
-  minZ: -26,
-  maxZ: 20,
+  minZ: -130,
+  maxZ: 120,
 };
-const MAX_CAMERA_RADIUS = 65;
+const MAX_CAMERA_RADIUS = 175;
+const DEFAULT_FOV = 40;
 
 /**
  * 3Dカメラ操作を初期化してコントローラAPIを返す
@@ -45,7 +46,7 @@ export function createCameraController({
   controls.screenSpacePanning = true;
   controls.zoomToCursor = true;
   controls.minDistance = 0.28;
-  controls.maxDistance = 28.0;
+  controls.maxDistance = 60.0;
   controls.minPolarAngle = 0.06;
   // 5m上空の表示板を路面レベルから自由に見上げられるよう、ほぼ真下まで許可
   controls.maxPolarAngle = Math.PI * 0.92;
@@ -62,9 +63,24 @@ export function createCameraController({
   const initP = presets[initialPreset] || Object.values(presets)[0];
   camera.position.set(...initP.pos);
   controls.target.set(...initP.target);
+  camera.fov = initP.fov || DEFAULT_FOV;
+  camera.updateProjectionMatrix();
   controls.update();
 
+  const setFov = (fov) => {
+    if (Math.abs(camera.fov - fov) < 1e-3) return;
+    camera.fov = fov;
+    camera.updateProjectionMatrix();
+  };
+
   let camAnim = null;
+  let drive = null;
+  const stopDrive = () => {
+    if (!drive) return;
+    const { onEnd } = drive;
+    drive = null;
+    if (onEnd) onEnd();
+  };
   let focusObjects = [];
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
@@ -73,12 +89,15 @@ export function createCameraController({
     if (onDirty) onDirty();
   };
 
-  function startTransition(endPos, endTarget, duration = 0.55) {
+  function startTransition(endPos, endTarget, duration = 0.55, endFov = camera.fov) {
+    stopDrive();
     camAnim = {
       startPos: camera.position.clone(),
       endPos: endPos.clone(),
       startTarget: controls.target.clone(),
       endTarget: endTarget.clone(),
+      startFov: camera.fov,
+      endFov,
       t: 0,
       duration,
     };
@@ -89,18 +108,23 @@ export function createCameraController({
     const p = presets[presetKey];
     if (!p) return;
     if (onPresetChange) onPresetChange(presetKey);
+    stopDrive();
     if (instant) {
       camAnim = null;
+      setFov(p.fov || DEFAULT_FOV);
       camera.position.set(...p.pos);
       controls.target.set(...p.target);
       controls.update();
       notifyDirty();
       return;
     }
+    const endPos = new THREE.Vector3(...p.pos);
     startTransition(
-      new THREE.Vector3(...p.pos),
+      endPos,
       new THREE.Vector3(...p.target),
-      0.58
+      // 坑口と表示板のように離れた視点どうしは、少し長くかけて移る
+      THREE.MathUtils.clamp(camera.position.distanceTo(endPos) / 55, 0.58, 1.6),
+      p.fov || DEFAULT_FOV
     );
   }
 
@@ -122,6 +146,7 @@ export function createCameraController({
 
   domElement.addEventListener("pointerdown", (e) => {
     camAnim = null;
+    stopDrive();
     if (e.pointerType === "mouse") {
       const isPan = e.button === 1 || e.button === 2 || (e.button === 0 && (e.shiftKey || e.ctrlKey || e.metaKey));
       setCursorMode(isPan ? "pan" : "orbit");
@@ -138,6 +163,7 @@ export function createCameraController({
 
   controls.addEventListener("start", () => {
     camAnim = null;
+    stopDrive();
     notifyDirty();
   });
   controls.addEventListener("change", notifyDirty);
@@ -162,7 +188,7 @@ export function createCameraController({
     raycaster.setFromCamera(pointerNdc, camera);
 
     const hits = focusObjects.length > 0 ? raycaster.intersectObjects(focusObjects, true) : [];
-    const validHit = hits.find((h) => h.distance < 45 && h.object.visible);
+    const validHit = hits.find((h) => h.distance < 150 && h.object.visible);
 
     if (validHit) {
       const hitPoint = validHit.point.clone();
@@ -222,6 +248,7 @@ export function createCameraController({
     if (moveKeys.has(e.code)) {
       e.preventDefault();
       camAnim = null;
+      stopDrive();
       heldKeys.add(e.code);
       notifyDirty();
     }
@@ -238,6 +265,24 @@ export function createCameraController({
   const tmpRight = new THREE.Vector3();
   const tmpDelta = new THREE.Vector3();
 
+  function placeDriver(z) {
+    camera.position.set(drive.x, drive.eyeY, z);
+    // 遠くの路面の先を見る。見上げずに視野へ入る範囲で表示板が見える
+    controls.target.set(drive.x, drive.eyeY + 0.55, z - 30);
+  }
+
+  /** 運転者の目線で startZ から走る。shouldStop() が真になれば stopZ、ならなければ endZ で止まる */
+  function startDrive({ x, eyeY, startZ, stopZ, endZ, speedKmh, decel, fov, shouldStop, onEnd }) {
+    camAnim = null;
+    stopDrive();
+    const cruise = speedKmh / 3.6;
+    drive = { x, eyeY, z: startZ, stopZ, endZ, cruise, speed: cruise, decel, shouldStop, mustStop: false, onEnd };
+    setFov(fov || DEFAULT_FOV);
+    placeDriver(startZ);
+    controls.update();
+    notifyDirty();
+  }
+
   /**
    * 毎フレーム更新。カメラ位置・注視点が変化した場合に true を返す
    */
@@ -251,8 +296,24 @@ export function createCameraController({
       const ease = 1 - Math.pow(1 - u, 3);
       camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
       controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+      setFov(THREE.MathUtils.lerp(camAnim.startFov, camAnim.endFov, ease));
       if (u >= 1) camAnim = null;
       changed = true;
+    }
+
+    // 1b. 運転者の目線で走る（一定の速さ → 止まる位置の手前から一定の減速度で止まる）
+    if (drive) {
+      const brakeDist = (drive.cruise * drive.cruise) / (2 * drive.decel);
+      // 警報が出たら手前で止まる。もう止まりきれない所まで来ていたら、そのまま進む
+      if (!drive.mustStop && drive.shouldStop() && drive.z - drive.stopZ >= brakeDist) drive.mustStop = true;
+      const goalZ = drive.mustStop ? drive.stopZ : drive.endZ;
+      const remain = drive.z - goalZ;
+      if (remain <= brakeDist) drive.speed = Math.sqrt(Math.max(0, 2 * drive.decel * remain));
+      drive.z -= Math.max(drive.speed, 0.15) * dt;
+      if (drive.z <= goalZ) drive.z = goalZ;
+      placeDriver(drive.z);
+      changed = true;
+      if (drive.z <= goalZ) stopDrive();
     }
 
     // 2. キーボードによるカメラ並行移動（距離に応じた適応速度）
@@ -312,6 +373,9 @@ export function createCameraController({
   return {
     controls,
     moveToPreset,
+    startDrive,
+    stopDrive,
+    getDrive: () => (drive ? { z: drive.z, speed: drive.speed } : null),
     setFocusObjects(objs) {
       focusObjects = objs || [];
     },

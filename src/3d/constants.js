@@ -9,6 +9,7 @@
  * - 座標変換基準: 下段1窓幅 176 SVG単位 = 0.390 m（S = 0.002215909 m/SVG単位）
  * - 原点: 地表面（y = 0）、筐体水平中心（x = 0）、筐体前面パネル基準面（z = 0）
  */
+import { PORTAL_Z } from "./layout.js";
 
 export const SVG_SCALE = 0.390 / 176; // ≈ 0.002215909 m per SVG unit
 export const SVG_CX = 690;
@@ -126,6 +127,19 @@ export const PAINT_PALETTES = {
   },
 };
 
+// 左車線を走る乗用車の運転席（右ハンドル）。目の高さは道路構造令の視距の基準と同じ 1.2m
+// 画角は、画面で見る文字の大きさが実際の見え方に近づくよう狭める
+export const DRIVER = {
+  x: 1.4,
+  eyeY: 1.2,
+  fov: 24,
+  speedKmh: 50, // この区間の最高速度
+  startZ: 120,
+  stopZ: PORTAL_Z + 20, // 警報が出ているときに止まる位置（坑口の20m手前）
+  endZ: PORTAL_Z - 10, // 警報が出ていないときの終点（坑内）
+  decel: 3.0, // m/s²（ふつうのブレーキよりやや強め）
+};
+
 export const CAMERA_PRESETS = {
   threeQuarter: {
     label: "斜め正面",
@@ -136,6 +150,12 @@ export const CAMERA_PRESETS = {
     label: "正面",
     pos: [-0.40, 5.18, 3.85],
     target: [-0.40, 5.18, 0.0],
+  },
+  driver: {
+    label: "運転者の目線",
+    pos: [DRIVER.x, DRIVER.eyeY, 50.0],
+    target: [0.9, 3.0, 0.0],
+    fov: DRIVER.fov,
   },
   rear: {
     label: "背面保守扉",
@@ -169,8 +189,8 @@ export const CAMERA_PRESETS = {
   },
   approach: {
     label: "坑口全景",
-    pos: [1.55, 3.25, 11.2],
-    target: [1.15, 4.15, -5.5],
+    pos: [1.55, 3.25, PORTAL_Z + 24.0],
+    target: [2.20, 4.05, PORTAL_Z + 6.0],
   },
 };
 

@@ -5,6 +5,16 @@
  */
 
 import * as THREE from "three";
+import {
+  APPROACH_LEN,
+  APPROACH_CENTER_Z,
+  WALL_LEN,
+  GUARDRAIL_RUNS,
+  LAMP_BOARD,
+  LAMP_PORTAL,
+  SIGN_SPEED_Z,
+  SIGN_TUNNEL_Z,
+} from "../layout.js";
 
 function makePrng(seedInit) {
   let s = seedInit;
@@ -121,7 +131,7 @@ export function heightCanvasToNormalTexture(heightCanvas, strength = 2.2, repeat
 /**
  * 1. シームレス非反復ベース・アスファルト PBR（補修パッチ・クラックを分離し、骨材とわだち研磨のみ）
  */
-export function createSeamlessAsphaltPBR() {
+export function createSeamlessAsphaltPBR(repeatLen = 10) {
   const w = 512;
   const h = 512;
 
@@ -202,7 +212,7 @@ export function createSeamlessAsphaltPBR() {
     if (isColor) t.colorSpace = THREE.SRGBColorSpace;
     t.wrapS = THREE.RepeatWrapping;
     t.wrapT = THREE.RepeatWrapping;
-    t.repeat.set(1, 10);
+    t.repeat.set(1, repeatLen);
     t.anisotropy = 4;
     return t;
   };
@@ -284,11 +294,13 @@ export function buildRoadWearDecals(roadCx, portalZ) {
   const g = new THREE.Group();
   g.name = "Road_NonRepeating_Wear_Decals";
 
-  // ランダム位置の個別補修パッチ3枚（絶対に反復しない）
+  // ランダム位置の個別補修パッチ（絶対に反復しない）
   const patches = [
     { x: roadCx - 1.55, z: 11.4, w: 1.85, l: 3.1, rot: 0.02, seed: 3011 },
     { x: roadCx + 1.85, z: -2.6, w: 1.55, l: 2.4, rot: -0.015, seed: 4421 },
     { x: roadCx - 0.85, z: -7.8, w: 2.10, l: 2.8, rot: 0.01, seed: 5903 },
+    { x: roadCx + 1.45, z: portalZ + 9.0, w: 1.55, l: 2.6, rot: -0.01, seed: 6217 },
+    { x: roadCx - 1.60, z: 46.0, w: 1.70, l: 3.0, rot: 0.015, seed: 6551 },
   ];
   patches.forEach((p) => {
     const mat = new THREE.MeshStandardMaterial({
@@ -351,7 +363,7 @@ export function buildRoadWearDecals(roadCx, portalZ) {
 /**
  * 3. 白線・オレンジ中央線の経年かすれ・ひび割れテクスチャ
  */
-export function createWeatheredRoadLineTexture(baseHex, seed = 8123) {
+export function createWeatheredRoadLineTexture(baseHex, seed = 8123, repeatLen = 14) {
   const w = 64;
   const h = 512;
   const c = document.createElement("canvas");
@@ -383,7 +395,7 @@ export function createWeatheredRoadLineTexture(baseHex, seed = 8123) {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(1, 14);
+  tex.repeat.set(1, repeatLen);
   tex.anisotropy = 4;
   return tex;
 }
@@ -750,8 +762,8 @@ export function buildGroundContactAOs(portalZ) {
   const g = new THREE.Group();
   g.name = "Ground_Contact_AOs";
 
-  const approachLen = 26.0 - portalZ;
-  const approachCz = (26.0 + portalZ) / 2;
+  const approachLen = APPROACH_LEN;
+  const approachCz = APPROACH_CENTER_Z;
 
   const curbStripMat = new THREE.MeshBasicMaterial({
     map: createEdgeStripAOTexture(0.40),
@@ -771,9 +783,9 @@ export function buildGroundContactAOs(portalZ) {
     depthWrite: false,
   });
   [-2.38, 7.94].forEach((x) => {
-    const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.48, approachLen), wallBaseMat);
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.48, WALL_LEN), wallBaseMat);
     strip.rotation.x = -Math.PI / 2;
-    strip.position.set(x, 0.145, approachCz);
+    strip.position.set(x, 0.145, portalZ + WALL_LEN / 2);
     g.add(strip);
   });
 
@@ -784,10 +796,10 @@ export function buildGroundContactAOs(portalZ) {
   });
   const blobs = [
     { x: -1.98, y: 0.146, z: -0.32, w: 1.35, l: 1.60 },
-    { x: 7.10, y: 0.146, z: 4.8, w: 0.72, l: 0.72 },
-    { x: -1.55, y: 0.146, z: 14.5, w: 0.72, l: 0.72 },
-    { x: -1.52, y: 0.146, z: 6.8, w: 0.44, l: 0.44 },
-    { x: 7.05, y: 0.146, z: -7.2, w: 0.44, l: 0.44 },
+    { x: LAMP_PORTAL.x, y: 0.146, z: LAMP_PORTAL.z, w: 0.72, l: 0.72 },
+    { x: LAMP_BOARD.x, y: 0.146, z: LAMP_BOARD.z, w: 0.72, l: 0.72 },
+    { x: -1.48, y: 0.146, z: SIGN_SPEED_Z, w: 0.44, l: 0.44 },
+    { x: -1.48, y: 0.146, z: SIGN_TUNNEL_Z, w: 0.44, l: 0.44 },
   ];
   blobs.forEach((b) => {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(b.w, b.l), blobMat);
@@ -797,14 +809,9 @@ export function buildGroundContactAOs(portalZ) {
   });
 
   const postSpots = [];
-  const addRun = (x, z0, z1) => {
-    for (let z = Math.min(z0, z1) + 0.5; z <= Math.max(z0, z1) - 0.3; z += 2.0) {
-      postSpots.push([x, z]);
-    }
-  };
-  addRun(-1.84, 1.8, 22.0);
-  addRun(-1.84, -10.8, -1.8);
-  addRun(7.38, -10.8, 22.0);
+  GUARDRAIL_RUNS.forEach(({ x, z0, z1, step }) => {
+    for (let z = z0 + 0.5; z <= z1 - 0.3; z += step) postSpots.push([x, z]);
+  });
 
   const postAoGeo = new THREE.PlaneGeometry(0.36, 0.36);
   postAoGeo.rotateX(-Math.PI / 2);

@@ -9,6 +9,7 @@
 
 import * as THREE from "three";
 import { SIGN_FONTS } from "../constants.js";
+import { SIGN_SPEED_Z, SIGN_TUNNEL_Z } from "../layout.js";
 
 // ============================================================================
 // 1. 法令・JIS準拠 標識・設備用 高精細 Canvas テクスチャ群
@@ -583,7 +584,7 @@ function createEmergencyPhoneHeaderTexture() {
 // 2. 防護柵（ガードレール Gr-B-2E 準拠：φ114.3mm支柱・4m定尺スプライス・袖ビーム）
 // ============================================================================
 
-export function buildWBeamGuardrailRun(xPos, zStart, zEnd, faceDir, railMat, postMat, delinMat) {
+export function buildWBeamGuardrailRun(xPos, zStart, zEnd, faceDir, railMat, postMat, delinMat, postStep = 2.0) {
   const g = new THREE.Group();
   const minZ = Math.min(zStart, zEnd);
   const maxZ = Math.max(zStart, zEnd);
@@ -658,7 +659,7 @@ export function buildWBeamGuardrailRun(xPos, zStart, zEnd, faceDir, railMat, pos
   const delinReflectGeo = new THREE.CylinderGeometry(0.048, 0.048, 0.026, 18).rotateX(Math.PI / 2);
 
   let idx = 0;
-  for (let z = minZ + 0.5; z <= maxZ - 0.3; z += 2.0) {
+  for (let z = minZ + 0.5; z <= maxZ - 0.3; z += postStep) {
     const post = new THREE.Mesh(postGeo, postMat);
     post.position.set(xPos, 0.53, z); // 歩道面 y=0.14 から天端 y=0.92
     post.castShadow = true;
@@ -674,7 +675,7 @@ export function buildWBeamGuardrailRun(xPos, zStart, zEnd, faceDir, railMat, pos
     g.add(post, cap, collar, brk, midBolt);
 
     // 4m定尺ごとのビーム重ね継手（8本丸頭ボルト）
-    if (idx > 0 && idx % 2 === 0) {
+    if (postStep <= 2.0 && idx > 0 && idx % 2 === 0) {
       [-0.045, 0.045].forEach((dz) => {
         [-0.125, -0.048, 0.048, 0.125].forEach((dy) => {
           const sb = new THREE.Mesh(boltGeo, postMat);
@@ -685,7 +686,7 @@ export function buildWBeamGuardrailRun(xPos, zStart, zEnd, faceDir, railMat, pos
     }
 
     // φ100mm 視線誘導標（デリネーター：6m間隔・白枠ハウジング＋反射体）
-    if (idx % 3 === 0) {
+    if (postStep > 2.0 ? idx % 2 === 0 : idx % 3 === 0) {
       const stem = new THREE.Mesh(delinStemGeo, postMat);
       stem.position.set(xPos, 0.97, z);
       const housing = new THREE.Mesh(delinHousingGeo, railMat);
@@ -735,7 +736,7 @@ export function buildRoadSigns(mats) {
   //                       ＋ 補助標識「始まり」(505-A・W400×H180mm)
   // -------------------------------------------------------------------------
   const sign1 = new THREE.Group();
-  sign1.position.set(-1.48, 0.14, 6.8);
+  sign1.position.set(-1.48, 0.14, SIGN_SPEED_Z);
   const s1Pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03025, 0.03025, 3.24, 16), mats.galvanized);
   s1Pole.position.y = 1.62;
   s1Pole.castShadow = true;
@@ -791,7 +792,7 @@ export function buildRoadSigns(mats) {
   //   法令・設置基準どおり「その他の危険(215)＋補助標識(510)」を左側路肩へ配置。
   // -------------------------------------------------------------------------
   const sign2 = new THREE.Group();
-  sign2.position.set(-1.48, 0.14, -4.8);
+  sign2.position.set(-1.48, 0.14, SIGN_TUNNEL_Z);
   const s2Pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03025, 0.03025, 3.24, 16), mats.galvanized);
   s2Pole.position.y = 1.62;
   s2Pole.castShadow = true;
@@ -1736,7 +1737,7 @@ export function buildRoadDecelerationMarkings(roadCx, portalZ) {
   });
   const textMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 8.60), textMat);
   textMesh.rotation.x = -Math.PI / 2;
-  textMesh.position.set(leftLaneCx, 0.008, 3.8);
+  textMesh.position.set(leftLaneCx, 0.008, portalZ + 50);
   textMesh.receiveShadow = true;
   g.add(textMesh);
 
@@ -1750,7 +1751,7 @@ export function buildRoadDecelerationMarkings(roadCx, portalZ) {
   });
   const speedMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 3.80), speedMat);
   speedMesh.rotation.x = -Math.PI / 2;
-  speedMesh.position.set(leftLaneCx, 0.008, -5.2);
+  speedMesh.position.set(leftLaneCx, 0.008, portalZ + 40);
   speedMesh.receiveShadow = true;
   g.add(speedMesh);
 
@@ -1766,11 +1767,12 @@ export function buildRoadDecelerationMarkings(roadCx, portalZ) {
   dotGeo.rotateX(-Math.PI / 2);
 
   const dotZList = [];
-  let z = 22.5;
+  const zFirst = portalZ + 34.0;
+  let z = zFirst;
   while (z >= portalZ + 1.4) {
     dotZList.push(z);
-    // 手前（z=22.5m）でピッチ 2.1m → 坑口直前（z=-10m）でピッチ 1.15m へ漸減
-    const t = Math.max(0, Math.min(1, (22.5 - z) / (22.5 - (portalZ + 1.4))));
+    // 手前（坑口の34m手前）でピッチ 2.1m → 坑口直前でピッチ 1.15m へ漸減
+    const t = Math.max(0, Math.min(1, (zFirst - z) / (zFirst - (portalZ + 1.4))));
     const pitch = 2.10 - t * 0.95;
     z -= pitch;
   }

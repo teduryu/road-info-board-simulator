@@ -31,6 +31,13 @@
     </div>
     <div class="panel-body" id="panelBody">
       <div class="control-group">
+        <div class="section-label"><span class="badge-red"></span>警報の流れ・運転者の目線</div>
+        <div class="btn-row">
+          <button type="button" class="mode-btn" id="reportBtn">通報から見る</button>
+          <button type="button" class="mode-btn" id="driveBtn">50km/hで近づく</button>
+        </div>
+      </div>
+      <div class="control-group">
         <div class="section-label"><span class="badge-red"></span>警報表示（赤LED・右 赤ランプ点滅）</div>
         <div class="btn-row" id="alarmBtns"></div>
       </div>
@@ -50,6 +57,13 @@
         <div class="seg-group" id="blinkToggle">
           <button type="button" class="seg-btn active" data-val="on">点滅</button>
           <button type="button" class="seg-btn" data-val="solid">常時点灯</button>
+        </div>
+      </div>
+      <div class="option-row">
+        <span class="option-title">警報音</span>
+        <div class="seg-group" id="soundToggle">
+          <button type="button" class="seg-btn active" data-val="off">消音</button>
+          <button type="button" class="seg-btn" data-val="on">鳴らす</button>
         </div>
       </div>
       <div class="option-row">
