@@ -1,8 +1,12 @@
 /**
- * 第3世代 横型TIB 片持式鋼管支柱・上下水平アーム・フランジ継手・ガセットプレート・防水フレキシブル電線管・コンクリート基礎
+ * 第3世代 横型TIB 片持式鋼管支柱・上下水平アーム・フランジ継手・ガセットプレート・実体蛇腹電線管・基礎
+ * - 溶接ビード、平座金・ばね座金・ねじ山付きフランジ六角ボルト
+ * - 頂点変調による実体蛇腹プリカチューブ＋ステンレスサドルバンド
+ * - 支柱下部の視線誘導反射帯・管理番号銘板ステッカー
  */
 
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { DIM, svgToX, svgToY } from "../constants.js";
 
 function createGussetGeometry(lengthX, heightY, thickZ) {
@@ -11,50 +15,170 @@ function createGussetGeometry(lengthX, heightY, thickZ) {
   shape.lineTo(lengthX, 0);
   shape.lineTo(0, heightY);
   shape.closePath();
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: thickZ, bevelEnabled: false });
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: thickZ,
+    bevelEnabled: true,
+    bevelThickness: 0.0015,
+    bevelSize: 0.0015,
+    bevelSegments: 2,
+  });
   geo.translate(0, 0, -thickZ / 2);
   return geo;
 }
 
+/**
+ * 曲線に沿って断面半径を周期的に波打たせた実体蛇腹（プリカチューブ）ジオメトリを生成
+ */
+function createCorrugatedTubeGeometry(curve, tubularSegments, baseRadius, radialSegments, waveCount, waveAmp) {
+  const frames = curve.computeFrenetFrames(tubularSegments, false);
+  const positions = [];
+  const normals = [];
+  const uvs = [];
+  const indices = [];
+
+  const P = new THREE.Vector3();
+  const N = new THREE.Vector3();
+  const B = new THREE.Vector3();
+  const vertex = new THREE.Vector3();
+  const normal = new THREE.Vector3();
+
+  for (let i = 0; i <= tubularSegments; i++) {
+    const u = i / tubularSegments;
+    curve.getPointAt(u, P);
+    N.copy(frames.normals[i]);
+    B.copy(frames.binormals[i]);
+
+    // 両端5%はグランド挿入用に滑らかに減衰
+    const endFade = Math.min(1, Math.min(u, 1 - u) * 18);
+    const r = baseRadius + Math.sin(u * waveCount * Math.PI * 2) * waveAmp * endFade;
+
+    for (let j = 0; j <= radialSegments; j++) {
+      const v = (j / radialSegments) * Math.PI * 2;
+      const sin = Math.sin(v);
+      const cos = -Math.cos(v);
+
+      normal.x = cos * N.x + sin * B.x;
+      normal.y = cos * N.y + sin * B.y;
+      normal.z = cos * N.z + sin * B.z;
+      normal.normalize();
+
+      vertex.x = P.x + r * normal.x;
+      vertex.y = P.y + r * normal.y;
+      vertex.z = P.z + r * normal.z;
+
+      positions.push(vertex.x, vertex.y, vertex.z);
+      normals.push(normal.x, normal.y, normal.z);
+      uvs.push(j / radialSegments, u);
+    }
+  }
+
+  for (let i = 0; i < tubularSegments; i++) {
+    for (let j = 0; j < radialSegments; j++) {
+      const a = (radialSegments + 1) * i + j;
+      const b = (radialSegments + 1) * (i + 1) + j;
+      const c = (radialSegments + 1) * (i + 1) + (j + 1);
+      const d = (radialSegments + 1) * i + (j + 1);
+      indices.push(a, b, d);
+      indices.push(b, c, d);
+    }
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setIndex(indices);
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  geo.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * 平座金・ばね座金・突き出たねじ山付き フランジ締結用六角ボルト・ナット
+ */
 function buildHexBoltAndNut(mat, shaftLen = 0.068, headR = 0.011) {
   const g = new THREE.Group();
-  const headGeo = new THREE.CylinderGeometry(headR, headR, 0.009, 6);
-  headGeo.rotateZ(Math.PI / 2);
-  const shaftGeo = new THREE.CylinderGeometry(headR * 0.52, headR * 0.52, shaftLen, 10);
-  shaftGeo.rotateZ(Math.PI / 2);
+  const headGeo = new THREE.CylinderGeometry(headR, headR, 0.009, 6).rotateZ(Math.PI / 2);
+  const washerGeo = new THREE.CylinderGeometry(headR * 1.28, headR * 1.28, 0.0028, 16).rotateZ(Math.PI / 2);
+  const springGeo = new THREE.TorusGeometry(headR * 0.85, 0.0018, 8, 16).rotateY(Math.PI / 2);
+  const shaftGeo = new THREE.CylinderGeometry(headR * 0.50, headR * 0.50, shaftLen + 0.016, 12).rotateZ(Math.PI / 2);
 
   const headL = new THREE.Mesh(headGeo, mat);
   headL.position.x = -shaftLen / 2;
+  const washerL = new THREE.Mesh(washerGeo, mat);
+  washerL.position.x = -shaftLen / 2 + 0.006;
+
   const headRMesh = new THREE.Mesh(headGeo, mat);
   headRMesh.position.x = shaftLen / 2;
+  const washerR = new THREE.Mesh(washerGeo, mat);
+  washerR.position.x = shaftLen / 2 - 0.006;
+  const springR = new THREE.Mesh(springGeo, mat);
+  springR.position.x = shaftLen / 2 - 0.003;
+
   const shaft = new THREE.Mesh(shaftGeo, mat);
-  g.add(headL, headRMesh, shaft);
+  shaft.position.x = 0.004; // ナット側からわずかにねじ軸が突き出る
+
+  g.add(headL, washerL, headRMesh, washerR, springR, shaft);
   return g;
+}
+
+/**
+ * 支柱管理番号ステッカー（国道事務所管理銘板風）
+ */
+function createMastLabelTexture() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#e8ecee";
+  ctx.fillRect(0, 0, 256, 128);
+  ctx.strokeStyle = "#1b2430";
+  ctx.lineWidth = 6;
+  ctx.strokeRect(5, 5, 246, 118);
+  ctx.fillStyle = "#183668";
+  ctx.fillRect(8, 8, 240, 34);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "bold 20px sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText("国土交通省 管理設備", 128, 32);
+  ctx.fillStyle = "#11161d";
+  ctx.font = "bold 30px monospace";
+  ctx.fillText("TIB-03-A", 128, 80);
+  ctx.font = "16px monospace";
+  ctx.fillText("KP 14.2  R3", 128, 108);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 function buildArmAssembly({ y, radius, mats, addChips }) {
   const group = new THREE.Group();
   const { mastX, mastR, housingW, housingD } = DIM;
-  const armZ = -housingD * 0.5; // 筐体側面の奥行中央（z = -0.160m）へ真っ直ぐ接続し背面扉と干渉しない構造
+  const armZ = -housingD * 0.5;
   const housingLeftX = -housingW / 2;
 
-  // 1. 支柱側フランジ取付カラー＋上下三角ガセットプレート
   const mastFlangeX = mastX + mastR + 0.018;
   const plateThick = 0.018;
   const plateH = radius * 3.6;
   const plateD = radius * 3.0;
 
-  const flangeL = new THREE.Mesh(new THREE.BoxGeometry(plateThick, plateH, plateD), mats.flange);
+  // フランジ板（R面取り付き）
+  const flangeL = new THREE.Mesh(
+    new RoundedBoxGeometry(plateThick, plateH, plateD, 2, 0.0025),
+    mats.flange
+  );
   flangeL.position.set(mastFlangeX, y, armZ);
   flangeL.castShadow = true;
   group.add(flangeL);
 
-  const flangeR = new THREE.Mesh(new THREE.BoxGeometry(plateThick, plateH, plateD), mats.flange);
+  const flangeR = new THREE.Mesh(
+    new RoundedBoxGeometry(plateThick, plateH, plateD, 2, 0.0025),
+    mats.flange
+  );
   flangeR.position.set(mastFlangeX + plateThick + 0.003, y, armZ);
   flangeR.castShadow = true;
   group.add(flangeR);
 
-  // 支柱〜左フランジ間のスタブ管
+  // 支柱〜左フランジ間のスタブ管＋溶接ビード
   const stubLen = mastFlangeX - mastX;
   const stub = new THREE.Mesh(
     new THREE.CylinderGeometry(radius * 1.05, radius * 1.05, stubLen, 24).rotateZ(Math.PI / 2),
@@ -63,7 +187,12 @@ function buildArmAssembly({ y, radius, mats, addChips }) {
   stub.position.set(mastX + stubLen / 2, y, armZ);
   group.add(stub);
 
-  // フランジ締結用 六角ボルト・ナット 4本（四隅）
+  const weldRingGeo = new THREE.TorusGeometry(radius * 1.08, 0.005, 8, 24).rotateY(Math.PI / 2);
+  const weldL = new THREE.Mesh(weldRingGeo, mats.flange);
+  weldL.position.set(mastFlangeX - plateThick / 2 - 0.002, y, armZ);
+  group.add(weldL);
+
+  // フランジ締結用 六角ボルト・座金・ナット 4本
   const boltX = mastFlangeX + plateThick / 2 + 0.0015;
   const byOff = plateH * 0.36;
   const bzOff = plateD * 0.32;
@@ -80,9 +209,8 @@ function buildArmAssembly({ y, radius, mats, addChips }) {
 
   // 支柱側の上下三角補強ガセットプレート
   const gussetUp = new THREE.Mesh(createGussetGeometry(0.088, 0.044, 0.014), mats.flange);
-  gussetUp.position.set(mastX + mastR - 0.012, y + radius * 0.85, armZ);
-  gussetUp.scale.x = -1; // 支柱へ向かって斜辺が伸びる向きに反転
-  gussetUp.position.x = mastFlangeX - plateThick / 2;
+  gussetUp.scale.x = -1;
+  gussetUp.position.set(mastFlangeX - plateThick / 2, y + radius * 0.85, armZ);
   group.add(gussetUp);
 
   const gussetDn = new THREE.Mesh(createGussetGeometry(0.088, 0.044, 0.014), mats.flange);
@@ -90,7 +218,7 @@ function buildArmAssembly({ y, radius, mats, addChips }) {
   gussetDn.position.set(mastFlangeX - plateThick / 2, y - radius * 0.85, armZ);
   group.add(gussetDn);
 
-  // 右フランジ〜水平アームへのテーパー溶接カラー
+  // 右フランジ〜水平アームへのテーパー溶接カラー＋溶接ビード
   const coneLen = 0.072;
   const cone = new THREE.Mesh(
     new THREE.CylinderGeometry(radius * 1.02, radius * 1.38, coneLen, 24).rotateZ(-Math.PI / 2),
@@ -99,7 +227,14 @@ function buildArmAssembly({ y, radius, mats, addChips }) {
   cone.position.set(mastFlangeX + plateThick * 1.5 + coneLen / 2, y, armZ);
   group.add(cone);
 
-  // 2. 水平アーム主鋼管（フランジから筐体左側面まで）
+  const weldR = new THREE.Mesh(
+    new THREE.TorusGeometry(radius * 1.39, 0.005, 8, 24).rotateY(Math.PI / 2),
+    mats.flange
+  );
+  weldR.position.set(mastFlangeX + plateThick * 1.5 + 0.003, y, armZ);
+  group.add(weldR);
+
+  // 水平アーム主鋼管
   const armStartX = mastFlangeX + plateThick * 1.5 + 0.02;
   const armLen = housingLeftX - armStartX + 0.01;
   const armPipe = new THREE.Mesh(
@@ -133,9 +268,9 @@ function buildArmAssembly({ y, radius, mats, addChips }) {
     group.add(chip1, chip2);
   }
 
-  // 3. 筐体左側面への重荷重取付フランジ座＋4本ボルト
+  // 筐体左側面への重荷重取付フランジ座＋4本ボルト
   const sideFlange = new THREE.Mesh(
-    new THREE.BoxGeometry(0.016, radius * 3.1, radius * 2.9),
+    new RoundedBoxGeometry(0.016, radius * 3.1, radius * 2.9, 2, 0.002),
     mats.flange
   );
   sideFlange.position.set(housingLeftX - 0.008, y, armZ);
@@ -163,10 +298,10 @@ export function buildMastAndConduits(mats) {
   const { mastX, mastR, mastTopY, mastBaseY, armUpperY, armUpperR, armLowerY, armLowerR, housingW, housingD } = DIM;
   const mastZ = -housingD * 0.5;
 
-  // 1. 垂直鋼管支柱（基礎天端から頂部まで）
+  // 1. 垂直鋼管支柱
   const mastH = mastTopY - mastBaseY;
   const mast = new THREE.Mesh(
-    new THREE.CylinderGeometry(mastR, mastR * 1.06, mastH, 32),
+    new THREE.CylinderGeometry(mastR, mastR * 1.06, mastH, 36),
     mats.mast
   );
   mast.position.set(mastX, mastBaseY + mastH / 2, mastZ);
@@ -174,47 +309,96 @@ export function buildMastAndConduits(mats) {
   mast.receiveShadow = true;
   root.add(mast);
 
-  // 支柱頂部レインキャップ（わずかにドーム状）
+  // 支柱頂部レインキャップ
   const cap = new THREE.Mesh(
-    new THREE.CylinderGeometry(mastR * 1.08, mastR * 1.08, 0.022, 32),
+    new THREE.CylinderGeometry(mastR * 1.08, mastR * 1.08, 0.022, 36),
     mats.flange
   );
   cap.position.set(mastX, mastTopY + 0.011, mastZ);
   cap.castShadow = true;
   root.add(cap);
 
-  // 上部補強カラーバンド（SVG y=68）
+  // 上部補強カラーバンド
   const topBand = new THREE.Mesh(
-    new THREE.CylinderGeometry(mastR * 1.11, mastR * 1.11, 0.032, 32),
+    new THREE.CylinderGeometry(mastR * 1.11, mastR * 1.11, 0.032, 36),
     mats.flange
   );
   topBand.position.set(mastX, svgToY(74), mastZ);
   root.add(topBand);
 
-  // 2. 支柱ベースプレート・アンカーボルト・コンクリート基礎（地上部 y=0..0.42m）
-  const pedestal = new THREE.Mesh(new THREE.BoxGeometry(0.56, mastBaseY, 0.56), mats.concrete);
+  // 支柱下部 視線誘導反射帯（黄／黒・または白反射シート）＋管理番号銘板
+  const reflectBandMat = new THREE.MeshStandardMaterial({
+    color: 0xe8b820,
+    roughness: 0.25,
+    metalness: 0.35,
+  });
+  const reflectBand = new THREE.Mesh(
+    new THREE.CylinderGeometry(mastR * 1.055, mastR * 1.058, 0.075, 32, 1, true),
+    reflectBandMat
+  );
+  reflectBand.position.set(mastX, 1.38, mastZ);
+  root.add(reflectBand);
+
+  const labelMat = new THREE.MeshStandardMaterial({
+    map: createMastLabelTexture(),
+    roughness: 0.38,
+    metalness: 0.22,
+  });
+  const mastLabel = new THREE.Mesh(
+    new THREE.CylinderGeometry(mastR * 1.045, mastR * 1.048, 0.085, 24, 1, true, -0.55, 1.1),
+    labelMat
+  );
+  mastLabel.position.set(mastX, 1.56, mastZ);
+  root.add(mastLabel);
+
+  // 2. コンクリート基礎・アンカーベースプレート・補強リブ・溶接ビード
+  const pedestal = new THREE.Mesh(
+    new RoundedBoxGeometry(0.56, mastBaseY, 0.56, 3, 0.012),
+    mats.concrete
+  );
   pedestal.position.set(mastX, mastBaseY / 2, mastZ);
   pedestal.castShadow = true;
   pedestal.receiveShadow = true;
   root.add(pedestal);
 
-  // 鋼製ベースフランジ板
-  const basePlate = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.028, 0.36), mats.flange);
+  const basePlate = new THREE.Mesh(
+    new RoundedBoxGeometry(0.36, 0.028, 0.36, 2, 0.003),
+    mats.flange
+  );
   basePlate.position.set(mastX, mastBaseY + 0.014, mastZ);
   basePlate.castShadow = true;
   root.add(basePlate);
 
-  // ベース補強リブ（4方向）＋アンカーボルト（4本）
-  const anchorGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.055, 6);
+  // ベース支柱根元の溶接ビード
+  const baseWeld = new THREE.Mesh(
+    new THREE.TorusGeometry(mastR * 1.07, 0.0065, 8, 32).rotateX(Math.PI / 2),
+    mats.flange
+  );
+  baseWeld.position.set(mastX, mastBaseY + 0.030, mastZ);
+  root.add(baseWeld);
+
+  // アンカーボルト（平座金＋ダブルナット＋ねじ軸）
+  const anchorGeo = new THREE.CylinderGeometry(0.014, 0.014, 0.014, 6);
+  const anchorWasherGeo = new THREE.CylinderGeometry(0.020, 0.020, 0.004, 16);
+  const anchorShaftGeo = new THREE.CylinderGeometry(0.009, 0.009, 0.068, 12);
   [
     [0.125, 0.125],
     [0.125, -0.125],
     [-0.125, 0.125],
     [-0.125, -0.125],
   ].forEach(([dx, dz]) => {
-    const ab = new THREE.Mesh(anchorGeo, mats.stainless);
-    ab.position.set(mastX + dx, mastBaseY + 0.036, mastZ + dz);
-    root.add(ab);
+    const ag = new THREE.Group();
+    ag.position.set(mastX + dx, mastBaseY + 0.028, mastZ + dz);
+    const w = new THREE.Mesh(anchorWasherGeo, mats.stainless);
+    w.position.y = 0.002;
+    const n1 = new THREE.Mesh(anchorGeo, mats.stainless);
+    n1.position.y = 0.011;
+    const n2 = new THREE.Mesh(anchorGeo, mats.stainless);
+    n2.position.y = 0.026;
+    const s = new THREE.Mesh(anchorShaftGeo, mats.stainless);
+    s.position.y = 0.022;
+    ag.add(w, n1, n2, s);
+    root.add(ag);
   });
 
   for (let k = 0; k < 4; k++) {
@@ -228,8 +412,8 @@ export function buildMastAndConduits(mats) {
     root.add(rib);
   }
 
-  // 支柱下部 端子点検蓋（ハンドホール）
-  const handhole = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.18, 0.018), mats.flange);
+  // 支柱下部 端子点検蓋（ハンドホール＋ビス4本）
+  const handhole = new THREE.Mesh(new RoundedBoxGeometry(0.088, 0.185, 0.018, 2, 0.003), mats.flange);
   handhole.position.set(mastX, 1.05, mastZ + mastR * 1.02);
   root.add(handhole);
 
@@ -237,7 +421,7 @@ export function buildMastAndConduits(mats) {
   root.add(buildArmAssembly({ y: armUpperY, radius: armUpperR, mats, addChips: true }));
   root.add(buildArmAssembly({ y: armLowerY, radius: armLowerR, mats, addChips: true }));
 
-  // 4. 防水フレキシブル電線管（プリカチューブ）2本＋防水ケーブルグランド
+  // 4. 実体蛇腹 防水フレキシブル電線管（プリカチューブ）2本＋サドルバンド＋ケーブルグランド
   const housingLeftX = -housingW / 2;
 
   const conduit1Curve = new THREE.CatmullRomCurve3([
@@ -247,7 +431,7 @@ export function buildMastAndConduits(mats) {
     new THREE.Vector3(housingLeftX - 0.005, svgToY(290), mastZ + 0.012),
   ]);
   const conduit1 = new THREE.Mesh(
-    new THREE.TubeGeometry(conduit1Curve, 28, 0.0125, 12, false),
+    createCorrugatedTubeGeometry(conduit1Curve, 120, 0.0125, 14, 34, 0.0018),
     mats.conduit
   );
   conduit1.castShadow = true;
@@ -260,21 +444,32 @@ export function buildMastAndConduits(mats) {
     new THREE.Vector3(housingLeftX - 0.005, svgToY(216), mastZ - 0.015),
   ]);
   const conduit2 = new THREE.Mesh(
-    new THREE.TubeGeometry(conduit2Curve, 24, 0.0095, 12, false),
+    createCorrugatedTubeGeometry(conduit2Curve, 96, 0.0095, 12, 26, 0.0015),
     mats.conduit
   );
   conduit2.castShadow = true;
   root.add(conduit2);
 
-  // 筐体左側面ケーブルグランド（2箇所）
-  const glandGeo = new THREE.CylinderGeometry(0.017, 0.019, 0.026, 6).rotateZ(Math.PI / 2);
+  // ステンレス製サドルバンド（電線管のアーム引出口固定金具）
+  const saddleGeo = new THREE.CylinderGeometry(0.016, 0.016, 0.014, 16);
+  const saddle1 = new THREE.Mesh(saddleGeo, mats.stainless);
+  saddle1.position.set(svgToX(236), armUpperY - armUpperR * 0.88, mastZ + 0.015);
+  const saddle2 = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.014, 16), mats.stainless);
+  saddle2.position.set(svgToX(244), armUpperY + armUpperR * 0.78, mastZ - 0.015);
+  root.add(saddle1, saddle2);
+
+  // 筐体左側面ケーブルグランド（六角ナット＋防水ブーツ）
+  const glandHexGeo = new THREE.CylinderGeometry(0.018, 0.018, 0.014, 6).rotateZ(Math.PI / 2);
+  const glandBootGeo = new THREE.CylinderGeometry(0.013, 0.016, 0.018, 14).rotateZ(Math.PI / 2);
   [
     [svgToY(290), mastZ + 0.012],
     [svgToY(216), mastZ - 0.015],
   ].forEach(([gy, gz]) => {
-    const gland = new THREE.Mesh(glandGeo, mats.darkMetal);
-    gland.position.set(housingLeftX - 0.012, gy, gz);
-    root.add(gland);
+    const hex = new THREE.Mesh(glandHexGeo, mats.darkMetal);
+    hex.position.set(housingLeftX - 0.007, gy, gz);
+    const boot = new THREE.Mesh(glandBootGeo, mats.rubber);
+    boot.position.set(housingLeftX - 0.020, gy, gz);
+    root.add(hex, boot);
   });
 
   return { group: root };

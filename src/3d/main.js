@@ -107,8 +107,13 @@ function boot() {
   controls.target.set(...initPreset.target);
   controls.update();
 
-  // 3. Post-processing (Selective UnrealBloomPass for LEDs & incandescent lamps)
-  const composer = new EffectComposer(renderer);
+  // 3. Post-processing (WebGL2 4x MSAA HalfFloat RenderTarget + Selective UnrealBloomPass)
+  const msaaSamples = renderer.capabilities.isWebGL2 ? 4 : 0;
+  const renderTarget = new THREE.WebGLRenderTarget(width, height, {
+    type: THREE.HalfFloatType,
+    samples: msaaSamples,
+  });
+  const composer = new EffectComposer(renderer, renderTarget);
   composer.addPass(new RenderPass(scene, camera));
   const bloomPass = new UnrealBloomPass(
     new THREE.Vector2(width, height),

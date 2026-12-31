@@ -1,12 +1,16 @@
 /**
  * 第3世代 横型TIB 筐体・深型サンバイザー・背面観音開き保守扉・内部電装シャーシ
+ * - RoundedBoxGeometry による板金折り曲げR面取り（エッジハイライト再現）
+ * - 筐体天面のクレーン吊り上げ用アイボルト（M16）2基
+ * - 点滅灯用円形開口付き前面パネル・開閉可能な背面保守扉
  */
 
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { DIM, svgToX, svgToY } from "../constants.js";
 
 /**
- * 側面台形バイザー板（上端 visorTopDepth → 下端 visorBottomDepth）の押し出しジオメトリを生成
+ * 側面台形バイザー板（上端 visorTopDepth → 下端 visorBottomDepth・ベベルR付き）
  */
 function createSideVisorGeometry(height, topDepth, bottomDepth, thick) {
   const shape = new THREE.Shape();
@@ -16,12 +20,16 @@ function createSideVisorGeometry(height, topDepth, bottomDepth, thick) {
   shape.lineTo(0, height / 2);
   shape.closePath();
 
+  const bevel = 0.002;
   const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: thick,
-    bevelEnabled: false,
+    depth: Math.max(0.002, thick - bevel * 2),
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelSegments: 2,
   });
   geo.rotateY(-Math.PI / 2);
-  geo.translate(thick / 2, 0, 0);
+  geo.translate((thick - bevel * 2) / 2, 0, 0);
   return geo;
 }
 
@@ -50,19 +58,19 @@ function createFrontFaceGeometry(width, height, thick, shellCy) {
   const geo = new THREE.ExtrudeGeometry(shape, {
     depth: thick,
     bevelEnabled: false,
-    curveSegments: 36,
+    curveSegments: 40,
   });
   geo.translate(0, 0, -thick);
   return geo;
 }
 
 /**
- * 丸頭ステンレスボルト（M8相当）の配置ヘルパー
+ * 丸頭ステンレスボルト（M8相当・平座金＋ドーム頭）
  */
 function addDomedBolts(parent, positions, mat, radius = 0.009) {
-  const domeGeo = new THREE.SphereGeometry(radius, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  const domeGeo = new THREE.SphereGeometry(radius, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55);
   domeGeo.rotateX(Math.PI / 2);
-  const washerGeo = new THREE.CylinderGeometry(radius * 1.35, radius * 1.35, 0.0025, 14);
+  const washerGeo = new THREE.CylinderGeometry(radius * 1.4, radius * 1.4, 0.0028, 16);
   washerGeo.rotateX(Math.PI / 2);
 
   positions.forEach(([x, y, z]) => {
@@ -70,10 +78,23 @@ function addDomedBolts(parent, positions, mat, radius = 0.009) {
     g.position.set(x, y, z);
     const washer = new THREE.Mesh(washerGeo, mat);
     const dome = new THREE.Mesh(domeGeo, mat);
-    dome.position.z = 0.001;
+    dome.position.z = 0.0012;
     g.add(washer, dome);
     parent.add(g);
   });
+}
+
+/**
+ * 筐体天面クレーン吊り上げ用アイボルト（M16鍛造リング）
+ */
+function createLiftingEyebolt(mat) {
+  const g = new THREE.Group();
+  const collar = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.024, 0.016, 18), mat);
+  collar.position.y = 0.008;
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0075, 12, 24), mat);
+  ring.position.y = 0.040;
+  g.add(collar, ring);
+  return g;
 }
 
 export function buildHousing(mats) {
@@ -91,31 +112,52 @@ export function buildHousing(mats) {
   } = DIM;
   const shellCy = DIM.faceBottomY + housingH / 2 - 0.016;
   const wallT = 0.022;
+  const rEdge = 0.0035; // 3.5mm 板金曲げR
 
-  // 1. 筐体メイン外殻（天板・底板・左右側板）
-  const topPlate = new THREE.Mesh(new THREE.BoxGeometry(housingW, wallT, housingD), mats.shell);
+  // 1. 筐体メイン外殻（RoundedBoxGeometryでエッジにハイライトが乗る板金構造）
+  const topPlate = new THREE.Mesh(
+    new RoundedBoxGeometry(housingW, wallT, housingD, 3, rEdge),
+    mats.shell
+  );
   topPlate.position.set(0, shellCy + housingH / 2 - wallT / 2, -housingD / 2);
   topPlate.castShadow = true;
   topPlate.receiveShadow = true;
   root.add(topPlate);
 
-  const botPlate = new THREE.Mesh(new THREE.BoxGeometry(housingW, wallT, housingD), mats.shell);
+  const botPlate = new THREE.Mesh(
+    new RoundedBoxGeometry(housingW, wallT, housingD, 3, rEdge),
+    mats.shell
+  );
   botPlate.position.set(0, shellCy - housingH / 2 + wallT / 2, -housingD / 2);
   botPlate.castShadow = true;
   botPlate.receiveShadow = true;
   root.add(botPlate);
 
-  const leftPlate = new THREE.Mesh(new THREE.BoxGeometry(wallT, housingH - wallT * 2, housingD), mats.shell);
+  const leftPlate = new THREE.Mesh(
+    new RoundedBoxGeometry(wallT, housingH - wallT * 1.8, housingD, 3, rEdge),
+    mats.shell
+  );
   leftPlate.position.set(-housingW / 2 + wallT / 2, shellCy, -housingD / 2);
   leftPlate.castShadow = true;
   leftPlate.receiveShadow = true;
   root.add(leftPlate);
 
-  const rightPlate = new THREE.Mesh(new THREE.BoxGeometry(wallT, housingH - wallT * 2, housingD), mats.shell);
+  const rightPlate = new THREE.Mesh(
+    new RoundedBoxGeometry(wallT, housingH - wallT * 1.8, housingD, 3, rEdge),
+    mats.shell
+  );
   rightPlate.position.set(housingW / 2 - wallT / 2, shellCy, -housingD / 2);
   rightPlate.castShadow = true;
   rightPlate.receiveShadow = true;
   root.add(rightPlate);
+
+  // 天面クレーン吊り上げ用アイボルト（左右2基）
+  [-0.64, 0.64].forEach((ex) => {
+    const eb = createLiftingEyebolt(mats.galvanized);
+    eb.position.set(ex, shellCy + housingH / 2, -housingD * 0.52);
+    eb.traverse((c) => { if (c.isMesh) c.castShadow = true; });
+    root.add(eb);
+  });
 
   // 前面パネル（左右点滅灯の円形開口付き・筐体内寸に隙間なく密着）
   const frontFaceGeo = createFrontFaceGeometry(
@@ -130,13 +172,13 @@ export function buildHousing(mats) {
   root.add(frontFace);
 
   // 上段／下段パネル分割シーム溝
-  const seamBar = new THREE.Mesh(new THREE.BoxGeometry(housingW - wallT * 2, 0.006, 0.004), mats.darkMetal);
+  const seamBar = new THREE.Mesh(new THREE.BoxGeometry(housingW - wallT * 2, 0.0055, 0.004), mats.darkMetal);
   seamBar.position.set(0, seamY, 0.001);
   root.add(seamBar);
 
-  // 2. 深型サンバイザー（庇）: 上板・傾斜側板・下端水切りリップ
+  // 2. 深型サンバイザー（庇）: R面取り付き上板・傾斜側板・雨垂れ防止折り返し
   const visorTop = new THREE.Mesh(
-    new THREE.BoxGeometry(housingW, visorWallThick, visorTopDepth),
+    new RoundedBoxGeometry(housingW, visorWallThick, visorTopDepth, 3, 0.003),
     mats.shell
   );
   visorTop.position.set(0, shellCy + housingH / 2 - visorWallThick / 2, visorTopDepth / 2);
@@ -145,18 +187,18 @@ export function buildHousing(mats) {
   root.add(visorTop);
 
   const visorTopInner = new THREE.Mesh(
-    new THREE.PlaneGeometry(housingW - visorWallThick * 2, visorTopDepth - 0.008),
+    new THREE.PlaneGeometry(housingW - visorWallThick * 2, visorTopDepth - 0.010),
     mats.visorInner
   );
   visorTopInner.rotation.x = Math.PI / 2;
-  visorTopInner.position.set(0, shellCy + housingH / 2 - visorWallThick - 0.001, visorTopDepth / 2);
+  visorTopInner.position.set(0, shellCy + housingH / 2 - visorWallThick - 0.0008, visorTopDepth / 2);
   root.add(visorTopInner);
 
   const dripLip = new THREE.Mesh(
-    new THREE.BoxGeometry(housingW, 0.018, 0.008),
+    new RoundedBoxGeometry(housingW, 0.018, 0.009, 2, 0.002),
     mats.shell
   );
-  dripLip.position.set(0, shellCy + housingH / 2 - 0.012, visorTopDepth - 0.004);
+  dripLip.position.set(0, shellCy + housingH / 2 - 0.013, visorTopDepth - 0.004);
   root.add(dripLip);
 
   const sideVisorGeo = createSideVisorGeometry(housingH, visorTopDepth, visorBottomDepth, visorWallThick);
@@ -173,7 +215,7 @@ export function buildHousing(mats) {
   root.add(rightVisor);
 
   const visorBot = new THREE.Mesh(
-    new THREE.BoxGeometry(housingW, visorWallThick, visorBottomDepth),
+    new RoundedBoxGeometry(housingW, visorWallThick, visorBottomDepth, 3, 0.003),
     mats.shell
   );
   visorBot.position.set(0, shellCy - housingH / 2 + visorWallThick / 2, visorBottomDepth / 2);
@@ -202,7 +244,6 @@ export function buildHousing(mats) {
   const interior = new THREE.Group();
   interior.name = "Internal_Electronics";
 
-  // 内部仕切りシャーシ板（点滅灯反射鏡の後方 z = -0.105 に配置）
   const innerBack = new THREE.Mesh(
     new THREE.BoxGeometry(housingW - 0.06, housingH - 0.06, 0.010),
     mats.galvanized
@@ -210,7 +251,6 @@ export function buildHousing(mats) {
   innerBack.position.set(0, shellCy, -0.105);
   interior.add(innerBack);
 
-  // 下段LED駆動基板 4枚（各窓の背面に配置）
   for (let i = 0; i < 4; i++) {
     const wx = DIM.lowerFaceLeftX + DIM.lowerWinPadX + i * (DIM.lowerWinW + DIM.lowerWinGap) + DIM.lowerWinW / 2;
     const wy = DIM.lowerWinTopY - DIM.lowerWinH / 2;
@@ -227,16 +267,14 @@ export function buildHousing(mats) {
     interior.add(ribbon);
   }
 
-  // 上段駆動ユニット + スイッチング電源ユニット
-  const psu = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.18, 0.11), mats.psuAluminum);
+  const psu = new THREE.Mesh(new RoundedBoxGeometry(0.38, 0.18, 0.11, 2, 0.004), mats.psuAluminum);
   psu.position.set(-0.22, DIM.upperBoxCenterY, -0.17);
   interior.add(psu);
 
-  const ctrlBox = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.19, 0.10), mats.psuAluminum);
+  const ctrlBox = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.19, 0.10, 2, 0.004), mats.psuAluminum);
   ctrlBox.position.set(0.24, DIM.upperBoxCenterY, -0.165);
   interior.add(ctrlBox);
 
-  // 点滅灯ソケット背面ハウジング（左右上段）
   const lampBackGeo = new THREE.CylinderGeometry(0.115, 0.082, 0.12, 20).rotateX(Math.PI / 2);
   [DIM.lampYellowX, DIM.lampRedX].forEach((lx) => {
     const lb = new THREE.Mesh(lampBackGeo, mats.darkMetal);
@@ -244,12 +282,10 @@ export function buildHousing(mats) {
     interior.add(lb);
   });
 
-  // 端子台（左側下部）
   const termBlock = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.05), mats.darkMetal);
   termBlock.position.set(-housingW / 2 + 0.12, shellCy - 0.08, -0.16);
   interior.add(termBlock);
 
-  // 内部配線ハーネス
   const harnessCurve = new THREE.CatmullRomCurve3([
     new THREE.Vector3(-housingW / 2 + 0.12, shellCy - 0.02, -0.19),
     new THREE.Vector3(-0.62, shellCy + 0.14, -0.21),
@@ -262,7 +298,7 @@ export function buildHousing(mats) {
 
   root.add(interior);
 
-  // 5. 背面観音開き保守扉（左右2枚・開閉アニメーション対応）
+  // 5. 背面観音開き保守扉（RoundedBoxGeometryで折り曲げ扉エッジを再現）
   const doorFrameT = 0.025;
   const doorW = (housingW - doorFrameT * 2 - 0.012) / 2;
   const doorH = housingH - doorFrameT * 2;
@@ -289,7 +325,10 @@ export function buildHousing(mats) {
     pivot.position.set(hingeX, shellCy, -housingD);
 
     const dir = isLeft ? 1 : -1;
-    const panel = new THREE.Mesh(new THREE.BoxGeometry(doorW, doorH, doorThick), mats.rearDoor);
+    const panel = new THREE.Mesh(
+      new RoundedBoxGeometry(doorW, doorH, doorThick, 3, 0.003),
+      mats.rearDoor
+    );
     panel.position.set(dir * (doorW / 2), 0, -doorThick / 2);
     panel.castShadow = true;
     panel.receiveShadow = true;
@@ -304,9 +343,9 @@ export function buildHousing(mats) {
 
     const latchX = dir * (doorW - 0.055);
     [-0.24, 0.24].forEach((ly) => {
-      const base = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.085, 0.014), mats.stainless);
+      const base = new THREE.Mesh(new RoundedBoxGeometry(0.036, 0.085, 0.014, 2, 0.002), mats.stainless);
       base.position.set(latchX, ly, -doorThick - 0.007);
-      const lever = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.058, 0.022), mats.darkMetal);
+      const lever = new THREE.Mesh(new RoundedBoxGeometry(0.014, 0.058, 0.022, 2, 0.002), mats.darkMetal);
       lever.position.set(latchX, ly - 0.008, -doorThick - 0.018);
       pivot.add(base, lever);
     });
@@ -314,7 +353,7 @@ export function buildHousing(mats) {
     const louverW = 0.26;
     const louverX = dir * (doorW * 0.50);
     for (let k = 0; k < 6; k++) {
-      const slat = new THREE.Mesh(new THREE.BoxGeometry(louverW, 0.012, 0.014), mats.shell);
+      const slat = new THREE.Mesh(new RoundedBoxGeometry(louverW, 0.012, 0.014, 2, 0.0015), mats.shell);
       slat.rotation.x = 0.48;
       slat.position.set(louverX, -0.34 + k * 0.022, -doorThick - 0.005);
       pivot.add(slat);
