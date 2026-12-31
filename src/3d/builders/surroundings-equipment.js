@@ -31,7 +31,9 @@ function drawRoundedRectPath(ctx, x, y, w, h, r) {
 
 /**
  * 規制標識「最高速度（323）」φ600mm（道路標識令 別表第二準拠）
- * - 外径600mm、外周白縁10mm、赤環幅60mm（内径460mm）、赤: マンセル7.5R 4/14、青数字: マンセル7.5PB 2.5/10
+ * - 外径600mm、外周白縁10mm、赤環幅60mm（内径460mm）
+ * - 色彩：赤(マンセル7.5R 4/14 → #c0141a)、青数字(マンセル7.5PB 2.5/10 → #0a2a6b)
+ * - 数字「50」：標識令別表第二の正規角切りプロポーション（高さ266mm・線幅38mm）をベクター描画
  */
 function createSpeed50Texture() {
   const s = 512;
@@ -39,30 +41,56 @@ function createSpeed50Texture() {
   c.width = s;
   c.height = s;
   const ctx = c.getContext("2d");
-  const mm = s / 600; // 1mm あたりピクセル数
+  const mm = s / 600;
 
-  // 白地（高輝度プリズム再帰反射シート）
-  ctx.fillStyle = "#f4f6f8";
+  // 白地（再帰反射シート）
+  ctx.fillStyle = "#f2f4f6";
   ctx.beginPath();
   ctx.arc(s / 2, s / 2, 300 * mm, 0, Math.PI * 2);
   ctx.fill();
 
   // 赤環（外径580mm・内径460mm → 中心半径260mm・線幅60mm）
-  ctx.strokeStyle = "#d61f26";
+  ctx.strokeStyle = "#c0141a";
   ctx.lineWidth = 60 * mm;
   ctx.beginPath();
   ctx.arc(s / 2, s / 2, 260 * mm, 0, Math.PI * 2);
   ctx.stroke();
 
-  // 濃青数字「50」（標識令様式：縦長丸ゴシック調・マンセル7.5PB 2.5/10相当）
-  ctx.fillStyle = "#0c3278";
-  ctx.font = `800 248px ${SIGN_FONTS.naaru}`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
+  // 正規ベクター数字「50」（中心基準・mm単位）
   ctx.save();
-  ctx.translate(s / 2, s / 2 + 6 * mm);
-  ctx.scale(0.84, 1.06);
-  ctx.fillText("50", 0, 0);
+  ctx.translate(s / 2, s / 2);
+  ctx.scale(mm, mm);
+  ctx.fillStyle = "#0a2a6b";
+
+  // 「5」（x: -162 .. -16, y: -133 .. +133, 線幅 38mm・端面角切り）
+  ctx.beginPath();
+  // 上横棒〜左縦棒の外周（時計回り）
+  ctx.moveTo(-148, -133);
+  ctx.lineTo(-22, -133);
+  ctx.lineTo(-22, -95);
+  ctx.lineTo(-112, -95);
+  ctx.lineTo(-116, -24);
+  // 中腹の膨らみ（内側上カーブ）
+  ctx.bezierCurveTo(-102, -38, -86, -44, -68, -44);
+  ctx.bezierCurveTo(-30, -44, -14, -10, -14, 42);
+  ctx.bezierCurveTo(-14, 102, -44, 136, -92, 136);
+  ctx.bezierCurveTo(-126, 136, -150, 120, -162, 92);
+  ctx.lineTo(-128, 74);
+  ctx.bezierCurveTo(-120, 92, -108, 100, -92, 100);
+  ctx.bezierCurveTo(-66, 100, -52, 78, -52, 42);
+  ctx.bezierCurveTo(-52, 10, -66, -8, -88, -8);
+  ctx.bezierCurveTo(-102, -8, -114, 0, -122, 12);
+  ctx.lineTo(-154, 4);
+  ctx.closePath();
+  ctx.fill();
+
+  // 「0」（x: +16 .. +158, y: -133 .. +133, 外幅142mm・線幅38mm・直線側壁＋半円上下）
+  drawRoundedRectPath(ctx, 16, -133, 142, 266, 71);
+  ctx.fill();
+  ctx.fillStyle = "#f2f4f6";
+  drawRoundedRectPath(ctx, 54, -95, 66, 190, 33);
+  ctx.fill();
+
   ctx.restore();
 
   const tex = new THREE.CanvasTexture(c);
@@ -72,46 +100,41 @@ function createSpeed50Texture() {
 }
 
 /**
- * 補助標識「始まり（505-A）」（道路標識令 別表第二準拠：W400×H180mm・角R15mm）
- * 白地・黒角丸縁・赤色右向き矢印＋「ここから」
+ * 補助標識「始まり（505-A）」（道路標識令 別表第二準拠：W400×H120mm・角R15mm）
+ * - 標準1.0倍は文字なし・中央の赤色右向き矢印のみ（180°回転で507-A「終わり」と共用される構造）
+ * - 外縁余白10mm・黒縁線幅10mm
  */
 function createAuxBegin505ATexture() {
   const w = 512;
-  const h = 230;
+  const h = 154; // 400:120 比率
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
   const ctx = c.getContext("2d");
+  const mm = w / 400;
 
   ctx.clearRect(0, 0, w, h);
-  // 白地（角丸）
-  drawRoundedRectPath(ctx, 2, 2, w - 4, h - 4, 22);
-  ctx.fillStyle = "#f4f6f8";
+  drawRoundedRectPath(ctx, 1, 1, w - 2, h - 2, 15 * mm);
+  ctx.fillStyle = "#f2f4f6";
   ctx.fill();
 
-  // 外縁余白＋黒枠（標識令補助標識標準）
-  drawRoundedRectPath(ctx, 16, 16, w - 32, h - 32, 14);
-  ctx.strokeStyle = "#14181e";
-  ctx.lineWidth = 12;
+  // 外縁余白10mm・黒枠線幅10mm（中心15mm内側）
+  drawRoundedRectPath(ctx, 15 * mm, 15 * mm, w - 30 * mm, h - 30 * mm, 9 * mm);
+  ctx.strokeStyle = "#121417";
+  ctx.lineWidth = 10 * mm;
   ctx.stroke();
 
-  // 上段「ここから」
-  ctx.fillStyle = "#14181e";
-  ctx.font = `700 54px ${SIGN_FONTS.naaru}`;
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillText("ここから", w / 2, 74);
-
-  // 下段 右向き赤矢印（505-A 規制開始矢印：マンセル7.5R 4/14）
-  ctx.fillStyle = "#d61f26";
+  // 標識令 505-A 赤色右向き矢印（マンセル7.5R 4/14）
+  const cy = h / 2;
+  ctx.fillStyle = "#c0141a";
   ctx.beginPath();
-  ctx.moveTo(96, 142);
-  ctx.lineTo(324, 142);
-  ctx.lineTo(306, 114);
-  ctx.lineTo(416, 156);
-  ctx.lineTo(306, 198);
-  ctx.lineTo(324, 170);
-  ctx.lineTo(96, 170);
+  ctx.moveTo(48 * mm, cy - 13 * mm);
+  ctx.lineTo(276 * mm, cy - 13 * mm);
+  ctx.lineTo(256 * mm, cy - 35 * mm);
+  ctx.lineTo(352 * mm, cy);
+  ctx.lineTo(256 * mm, cy + 35 * mm);
+  ctx.lineTo(276 * mm, cy + 13 * mm);
+  ctx.lineTo(48 * mm, cy + 13 * mm);
   ctx.closePath();
   ctx.fill();
 
@@ -123,7 +146,7 @@ function createAuxBegin505ATexture() {
 
 /**
  * 補助標識「注意事項（510）」（道路標識令 別表第二準拠：W450×H200mm・角R15mm）
- * 警戒標識「その他の危険（215）」に必須付置する理由表示板
+ * 警戒標識「その他の危険（215）」に必須付置する理由表示板（ナール系太字・高コントラスト黒）
  */
 function createAuxCaution510Texture(line1, line2) {
   const w = 512;
@@ -132,23 +155,24 @@ function createAuxCaution510Texture(line1, line2) {
   c.width = w;
   c.height = h;
   const ctx = c.getContext("2d");
+  const mm = w / 450;
 
   ctx.clearRect(0, 0, w, h);
-  drawRoundedRectPath(ctx, 2, 2, w - 4, h - 4, 20);
-  ctx.fillStyle = "#f4f6f8";
+  drawRoundedRectPath(ctx, 1, 1, w - 2, h - 2, 15 * mm);
+  ctx.fillStyle = "#f2f4f6";
   ctx.fill();
 
-  drawRoundedRectPath(ctx, 16, 16, w - 32, h - 32, 13);
-  ctx.strokeStyle = "#14181e";
-  ctx.lineWidth = 12;
+  drawRoundedRectPath(ctx, 15 * mm, 15 * mm, w - 30 * mm, h - 30 * mm, 9 * mm);
+  ctx.strokeStyle = "#121417";
+  ctx.lineWidth = 10 * mm;
   ctx.stroke();
 
-  ctx.fillStyle = "#14181e";
-  ctx.font = `700 66px ${SIGN_FONTS.naaru}`;
+  ctx.fillStyle = "#111315";
+  ctx.font = `800 76px ${SIGN_FONTS.naaru}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(line1, w / 2, h * 0.34);
-  ctx.fillText(line2, w / 2, h * 0.70);
+  ctx.fillText(line2, w / 2, h * 0.71);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -158,8 +182,9 @@ function createAuxCaution510Texture(line1, line2) {
 
 /**
  * 警戒標識「その他の危険（215）」（道路標識令 別表第二準拠）
- * - 一辺450mm正方形を45°回転（対角636mm）、角R40mm、黄地（JIS安全黄）、外縁余白10mm、黒縁線幅15mm
- * - 中央に正規プロポーションの黒感嘆符「！」
+ * - 一辺450mm正方形を45°回転（対角636mm）、角R40mm
+ * - 色彩：JIS安全黄・山吹色（マンセル10YR 7/14 → #eca000）、外縁余白10mm、黒縁線幅15mm
+ * - 中央に実物準拠の太く存在感のある正規感嘆符「！」
  */
 function createWarningOtherDanger215Texture() {
   const s = 512;
@@ -169,7 +194,6 @@ function createWarningOtherDanger215Texture() {
   const ctx = c.getContext("2d");
   ctx.clearRect(0, 0, s, s);
 
-  // 対角636mmがs=512pxに収まるスケール（1mm ≈ 0.78px）
   const mm = (s * 0.97) / 636.4;
   const halfSide = 225 * mm;
 
@@ -177,9 +201,9 @@ function createWarningOtherDanger215Texture() {
   ctx.translate(s / 2, s / 2);
   ctx.rotate(Math.PI / 4);
 
-  // 黄地（JIS安全黄・マンセル10YR 7/14相当）
+  // 黄地（山吹色・マンセル10YR 7/14）
   drawRoundedRectPath(ctx, -halfSide, -halfSide, halfSide * 2, halfSide * 2, 40 * mm);
-  ctx.fillStyle = "#f4b400";
+  ctx.fillStyle = "#eca000";
   ctx.fill();
 
   // 黒縁線（外縁から10mm内側、線幅15mm → 中心は17.5mm内側）
@@ -192,18 +216,18 @@ function createWarningOtherDanger215Texture() {
     (halfSide - inset) * 2,
     26 * mm
   );
-  ctx.strokeStyle = "#141618";
+  ctx.strokeStyle = "#111315";
   ctx.lineWidth = 15 * mm;
   ctx.stroke();
   ctx.restore();
 
-  // 正立の正規感嘆符「！」（標識令215様式：上部丸頭テーパー棒＋下部正円ドット）
-  ctx.fillStyle = "#141618";
+  // 正立の正規感嘆符「！」（標識令215実物比率：太く堂々とした上部丸頭テーパー棒＋大型正円ドット）
+  ctx.fillStyle = "#111315";
   const cx = s / 2;
-  const topY = s * 0.275;
+  const topY = s * 0.215;
   const barBotY = s * 0.575;
-  const topR = 24 * mm;
-  const botR = 14 * mm;
+  const topR = 34 * mm;
+  const botR = 17 * mm;
 
   ctx.beginPath();
   ctx.arc(cx, topY + topR, topR, Math.PI, 0, false);
@@ -212,10 +236,9 @@ function createWarningOtherDanger215Texture() {
   ctx.closePath();
   ctx.fill();
 
-  // 下部ドット
-  const dotR = 21 * mm;
+  const dotR = 29 * mm;
   ctx.beginPath();
-  ctx.arc(cx, s * 0.695, dotR, 0, Math.PI * 2);
+  ctx.arc(cx, s * 0.72, dotR, 0, Math.PI * 2);
   ctx.fill();
 
   const tex = new THREE.CanvasTexture(c);
@@ -774,22 +797,24 @@ export function buildRoadSigns(mats) {
   s1Back.position.set(0, 2.86, 0.046);
   const s1Face = new THREE.Mesh(
     new THREE.CircleGeometry(0.299, 36),
-    new THREE.MeshStandardMaterial({ map: createSpeed50Texture(), roughness: 0.26, metalness: 0.08 })
+    new THREE.MeshStandardMaterial({ map: createSpeed50Texture(), roughness: 0.42, metalness: 0.04 })
   );
   s1Face.position.set(0, 2.86, 0.050);
 
-  const s1AuxBack = new THREE.Mesh(createRoundedPlateGeometry(0.40, 0.18, 0.015, 0.006), mats.galvanized);
-  s1AuxBack.position.set(0, 2.42, 0.046);
+  // 補助標識 505-A 標準1.0倍寸法：W400×H120mm
+  const s1AuxBack = new THREE.Mesh(createRoundedPlateGeometry(0.40, 0.12, 0.015, 0.006), mats.galvanized);
+  s1AuxBack.position.set(0, 2.45, 0.046);
   const s1AuxFace = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.40, 0.18),
+    new THREE.PlaneGeometry(0.40, 0.12),
     new THREE.MeshStandardMaterial({
       map: createAuxBegin505ATexture(),
       transparent: true,
       alphaTest: 0.45,
-      roughness: 0.28,
+      roughness: 0.42,
+      metalness: 0.04,
     })
   );
-  s1AuxFace.position.set(0, 2.42, 0.050);
+  s1AuxFace.position.set(0, 2.45, 0.050);
 
   [2.99, 2.73].forEach((cy) => {
     const rib = new THREE.Mesh(ribGeo46, mats.galvanized);
@@ -799,9 +824,9 @@ export function buildRoadSigns(mats) {
     sign1.add(rib, clamp);
   });
   const s1AuxRib = new THREE.Mesh(ribGeo34, mats.galvanized);
-  s1AuxRib.position.set(0, 2.42, 0.036);
+  s1AuxRib.position.set(0, 2.45, 0.036);
   const s1AuxClamp = new THREE.Mesh(clampGeo, mats.stainless);
-  s1AuxClamp.position.set(0, 2.42, 0);
+  s1AuxClamp.position.set(0, 2.45, 0);
   sign1.add(s1Pole, s1Cap, s1Collar, s1Back, s1Face, s1AuxBack, s1AuxFace, s1AuxRib, s1AuxClamp);
   g.add(sign1);
 
@@ -830,7 +855,8 @@ export function buildRoadSigns(mats) {
       map: createWarningOtherDanger215Texture(),
       transparent: true,
       alphaTest: 0.45,
-      roughness: 0.28,
+      roughness: 0.42,
+      metalness: 0.04,
     })
   );
   s2Face.position.set(0, 2.84, 0.049);
@@ -843,7 +869,8 @@ export function buildRoadSigns(mats) {
       map: createAuxCaution510Texture("トンネル内", "点灯"),
       transparent: true,
       alphaTest: 0.45,
-      roughness: 0.28,
+      roughness: 0.42,
+      metalness: 0.04,
     })
   );
   s2AuxFace.position.set(0, 2.34, 0.049);
@@ -1554,9 +1581,108 @@ function applyPavementAbrasion(ctx, w, h, seedInit, count) {
 }
 
 /**
+ * 道路標示標準文字（角ばった溶融式手引き・スリット施工文字）の直線ポリゴン描画ヘルパー
+ * - すべての画を角切り（butt/miter）の直線帯で描画し、横画を縦画よりやや太めにして
+ *   運転者視点（低仰角）から見た際の視認性と懐の広さを実物どおりに再現する。
+ */
+function drawAngularStroke(ctx, x1, y1, x2, y2, w) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const len = Math.hypot(dx, dy);
+  if (len < 1e-4) return;
+  const nx = (-dy / len) * (w * 0.5);
+  const ny = (dx / len) * (w * 0.5);
+  ctx.beginPath();
+  ctx.moveTo(x1 + nx, y1 + ny);
+  ctx.lineTo(x2 + nx, y2 + ny);
+  ctx.lineTo(x2 - nx, y2 - ny);
+  ctx.lineTo(x1 - nx, y1 - ny);
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawAngularRect(ctx, x, y, w, h) {
+  ctx.fillRect(x, y, w, h);
+}
+
+/**
+ * 正規化 [0..100] × [0..100] 座標で描く道路標示標準文字「速」「度」「落」「せ」
+ * 縦線幅 V=10、横線幅 H=8（実路面の縦3倍長体投影時に視角バランスが最適になる比率）
+ */
+function drawRoadMarkingChar(ctx, ch, boxX, boxY, boxW, boxH) {
+  ctx.save();
+  ctx.translate(boxX, boxY);
+  ctx.scale(boxW / 100, boxH / 100);
+  const V = 10;
+  const H = 8;
+
+  if (ch === "せ") {
+    // 道路標示特有の角ばった「せ」
+    drawAngularRect(ctx, 8, 30, 84, H);         // 横棒
+    drawAngularRect(ctx, 64, 6, V, 54);         // 右縦棒
+    drawAngularRect(ctx, 50, 52, 24, H);        // 右下ハネ（角ばった左向き折れ）
+    drawAngularRect(ctx, 26, 6, V, 84);         // 左縦棒
+    drawAngularRect(ctx, 26, 82, 58, H);        // 下横棒（角90度折れ）
+  } else if (ch === "落") {
+    // 艹（くさかんむり）
+    drawAngularRect(ctx, 8, 12, 84, H);
+    drawAngularRect(ctx, 30, 4, V, 22);
+    drawAngularRect(ctx, 62, 4, V, 22);
+    // 氵（さんずい・角ばった3点）
+    drawAngularStroke(ctx, 10, 32, 26, 40, 8);
+    drawAngularStroke(ctx, 8, 52, 24, 60, 8);
+    drawAngularStroke(ctx, 12, 92, 26, 70, 9);
+    // 夂（ふゆがしら）
+    drawAngularStroke(ctx, 54, 28, 32, 52, 9);
+    drawAngularRect(ctx, 48, 34, 38, H);
+    drawAngularStroke(ctx, 82, 38, 32, 66, 9);
+    drawAngularStroke(ctx, 44, 44, 92, 64, 9);
+    // 口（角ばった矩形・広い懐）
+    drawAngularRect(ctx, 38, 68, 48, H);
+    drawAngularRect(ctx, 38, 88, 48, H);
+    drawAngularRect(ctx, 38, 68, V, 28);
+    drawAngularRect(ctx, 76, 68, V, 28);
+  } else if (ch === "度") {
+    // 广（まだれ）
+    drawAngularRect(ctx, 48, 4, V, 14);
+    drawAngularRect(ctx, 14, 14, 78, H);
+    drawAngularRect(ctx, 14, 14, V, 60);
+    drawAngularStroke(ctx, 19, 72, 10, 94, 10);
+    // 廿
+    drawAngularRect(ctx, 28, 34, 62, H);
+    drawAngularRect(ctx, 40, 24, V, 32);
+    drawAngularRect(ctx, 68, 24, V, 32);
+    drawAngularRect(ctx, 40, 50, 38, H);
+    // 又
+    drawAngularRect(ctx, 32, 64, 52, H);
+    drawAngularStroke(ctx, 80, 68, 28, 94, 9);
+    drawAngularStroke(ctx, 38, 68, 90, 94, 9);
+  } else if (ch === "速") {
+    // 辶（しんにょう・角ばった直線折れ）
+    drawAngularStroke(ctx, 10, 12, 26, 22, 8);
+    drawAngularRect(ctx, 8, 42, 20, H);
+    drawAngularRect(ctx, 18, 42, V, 38);
+    drawAngularStroke(ctx, 8, 88, 24, 76, 9);
+    drawAngularStroke(ctx, 20, 78, 44, 90, 9);
+    drawAngularRect(ctx, 40, 86, 54, H);
+    // 束
+    drawAngularRect(ctx, 34, 14, 56, H);
+    drawAngularRect(ctx, 38, 28, 48, H);
+    drawAngularRect(ctx, 38, 48, 48, H);
+    drawAngularRect(ctx, 38, 28, V, 28);
+    drawAngularRect(ctx, 76, 28, V, 28);
+    drawAngularRect(ctx, 57, 6, V, 74);
+    drawAngularStroke(ctx, 60, 54, 34, 78, 9);
+    drawAngularStroke(ctx, 64, 54, 90, 76, 9);
+  }
+
+  ctx.restore();
+}
+
+/**
  * 法定外表示「速度落せ」（警察庁『交通規制基準』・標識令別表第六備考三「縦3倍原則」準拠）
  * - 進行方向（手前→奥：+Z → -Z）に読む縦1列配置（canvas下端＝手前が「速」、上端＝奥が「せ」）
- * - 溶融式白色塗料（JIS K 5665）
+ * - 角ばった標準道路標示書体（細身で懐の広い直線ストローク・溶融式白色塗料）
  */
 function createSlowDownPavementTexture() {
   const w = 256;
@@ -1567,37 +1693,23 @@ function createSlowDownPavementTexture() {
   const ctx = c.getContext("2d");
   ctx.clearRect(0, 0, w, h);
 
-  // 溶融式手引き施工（ハンドマーカー）特有の太くやや有機的な手書き書体
-  ctx.fillStyle = "rgba(230, 234, 238, 0.93)";
-  ctx.strokeStyle = "rgba(230, 234, 238, 0.93)";
-  ctx.lineWidth = 10;
-  ctx.lineJoin = "round";
-  ctx.lineCap = "round";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = `400 144px ${SIGN_FONTS.pavementHand}`;
+  ctx.fillStyle = "rgba(228, 232, 236, 0.92)";
 
   // 手前（canvas下部 y=h）から奥（canvas上部 y=0）へ「速」「度」「落」「せ」
-  // 職人による手引き施工のわずかな揺らぎ（傾き・位置の微差）も再現
+  const padX = 28;
+  const charW = w - padX * 2;
+  const charH = 204;
   const chars = [
-    { ch: "せ", y: h * 0.125, dx: -2, rot: -0.022 },
-    { ch: "落", y: h * 0.375, dx: 3, rot: 0.016 },
-    { ch: "度", y: h * 0.625, dx: -2, rot: 0.018 },
-    { ch: "速", y: h * 0.875, dx: 2, rot: -0.015 },
+    { ch: "せ", y: 26 },
+    { ch: "落", y: 282 },
+    { ch: "度", y: 538 },
+    { ch: "速", y: 794 },
   ];
-  for (const { ch, y, dx, rot } of chars) {
-    ctx.save();
-    ctx.translate(w / 2 + dx, y);
-    ctx.rotate(rot);
-    // PlaneGeometry(0.92, 8.6) でキャンバス縦横比(1:4)に対し実寸縦横比 ≈ 1:9.35 なので
-    // 1文字あたり縦2.15m × 横0.78m（縦横比 ≈ 2.75:1）となるよう調整
-    ctx.scale(1.12, 1.32);
-    ctx.strokeText(ch, 0, 0);
-    ctx.fillText(ch, 0, 0);
-    ctx.restore();
+  for (const { ch, y } of chars) {
+    drawRoadMarkingChar(ctx, ch, padX, y, charW, charH);
   }
 
-  applyPavementAbrasion(ctx, w, h, 9187, 3400);
+  applyPavementAbrasion(ctx, w, h, 9187, 3600);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1607,8 +1719,8 @@ function createSlowDownPavementTexture() {
 
 /**
  * 規制標示「最高速度 50（105）」（道路標識令 別表第六準拠）
- * - 法定色：橙色（JIS K 5665 黄色系 #e89614）
- * - 縦長2桁数字（標準 縦5.0m級／幅員調和版 縦3.8m × 横1.85m）
+ * - 法定色：橙色（JIS K 5665 黄色系 #e69110）
+ * - 角ばった直線基調の標準路面標示数字（縦長・細身縦画・やや厚い横画・角切り端面）
  */
 function createSpeed50PavementTexture() {
   const w = 512;
@@ -1619,24 +1731,78 @@ function createSpeed50PavementTexture() {
   const ctx = c.getContext("2d");
   ctx.clearRect(0, 0, w, h);
 
-  // 規制標示「105」最高速度50：手引き溶融式ペイントの独特な手書き数字（橙色）
-  ctx.fillStyle = "rgba(234, 152, 20, 0.93)";
-  ctx.strokeStyle = "rgba(234, 152, 20, 0.93)";
-  ctx.lineWidth = 18;
-  ctx.lineJoin = "round";
-  ctx.lineCap = "round";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.font = `400 365px ${SIGN_FONTS.pavementHand}`;
+  ctx.fillStyle = "rgba(232, 146, 18, 0.92)";
 
-  ctx.save();
-  ctx.translate(w / 2, h / 2);
-  ctx.scale(0.98, 2.35);
-  ctx.strokeText("50", 0, 0);
-  ctx.fillText("50", 0, 0);
-  ctx.restore();
+  // 正規化 [0..512] × [0..1024] 上で角ばった道路標示「50」を描画
+  // 実寸 1.85m × 3.80m（縦横比 ≈ 1:2.05）→ 縦画幅 36px(≈13cm), 横画高 74px(≈27cm)
+  const VW = 36;
+  const HH = 74;
+  const topY = 52;
+  const botY = 972;
 
-  applyPavementAbrasion(ctx, w, h, 9311, 3200);
+  // 左側「5」（x: 34 .. 232）
+  const fL = 34;
+  const fR = 232;
+  const midY = 428;
+  // 上横棒（角切り）
+  ctx.fillRect(fL, topY, fR - fL - 8, HH);
+  // 左縦棒（角切り）
+  ctx.fillRect(fL, topY, VW, midY - topY + HH);
+  // 中央横棒＋右肩の角ばった面取り
+  ctx.beginPath();
+  ctx.moveTo(fL, midY);
+  ctx.lineTo(fR - 34, midY);
+  ctx.lineTo(fR, midY + 56);
+  ctx.lineTo(fR, botY - 64);
+  ctx.lineTo(fR - 38, botY);
+  ctx.lineTo(fL + 32, botY);
+  ctx.lineTo(fL, botY - 64);
+  ctx.lineTo(fL, botY - 160);
+  ctx.lineTo(fL + VW, botY - 160);
+  ctx.lineTo(fL + VW, botY - 88);
+  ctx.lineTo(fL + VW + 18, botY - HH);
+  ctx.lineTo(fR - VW - 18, botY - HH);
+  ctx.lineTo(fR - VW, botY - 94);
+  ctx.lineTo(fR - VW, midY + HH + 22);
+  ctx.lineTo(fR - VW - 18, midY + HH);
+  ctx.lineTo(fL, midY + HH);
+  ctx.closePath();
+  ctx.fill();
+
+  // 右側「0」（x: 280 .. 478・八角面取り長方形＝日本の路面標示の標準0形状）
+  const zL = 280;
+  const zR = 478;
+  const cX = 38;
+  const cY = 72;
+  ctx.beginPath();
+  ctx.moveTo(zL + cX, topY);
+  ctx.lineTo(zR - cX, topY);
+  ctx.lineTo(zR, topY + cY);
+  ctx.lineTo(zR, botY - cY);
+  ctx.lineTo(zR - cX, botY);
+  ctx.lineTo(zL + cX, botY);
+  ctx.lineTo(zL, botY - cY);
+  ctx.lineTo(zL, topY + cY);
+  ctx.closePath();
+  // 内側くり抜き（逆回り）
+  const iL = zL + VW;
+  const iR = zR - VW;
+  const iT = topY + HH;
+  const iB = botY - HH;
+  const icX = 18;
+  const icY = 34;
+  ctx.moveTo(iL + icX, iT);
+  ctx.lineTo(iL, iT + icY);
+  ctx.lineTo(iL, iB - icY);
+  ctx.lineTo(iL + icX, iB);
+  ctx.lineTo(iR - icX, iB);
+  ctx.lineTo(iR, iB - icY);
+  ctx.lineTo(iR, iT + icY);
+  ctx.lineTo(iR - icX, iT);
+  ctx.closePath();
+  ctx.fill("evenodd");
+
+  applyPavementAbrasion(ctx, w, h, 9311, 3400);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
