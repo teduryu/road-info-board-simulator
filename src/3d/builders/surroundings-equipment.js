@@ -1695,15 +1695,15 @@ function createSlowDownPavementTexture() {
 
   ctx.fillStyle = "rgba(228, 232, 236, 0.92)";
 
-  // 手前（canvas下部 y=h）から奥（canvas上部 y=0）へ「速」「度」「落」「せ」
+  // 上（奥：canvas上部 y=0）から下（手前：canvas下部 y=h）へ「速」「度」「落」「せ」
   const padX = 28;
   const charW = w - padX * 2;
   const charH = 204;
   const chars = [
-    { ch: "せ", y: 26 },
-    { ch: "落", y: 282 },
-    { ch: "度", y: 538 },
-    { ch: "速", y: 794 },
+    { ch: "速", y: 26 },
+    { ch: "度", y: 282 },
+    { ch: "落", y: 538 },
+    { ch: "せ", y: 794 },
   ];
   for (const { ch, y } of chars) {
     drawRoadMarkingChar(ctx, ch, padX, y, charW, charH);

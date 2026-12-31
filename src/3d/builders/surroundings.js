@@ -190,48 +190,142 @@ function createTunnelTileTexture() {
   return tex;
 }
 
-function createTunnelNameplateTexture() {
-  // 国道・自動車専用道路 坑口扁額（鋳造ブロンズ地・二重縁取り・明朝体標準書式）
+function createTunnelNameplatePBR() {
+  // 実物の国道・自動車専用道路 坑口扁額（鋳造アルミ／ブロンズ梨地＋浮き彫り文字＋雨だれ経年）
   const w = 1024;
-  const h = 304;
-  const canvas = document.createElement("canvas");
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext("2d");
+  const h = 288;
+  const colorCanvas = document.createElement("canvas");
+  colorCanvas.width = w;
+  colorCanvas.height = h;
+  const ctx = colorCanvas.getContext("2d");
 
+  const bumpCanvas = document.createElement("canvas");
+  bumpCanvas.width = w;
+  bumpCanvas.height = h;
+  const bctx = bumpCanvas.getContext("2d");
+
+  // 1. 鋳造梨地（ダークブロンズ・スレート地）ベース
   const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, "#1f252b");
-  grad.addColorStop(0.5, "#171c21");
-  grad.addColorStop(1, "#12161a");
+  grad.addColorStop(0, "#2d312e");
+  grad.addColorStop(0.45, "#252927");
+  grad.addColorStop(1, "#1e2220");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
 
-  ctx.strokeStyle = "#d4d9df";
-  ctx.lineWidth = 12;
-  ctx.strokeRect(14, 14, w - 28, h - 28);
-  ctx.strokeStyle = "#8c959f";
-  ctx.lineWidth = 4;
-  ctx.strokeRect(30, 30, w - 60, h - 60);
+  bctx.fillStyle = "#484848";
+  bctx.fillRect(0, 0, w, h);
 
-  ctx.fillStyle = "#f2f5f8";
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  // ゴナ系（極太・広懐・直線端の角ゴシック）＋わずかな平体で高速・国道トンネル扁額の貫禄を再現
-  ctx.save();
-  ctx.translate(w / 2, 122);
-  ctx.scale(1.05, 1.0);
-  ctx.font = `900 84px ${SIGN_FONTS.gona}`;
-  ctx.fillText("新 国 見 ト ン ネ ル", 0, 0);
-  ctx.restore();
+  // 細かな鋳肌（梨地）ノイズ
+  let seed = 4729;
+  const rnd = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < 16000; i++) {
+    const px = rnd() * w;
+    const py = rnd() * h;
+    const v = rnd() > 0.5 ? 255 : 0;
+    ctx.fillStyle = `rgba(${v},${v},${v},${0.025 + rnd() * 0.035})`;
+    ctx.fillRect(px, py, 2, 2);
+    bctx.fillStyle = `rgba(${v},${v},${v},${0.12 + rnd() * 0.14})`;
+    bctx.fillRect(px, py, 2, 2);
+  }
 
-  ctx.fillStyle = "#cfd6de";
-  ctx.font = `700 38px ${SIGN_FONTS.gona}`;
-  ctx.fillText("延 長  1,240 m    ／    2021年3月竣工", w / 2, 224);
+  // 上縁・四隅ボルトからの微細な雨だれ・経年くすみ
+  for (let i = 0; i < 28; i++) {
+    const sx = 30 + rnd() * (w - 60);
+    const sw = 4 + rnd() * 14;
+    const sh = 40 + rnd() * 150;
+    const sg = ctx.createLinearGradient(sx, 0, sx, sh);
+    sg.addColorStop(0, `rgba(18, 20, 18, ${0.14 + rnd() * 0.14})`);
+    sg.addColorStop(1, "rgba(18, 20, 18, 0)");
+    ctx.fillStyle = sg;
+    ctx.fillRect(sx, 0, sw, sh);
+  }
 
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
+  // 2. 内側装飾リブ（鋳造浮き彫り細線・控えめなマットアルミ銀）
+  const drawEmbossedRect = (x, y, rw, rh, lw) => {
+    ctx.strokeStyle = "rgba(10, 12, 11, 0.72)";
+    ctx.lineWidth = lw;
+    ctx.strokeRect(x + 2, y + 3, rw, rh);
+    ctx.strokeStyle = "#b5bcc2";
+    ctx.lineWidth = lw;
+    ctx.strokeRect(x, y, rw, rh);
+    ctx.strokeStyle = "rgba(245, 248, 250, 0.45)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x - 1, y - 1, rw, rh);
+
+    bctx.strokeStyle = "#e6e6e6";
+    bctx.lineWidth = lw + 2;
+    bctx.strokeRect(x, y, rw, rh);
+  };
+  drawEmbossedRect(24, 22, w - 48, h - 44, 5);
+
+  // 3. 浮き彫り文字描画ヘルパー（鋳造アルミ研磨面の立体感）
+  const drawCastText = (text, x, y, font, scaleX, faceGradTop, faceGradBot) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scaleX, 1.0);
+    ctx.font = font;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    // 下側への鋳造ドロップシャドウ
+    ctx.fillStyle = "rgba(8, 10, 9, 0.78)";
+    ctx.fillText(text, 3, 4.5);
+    // 上縁のわずかな金属ハイライト
+    ctx.fillStyle = "rgba(245, 248, 252, 0.55)";
+    ctx.fillText(text, -1.2, -1.5);
+    // 表面マットアルミ研磨グラデーション
+    const fg = ctx.createLinearGradient(0, -45, 0, 45);
+    fg.addColorStop(0, faceGradTop);
+    fg.addColorStop(1, faceGradBot);
+    ctx.fillStyle = fg;
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+
+    // 対応するバンプマップ（浮き彫り高さ）
+    bctx.save();
+    bctx.translate(x, y);
+    bctx.scale(scaleX, 1.0);
+    bctx.font = font;
+    bctx.textAlign = "center";
+    bctx.textBaseline = "middle";
+    bctx.fillStyle = "#f2f2f2";
+    bctx.fillText(text, 0, 0);
+    bctx.restore();
+  };
+
+  // 主表記：「新 国 見 ト ン ネ ル」（ゴナ系極太角ゴシック・ゆとりある字間）
+  drawCastText(
+    "新 国 見 ト ン ネ ル",
+    w / 2,
+    114,
+    `900 84px ${SIGN_FONTS.gona}`,
+    1.04,
+    "#e4e8ec",
+    "#c2c8ce"
+  );
+
+  // 副表記：「延 長  1,240 m」（実物の国道トンネル扁額どおり延長のみを端正に配置）
+  drawCastText(
+    "延 長  1,240 m",
+    w / 2,
+    214,
+    `700 42px ${SIGN_FONTS.gona}`,
+    1.02,
+    "#cfd5db",
+    "#aeb5bc"
+  );
+
+  const map = new THREE.CanvasTexture(colorCanvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 4;
+
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.anisotropy = 4;
+
+  return { map, bumpMap };
 }
 
 function createHazardStripeTexture(slopeDownTowardRight = true) {
@@ -557,22 +651,64 @@ export function buildSurroundings(mats) {
   const archRing = new THREE.Mesh(new THREE.ExtrudeGeometry(ringShape, { depth: 0.15, bevelEnabled: false }), portalMat);
   portalGroup.add(archRing);
 
-  // 坑門銘板（「新国見トンネル 延長 1,240m / 2021年3月竣工」＋四隅ステンレスボルト）
+  // 坑門扁額（鋳造ブロンズ地＋浮き彫り文字＋立体アルミ鋳造額縁＋四隅化粧ナット）
+  const npW = 3.24;
+  const npH = 0.92;
+  const npY = 7.62;
+  const npPBR = createTunnelNameplatePBR();
+  const npSideMat = new THREE.MeshStandardMaterial({
+    color: 0x262928,
+    roughness: 0.68,
+    metalness: 0.35,
+  });
+  const npFrontMat = new THREE.MeshStandardMaterial({
+    map: npPBR.map,
+    bumpMap: npPBR.bumpMap,
+    bumpScale: 0.018,
+    roughness: 0.56,
+    metalness: 0.32,
+  });
+  // 6面配列マテリアルにより、文字テクスチャは正面(+Z: index 4)のみに貼り天面への回り込みを完全に防止
   const nameplate = new THREE.Mesh(
-    new THREE.BoxGeometry(3.2, 0.92, 0.09),
-    new THREE.MeshStandardMaterial({
-      map: createTunnelNameplateTexture(),
-      roughness: 0.40,
-      metalness: 0.28,
-    })
+    new THREE.BoxGeometry(npW, npH, 0.07),
+    [npSideMat, npSideMat, npSideMat, npSideMat, npFrontMat, npSideMat]
   );
-  nameplate.position.set(0, 7.62, 0.08);
+  nameplate.position.set(0, npY, 0.045);
+  nameplate.castShadow = true;
+  nameplate.receiveShadow = true;
   portalGroup.add(nameplate);
-  const npBoltGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.03, 6).rotateX(Math.PI / 2);
-  [[-1.46, 0.34], [1.46, 0.34], [-1.46, -0.34], [1.46, -0.34]].forEach(([bx, by]) => {
+
+  // 立体鋳造外枠ベゼル（上下左右4本のアルミ鋳造縁枠）
+  const npFrameMat = new THREE.MeshStandardMaterial({
+    color: 0x7b8288,
+    roughness: 0.48,
+    metalness: 0.55,
+  });
+  const frameT = 0.048;
+  const frameD = 0.095;
+  const topRail = new THREE.Mesh(new THREE.BoxGeometry(npW + frameT * 2, frameT, frameD), npFrameMat);
+  topRail.position.set(0, npY + npH / 2 + frameT / 2 - 0.008, 0.055);
+  const botRail = new THREE.Mesh(new THREE.BoxGeometry(npW + frameT * 2, frameT, frameD), npFrameMat);
+  botRail.position.set(0, npY - npH / 2 - frameT / 2 + 0.008, 0.055);
+  const leftRail = new THREE.Mesh(new THREE.BoxGeometry(frameT, npH, frameD), npFrameMat);
+  leftRail.position.set(-npW / 2 - frameT / 2 + 0.008, npY, 0.055);
+  const rightRail = new THREE.Mesh(new THREE.BoxGeometry(frameT, npH, frameD), npFrameMat);
+  rightRail.position.set(npW / 2 + frameT / 2 - 0.008, npY, 0.055);
+  [topRail, botRail, leftRail, rightRail].forEach((r) => {
+    r.castShadow = true;
+    r.receiveShadow = true;
+    portalGroup.add(r);
+  });
+
+  // 四隅の化粧キャップナット＋座金
+  const npWasherGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.012, 16).rotateX(Math.PI / 2);
+  const npBoltGeo = new THREE.CylinderGeometry(0.020, 0.020, 0.028, 6).rotateX(Math.PI / 2);
+  [[-1.44, 0.31], [1.44, 0.31], [-1.44, -0.31], [1.44, -0.31]].forEach(([bx, by]) => {
+    const nw = new THREE.Mesh(npWasherGeo, mats.stainless);
+    nw.position.set(bx, npY + by, 0.084);
     const nb = new THREE.Mesh(npBoltGeo, mats.stainless);
-    nb.position.set(bx, 7.62 + by, 0.13);
-    portalGroup.add(nb);
+    nb.position.set(bx, npY + by, 0.096);
+    portalGroup.add(nw, nb);
   });
 
   // 左右ゼブラ反射板（坑口障害物標示：車道側へ下向き45度の「ハの字」・アルミ枠付き）
