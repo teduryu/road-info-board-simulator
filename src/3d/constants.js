@@ -1,0 +1,150 @@
+/**
+ * 第3世代 横型トンネル警報表示板（TIB）3Dモデル 物理寸法・定数定義
+ *
+ * 実測・仕様根拠:
+ * - 国土交通省「道路トンネル非常用設備 機器仕様書」（令和3年3月）5-2 警報表示板
+ *   - 上段「トンネル内」1文字公称寸法: 縦180mm × 横150mm（6×5ドット, 30mmピッチ）
+ *   - 下段4文字 1文字公称寸法: 縦450mm × 横390mm（15×13ドット, 30mmピッチ）
+ *   - 点滅灯: 毎分80回点滅（半周期 375ms）
+ * - 座標変換基準: 下段1窓幅 176 SVG単位 = 0.390 m（S = 0.002215909 m/SVG単位）
+ * - 原点: 地表面（y = 0）、筐体水平中心（x = 0）、筐体前面パネル基準面（z = 0）
+ */
+
+export const SVG_SCALE = 0.390 / 176; // ≈ 0.002215909 m per SVG unit
+export const SVG_CX = 690;
+export const SVG_CY = 292;
+export const HOUSING_CENTER_Y = 3.08; // 地上高 3.08m（筐体下端 約2.55m）
+
+export const svgToX = (sx) => (sx - SVG_CX) * SVG_SCALE;
+export const svgToY = (sy) => HOUSING_CENTER_Y - (sy - SVG_CY) * SVG_SCALE;
+export const svgLen = (d) => d * SVG_SCALE;
+
+export const DIM = {
+  // 筐体外形（W 1,906mm × H 1,064mm × 奥行 320mm）
+  housingW: svgLen(860),
+  housingH: svgLen(480),
+  housingD: 0.320,
+  faceW: svgLen(832),
+  faceH: svgLen(424),
+  faceTopY: svgToY(98),
+  faceBottomY: svgToY(522),
+  faceCenterY: svgToY(310),
+  seamY: svgToY(260),
+
+  // 深型サンバイザー（庇）: 上端 225mm 突出、下端 55mm 突出の傾斜側板
+  visorTopDepth: 0.225,
+  visorBottomDepth: 0.055,
+  visorWallThick: 0.016,
+
+  // 点滅灯（φ244mm レンズ、外枠 φ273mm）
+  lampY: svgToY(188),
+  lampYellowX: svgToX(352),
+  lampRedX: svgToX(1028),
+  lampGlassR: svgLen(55),
+  lampRubberR: svgLen(57.2),
+  lampBezelR: svgLen(61.5),
+
+  // 上段「トンネル内」独立固定箱
+  upperBoxW: svgLen(516),
+  upperBoxH: svgLen(132),
+  upperBoxCenterX: svgToX(690),
+  upperBoxCenterY: svgToY(184),
+  upperBoxDepth: 0.028,
+  upperInnerW: svgLen(472),
+  upperInnerH: svgLen(90),
+  upperInnerX0: svgToX(454),
+  upperInnerY0: svgToY(136),
+  upperDivW: svgLen(23),
+
+  // 下段 15×13ドット×4窓（格子ルーバー付き）
+  lowerWinW: 0.390,
+  lowerWinH: 0.450,
+  lowerWinGap: svgLen(28),
+  lowerWinPadX: svgLen(22),
+  lowerWinTopY: svgToY(282),
+  lowerFaceLeftX: svgToX(274),
+  lowerCols: 13,
+  lowerRows: 15,
+  louverDepth: 0.022,
+  louverThick: 0.0022,
+
+  // 片持支柱・アーム・フランジ（背面中心 z = -0.405m）
+  mastX: svgToX(85),
+  mastR: 0.078, // φ156mm 鋼管（150A相当）
+  mastTopY: svgToY(24),
+  mastBaseY: 0.42, // コンクリート基礎天端
+  armZ: -0.405,
+  armUpperY: svgToY(188),
+  armUpperR: svgLen(22),
+  armLowerY: svgToY(405),
+  armLowerR: svgLen(21),
+  armEndX: 0.76, // 筐体背面の取付チャネルまで貫通支持
+  flangeX: svgToX(131),
+};
+
+export const PAINT_PALETTES = {
+  brown: {
+    label: "景観ブラウン（ダークブラウン）",
+    shell: 0x453b3d,
+    face: 0x5c5154,
+    upperBox: 0x675b5e,
+    divider: 0x564c4f,
+    visorInner: 0x262022,
+    mast: 0x4a4042,
+    arm: 0x4f4547,
+    flange: 0x403739,
+    rearDoor: 0x4d4345,
+    chipOpacity: 0.85,
+  },
+  gray: {
+    label: "国交省標準 N7.0 グレー",
+    shell: 0x8c9299,
+    face: 0x9ea4ac,
+    upperBox: 0xa6acb4,
+    divider: 0x848a92,
+    visorInner: 0x2a2d32,
+    mast: 0x8e949c,
+    arm: 0x949aa2,
+    flange: 0x7a8088,
+    rearDoor: 0x9298a0,
+    chipOpacity: 0.12,
+  },
+};
+
+export const CAMERA_PRESETS = {
+  threeQuarter: {
+    label: "斜め正面",
+    pos: [1.55, 3.25, 3.05],
+    target: [-0.22, 3.05, -0.05],
+  },
+  front: {
+    label: "正面",
+    pos: [-0.15, 3.08, 3.35],
+    target: [-0.15, 3.08, 0.0],
+  },
+  rear: {
+    label: "背面保守扉",
+    pos: [-1.15, 3.15, -2.85],
+    target: [-0.10, 3.05, -0.25],
+  },
+  louver: {
+    label: "ルーバー接写",
+    pos: [0.55, 2.74, 0.72],
+    target: [0.18, 2.74, 0.0],
+  },
+  lamp: {
+    label: "点滅灯接写",
+    pos: [-0.52, 3.34, 0.78],
+    target: [-0.75, 3.31, 0.02],
+  },
+  flange: {
+    label: "支柱・フランジ",
+    pos: [-0.75, 3.12, 1.35],
+    target: [-1.18, 3.10, -0.35],
+  },
+  fullPole: {
+    label: "支柱全体",
+    pos: [1.45, 2.15, 4.95],
+    target: [-0.35, 2.05, -0.15],
+  },
+};
