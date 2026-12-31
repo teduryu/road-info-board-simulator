@@ -3,7 +3,6 @@
  */
 
 import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
@@ -12,6 +11,7 @@ import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 
 import { MODES } from "../core/modes.js";
 import { CAMERA_PRESETS } from "./constants.js";
+import { createCameraController } from "./controls.js";
 import { createMaterialLibrary } from "./materials.js";
 import { buildEnvironment } from "./environment.js";
 import { buildHousing } from "./builders/housing.js";
@@ -102,19 +102,32 @@ function boot() {
 
   const scene = new THREE.Scene();
 
-  // 2. Camera & OrbitControls
-  const camera = new THREE.PerspectiveCamera(40, width / height, 0.05, 240);
-  const initPreset = CAMERA_PRESETS.threeQuarter;
-  camera.position.set(...initPreset.pos);
+  // オンデマンド描画フラグ（静止時の無駄なフルフレーム再描画を抑制）
+  let needsRender = true;
+  const markDirty = () => {
+    needsRender = true;
+  };
 
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-  controls.dampingFactor = 0.065;
-  controls.minDistance = 0.35;
-  controls.maxDistance = 22.0;
-  controls.maxPolarAngle = Math.PI * 0.495; // 地面の下へ潜らないよう制限
-  controls.target.set(...initPreset.target);
-  controls.update();
+  // 2. Camera & Intuitive Mouse/Touch/Keyboard Controller
+  const camera = new THREE.PerspectiveCamera(40, width / height, 0.05, 240);
+  const camController = createCameraController({
+    camera,
+    domElement: renderer.domElement,
+    container,
+    presets: CAMERA_PRESETS,
+    initialPreset: "threeQuarter",
+    onDirty: markDirty,
+    onPresetChange: (presetKey) => {
+      state.activePreset = presetKey;
+      document.querySelectorAll("#cameraPresets .preset-btn").forEach((b) => {
+        const isAct = b.dataset.preset === presetKey;
+        b.classList.toggle("active", isAct);
+        if (isAct && b.scrollIntoView) {
+          b.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
+        }
+      });
+    },
+  });
 
   // 3. Post-processing (WebGL2 4x MSAA HDR RenderTarget + Selective UnrealBloomPass)
   // ※ GTAOPass は透明ハロー・雨だれ・発光LEDを遮蔽して表示面を黒潰れさせるため使用せず、
@@ -229,51 +242,10 @@ function boot() {
   });
   freezeStaticTransforms(scene, dynamicRoots);
 
-  // オンデマンド描画フラグ（静止時の無駄なフルフレーム再描画を抑制）
-  let needsRender = true;
-  const markDirty = () => {
-    needsRender = true;
-  };
+  // ダブルクリック注視の対象オブジェクトを登録（スカイドーム除外）
+  camController.setFocusObjects([tibRoot, surroundings.group]);
 
-  // 5. Camera Smooth Transition
-  let camAnim = null;
-  function moveToPreset(presetKey, instant = false) {
-    const p = CAMERA_PRESETS[presetKey];
-    if (!p) return;
-    state.activePreset = presetKey;
-    document.querySelectorAll("#cameraPresets .preset-btn").forEach((b) => {
-      const isAct = b.dataset.preset === presetKey;
-      b.classList.toggle("active", isAct);
-      if (isAct && b.scrollIntoView) {
-        b.scrollIntoView({ inline: "center", block: "nearest", behavior: "smooth" });
-      }
-    });
-    if (instant) {
-      camAnim = null;
-      camera.position.set(...p.pos);
-      controls.target.set(...p.target);
-      controls.update();
-      markDirty();
-      return;
-    }
-    camAnim = {
-      startPos: camera.position.clone(),
-      endPos: new THREE.Vector3(...p.pos),
-      startTarget: controls.target.clone(),
-      endTarget: new THREE.Vector3(...p.target),
-      t: 0,
-      duration: 0.65,
-    };
-    markDirty();
-  }
-
-  controls.addEventListener("start", () => {
-    camAnim = null;
-    markDirty();
-  });
-  controls.addEventListener("change", markDirty);
-
-  // 6. State Synchronization
+  // 5. State Synchronization
   function refreshVisuals() {
     const mode = getCurrentMode();
     const isNight = state.timeMode === "night";
@@ -323,7 +295,7 @@ function boot() {
     markDirty();
   }
 
-  // 7. Build UI Controls
+  // 6. Build UI Controls
   function buildUI() {
     // Camera Presets
     const presetBar = document.getElementById("cameraPresets");
@@ -333,7 +305,7 @@ function boot() {
       btn.className = "preset-btn" + (key === state.activePreset ? " active" : "");
       btn.dataset.preset = key;
       btn.textContent = preset.label;
-      btn.addEventListener("click", () => moveToPreset(key));
+      btn.addEventListener("click", () => camController.moveToPreset(key));
       presetBar.appendChild(btn);
     });
 
@@ -370,7 +342,7 @@ function boot() {
     wireSeg("weatherToggle", (v) => { state.weathering = v; refreshVisuals(); });
     wireSeg("doorToggle", (v) => {
       state.doorsOpen = v === "open";
-      if (state.doorsOpen) moveToPreset("rear");
+      if (state.doorsOpen) camController.moveToPreset("rear");
       refreshVisuals();
     });
 
@@ -409,7 +381,7 @@ function boot() {
   buildUI();
   refreshVisuals();
 
-  // 8. Resize & Visibility Handlers
+  // 7. Resize & Visibility Handlers
   window.addEventListener("resize", () => {
     const w = container.clientWidth || window.innerWidth;
     const h = container.clientHeight || window.innerHeight;
@@ -428,7 +400,7 @@ function boot() {
     }
   });
 
-  // 9. Animation Loop
+  // 8. Animation Loop
   let lastTime = performance.now();
   let lastBlinkTs = lastTime;
   let lastFrameTs = lastTime;
@@ -473,18 +445,8 @@ function boot() {
       needsRender = true;
     }
 
-    // カメラプリセット補間
-    if (camAnim) {
-      camAnim.t += dt / camAnim.duration;
-      const u = Math.min(1, camAnim.t);
-      const ease = 1 - Math.pow(1 - u, 3);
-      camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
-      controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
-      if (u >= 1) camAnim = null;
-      needsRender = true;
-    }
-
-    if (controls.update()) {
+    // カメラ・マウス・キーボード更新
+    if (camController.update(dt)) {
       needsRender = true;
     }
 
@@ -497,7 +459,7 @@ function boot() {
 
   // テスト・撮影・診断用フック
   window.__TIB_3D__ = {
-    setPreset: (key) => moveToPreset(key, true),
+    setPreset: (key) => camController.moveToPreset(key, true),
     setMode: (modeId) => { state.modeId = modeId; state.frameIdx = 0; state.lampPhase = true; refreshVisuals(); },
     setTime: (t) => { state.timeMode = t; refreshVisuals(); },
     setPaint: (p) => { state.paintMode = p; refreshVisuals(); },
@@ -518,6 +480,10 @@ function boot() {
       });
       refreshVisuals();
     },
+    getCamera: () => ({
+      pos: camera.position.toArray(),
+      target: camController.controls.target.toArray(),
+    }),
     getStats: () => ({
       render: {
         calls: renderer.info.render.calls,
