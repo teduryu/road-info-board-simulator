@@ -74,7 +74,7 @@ async function loadOptionalLocalFonts() {
   if (!isLocal || typeof FontFace === "undefined") return;
   try {
     const face = new FontFace("KodanGothic", "url('./fonts/kodan_geom_clean.woff2') format('woff2')", {
-      weight: "400",
+      weight: "400 900",
       style: "normal",
       display: "swap",
     });
