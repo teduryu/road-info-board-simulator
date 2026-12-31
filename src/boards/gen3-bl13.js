@@ -6,6 +6,7 @@
  * - 標準22×19ドット（5字×4段）／6〜8字長体22×13ドット、丸ゴシック体、LED注意灯（45回/分）
  */
 
+import { dimUnlitLamp } from "../core/night.js";
 import { appendCachedLedImage, stampSpecGlyph } from "../core/led-matrix.js";
 
 /** シナリオ別BL13表示プリセット（冷水峠実機・徳島県仕様書実例含む） */
@@ -31,8 +32,8 @@ export const gen3Bl13Board = {
     tabTitle: "路側 3色LED B型情報板（BL13）",
     tabSub: "BL形仕様＋冷水峠実機 ／ W1300角・10YR2/1・道路情報銘板・赤黄注意灯",
     subtitle: "第3世代・路側 3色LED B型情報板 BL13形（BL形仕様書＋冷水峠実機写真：W1,300角・10YR2/1半艶・白地道路情報銘板・赤黄LED注意灯45回/分）",
-    alarmLabel: "規制・緊急表示（赤/橙 3色LED・左 赤注意灯45回/分）",
-    auxLabel: "冬期・工事・気温表示（冷水峠実機再現・右 黄注意灯45回/分）",
+    alarmLabel: "規制・緊急表示（赤/橙 3色LED・注意灯は赤）",
+    auxLabel: "冬期・工事・気温表示（注意灯は黄。積雪・凍結だけは赤）",
     blinkTitle: "LED注意灯（BL形規格 45回/分）",
     paintBrown: "標準 10YR2/1",
     paintGray: "旧B型 5YR6/13",
@@ -49,6 +50,7 @@ export const gen3Bl13Board = {
       toketsu: "積雪・凍結 チェーン必要",
       teiden: "濃霧 徐行",
     },
+    size: { w: 1300, h: 1300, color: "#2a2623" },
     docPath: "docs/boards/gen3-bl13.md",
   },
 
@@ -91,10 +93,14 @@ export const gen3Bl13Board = {
 
   updateLamps(mode, state) {
     const activeOn = state.blinkMode === "solid" ? true : state.lampPhase;
+    // 注意灯の色は、表示の内容ごとにあらかじめ決めておく仕組み（静岡県の特記仕様書 5.1）。積雪・凍結は冷水峠の再現に合わせて赤
     const useRed = mode.color === "red" || mode.id === "toketsu";
     const redLit = mode.color !== "off" && useRed && activeOn;
     const yelLit = mode.color !== "off" && !useRed && activeOn;
     document.getElementById("blLampRed").setAttribute("fill", redLit ? "#ff3524" : "#4a1616");
     document.getElementById("blLampYellow").setAttribute("fill", yelLit ? "#ffbe18" : "#3b3e42");
+    const isNight = state.timeMode === "night";
+    dimUnlitLamp("blLampRed", isNight, redLit);
+    dimUnlitLamp("blLampYellow", isNight, yelLit);
   },
 };

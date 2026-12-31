@@ -6,7 +6,7 @@ export const RIG_SVG = `
 <g id="rig-gen1" style="display:none">
         <!-- Rear Upper Post Tip (visible slightly behind top-right of hood in reference photo) -->
         <g id="gen1-rear-post">
-          <rect x="768" y="8" width="16" height="26" fill="url(#gen1PostDark)" stroke="#1a1512" stroke-width="1.2"/>
+          <rect id="gen1RearPost" x="768" y="8" width="16" height="26" fill="url(#gen1PostDark)" stroke="#1a1512" stroke-width="1.2"/>
         </g>
 
         <!-- Central Ground-Mounted Support Pole & Trapezoidal Gusset Bracket -->
@@ -14,7 +14,7 @@ export const RIG_SVG = `
           <!-- Main central cylindrical post -->
           <rect id="gen1MastRect" x="562" y="542" width="56" height="48" fill="url(#gen1PostDark)" stroke="#1c1816" stroke-width="1.6"/>
           <!-- Collar ring -->
-          <rect x="556" y="542" width="68" height="8" rx="1.5" fill="#3a2f2a" stroke="#1a1512" stroke-width="1.2"/>
+          <rect id="gen1Collar" x="556" y="542" width="68" height="8" rx="1.5" fill="#3a2f2a" stroke="#1a1512" stroke-width="1.2"/>
           <!-- Trapezoidal gusset saddle beneath cabinet -->
           <polygon id="gen1Gusset" points="518,516 662,516 626,544 554,544" fill="url(#gen1BracketDark)" stroke="#1a1512" stroke-width="1.5"/>
           <!-- Gusset under-cabinet cast shadow -->

@@ -1,5 +1,5 @@
 /**
- * 7機種共通SVG <defs>（グラデーション・フィルタ・パターン定義）
+ * 全機種共通SVG <defs>（グラデーション・フィルタ・パターン定義）
  */
 export const SVG_DEFS = `
 <linearGradient id="bgGradDay" x1="0" y1="0" x2="0" y2="1">
@@ -443,6 +443,23 @@ export const SVG_DEFS = `
 <filter id="dropShadow" x="-8%" y="-8%" width="118%" height="122%">
   <feDropShadow dx="0" dy="9" stdDeviation="10" flood-color="#1a1416" flood-opacity="0.24"/>
 </filter>
+<!-- 夜に、光らない部分だけを暗くする（src/core/night.js） -->
+<filter id="nightPaint" filterUnits="userSpaceOnUse" x="-400" y="-200" width="2000" height="1100" color-interpolation-filters="sRGB"><feColorMatrix values="0.36 0 0 0 0  0 0.38 0 0 0  0 0 0.44 0 0  0 0 0 1 0"/></filter>
+<filter id="nightReflective" filterUnits="userSpaceOnUse" x="-400" y="-200" width="2000" height="1100" color-interpolation-filters="sRGB"><feColorMatrix values="0.62 0 0 0 0  0 0.62 0 0 0  0 0 0.62 0 0  0 0 0 1 0"/></filter>
+<!-- 灰色の部品を、明暗を残したまま景観ブラウンにする（名神ロール式の支柱・足場） -->
+<filter id="tintBrown" filterUnits="userSpaceOnUse" x="-400" y="-200" width="2000" height="1100" color-interpolation-filters="sRGB"><feColorMatrix values=".139 .273 .053 0 0  .112 .220 .043 0 0  .100 .196 .038 0 0  0 0 0 1 0"/></filter>
+<linearGradient id="gen1PostOchre" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0%" stop-color="#6b3400"/>
+  <stop offset="28%" stop-color="#b86000"/>
+  <stop offset="52%" stop-color="#d67408"/>
+  <stop offset="78%" stop-color="#8a4500"/>
+  <stop offset="100%" stop-color="#5a2b00"/>
+</linearGradient>
+<linearGradient id="gen1BracketOchre" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#a45200"/>
+  <stop offset="50%" stop-color="#8a4300"/>
+  <stop offset="100%" stop-color="#693200"/>
+</linearGradient>
 <clipPath id="clip-lamp-yellow"><circle cx="352" cy="188" r="61"/></clipPath>
 <clipPath id="clip-lamp-red"><circle cx="1028" cy="188" r="61"/></clipPath>
 <!-- Gen 3 Expansion: NHL5 / SIB / Graphic / BL13 Gradients & LED Dot Masks -->

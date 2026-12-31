@@ -68,6 +68,7 @@ export const gen3GraphicBoard = {
     paintGray: "首都高C1/C2",
     blinkHalfPeriodMs: 375,
     modeLabels: (state) => (isShutokoBoard(state) ? SHUTOKO_LABELS : TOYOTA_LABELS),
+    size: { w: 7000, h: 6000, color: "#0a815f", note: "豊田JCT" },
     docPath: "docs/boards/gen3-graphic.md",
   },
 

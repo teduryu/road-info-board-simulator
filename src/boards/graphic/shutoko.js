@@ -4,6 +4,7 @@
  */
 
 import { ledTone } from "../../core/led-luminance.js";
+import { createNightLayers } from "../../core/night.js";
 import { el } from "../../core/svg.js";
 import { appendCachedLedImage, stampSpecGlyph } from "../../core/led-matrix.js";
 
@@ -13,13 +14,14 @@ const HW_EN = "'Arial Narrow','Helvetica Neue',Inter,sans-serif";
 /**
  * モードB: 首都高速道路公式 図形情報板（C1/C2 全路線網・区間分割渋滞）再現
  */
-export function renderShutoko(root, mode, sc, blinkOn, isNight) {
+export function renderShutoko(mount, mode, sc, blinkOn, isNight) {
+  const { body: root, lit } = createNightLayers(mount, isNight);
   // 上段 3色LED所要時間表示部 (280×84ドット相当)
   root.appendChild(el("rect", { x: 370, y: 42, width: 440, height: 146, rx: 6, fill: "#383c42", stroke: "#181a1d", "stroke-width": 1.6 }));
   root.appendChild(el("rect", { x: 380, y: 52, width: 420, height: 126, rx: 2, fill: "url(#ledDotGrid4)" }));
   if (sc.shutoS1) {
     const sKey = `geom_sh_${mode.id}_${isNight}`;
-    appendCachedLedImage(root, sKey, 380, 52, 420, 126, 280, 84, 3, (ctx, px) => {
+    appendCachedLedImage(lit, sKey, 380, 52, 420, 126, 280, 84, 3, (ctx, px) => {
       const lines = [
         [["空港中央 まで", "amber"]],
         [["↖ ", "amber"], ["⑤ ", "green"], ["竹橋経由 ", "amber"], [sc.shutoS1, sc.shutoC1 === "red" ? "red" : "amber"], [sc.shutoC1 === "red" ? " ▲" : "", "red"]],
@@ -89,8 +91,8 @@ export function renderShutoko(root, mode, sc, blinkOn, isNight) {
   const drawShutoSeg = (d, colKey) => {
     if (!colKey || colKey === "off" || colKey === "green") return;
     const tone = ledTone(colKey, isNight);
-    root.appendChild(el("path", { d, fill: "none", stroke: tone.main, "stroke-width": 7.6, "stroke-linejoin": "round", "stroke-linecap": "butt", filter: "url(#ledGlowSoft)" }));
-    root.appendChild(el("path", { d, fill: "none", stroke: tone.core, "stroke-width": 2.0, "stroke-linejoin": "round", "stroke-linecap": "butt", opacity: "0.45" }));
+    lit.appendChild(el("path", { d, fill: "none", stroke: tone.main, "stroke-width": 7.6, "stroke-linejoin": "round", "stroke-linecap": "butt", filter: "url(#ledGlowSoft)" }));
+    lit.appendChild(el("path", { d, fill: "none", stroke: tone.core, "stroke-width": 2.0, "stroke-linejoin": "round", "stroke-linecap": "butt", opacity: "0.45" }));
   };
   const segR5Lower  = "M584,454 L584,412";
   const segR5Upper  = "M584,412 L584,380";
@@ -128,7 +130,7 @@ export function renderShutoko(root, mode, sc, blinkOn, isNight) {
     };
     drawX(624, 336, 5.5);
     drawX(512, 241, 4.2);
-    root.appendChild(blinkG);
+    lit.appendChild(blinkG);
   }
 
   // 進行方向小矢印

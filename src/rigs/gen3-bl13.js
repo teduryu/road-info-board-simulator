@@ -23,8 +23,10 @@ export const RIG_SVG = `
           <rect id="blLampRed" x="427" y="82" width="20" height="32" rx="1.5" fill="#4a1616"/>
           <rect x="427" y="82" width="20" height="32" fill="url(#ledDotGrid4)" opacity="0.3" pointer-events="none"/>
 
+          <g id="blPlaque">
           <rect x="464" y="80" width="252" height="36" rx="2" fill="#eceee9" stroke="#363432" stroke-width="1.2"/>
           <text x="590" y="107" text-anchor="middle" fill="#141618" font-family="'Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo',sans-serif" font-weight="800" font-size="25" letter-spacing="12">道路情報</text>
+          </g>
 
           <rect x="730" y="79" width="26" height="38" rx="2" fill="#0d0e10" stroke="#45413e" stroke-width="1.1"/>
           <rect id="blLampYellow" x="733" y="82" width="20" height="32" rx="1.5" fill="#3b3e42"/>

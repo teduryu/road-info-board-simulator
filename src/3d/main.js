@@ -11,7 +11,7 @@ import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 
 import { MODES } from "../core/modes.js";
 import { CAMERA_PRESETS, DIM, DRIVER } from "./constants.js";
-import { createAlarmController } from "./alarm.js";
+import { createAlarmController, describeAlarmPhase } from "../core/alarm.js";
 import { createCameraController } from "./controls.js";
 import { createMaterialLibrary } from "./materials.js";
 import { buildEnvironment } from "./environment.js";
@@ -304,14 +304,7 @@ async function boot() {
     lastBlinkTs = lastFrameTs = performance.now();
   }
 
-  function getStatusText(mode) {
-    const phase = alarm.getPhase();
-    if (phase === "reported") return "通報：坑内の赤色表示灯が点滅";
-    const short = mode.status.replace("警報表示：トンネル内 ", "");
-    if (phase === "alarming") return `警報：${short}（警報音 鳴動中）`;
-    if (phase === "held") return `警報：${short}（消滅まで保持）`;
-    return mode.status;
-  }
+  const getStatusText = (mode) => describeAlarmPhase(alarm.getPhase(), mode) || mode.status;
 
   // 5. State Synchronization
   function refreshVisuals() {

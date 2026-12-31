@@ -39,6 +39,10 @@
 
   <div class="controls-grid">
     <div class="panel">
+      <div id="alarmFlow">
+        <div class="section-label"><span class="badge-red"></span>警報の流れ（通報 → 表示と警報音 → 消滅）</div>
+        <div class="btn-row"><button type="button" class="mode-btn" id="reportBtn">通報から見る</button></div>
+      </div>
       <div>
         <div class="section-label"><span class="badge-red"></span><span id="alarmSectionLabel">警報表示（赤色LED・右 赤ランプ点滅）</span></div>
         <div class="btn-row" id="alarmBtns"></div>
@@ -61,6 +65,13 @@
           <button type="button" class="seg-btn" data-val="solid">常時点灯</button>
         </div>
       </div>
+      <div class="option-row" id="soundRow">
+        <span class="option-title">警報音</span>
+        <div class="seg-group" id="soundToggle">
+          <button type="button" class="seg-btn active" data-val="off">消音</button>
+          <button type="button" class="seg-btn" data-val="on">鳴らす</button>
+        </div>
+      </div>
       <div class="option-row">
         <span class="option-title">時間帯・輝度モード</span>
         <div class="seg-group" id="timeToggle">
@@ -78,6 +89,18 @@
       <button type="button" class="export-btn" id="downloadSvgBtn">現在の表示状態をSVGでダウンロード</button>
     </div>
   </div>
+
+  <section class="panel size-panel" aria-labelledby="sizeTitle">
+    <h2 class="size-title" id="sizeTitle">実際の大きさ</h2>
+    <div class="size-chart" id="sizeChart">
+      <div class="size-person" aria-hidden="true">
+        <svg viewBox="0 0 50 170" width="50" height="170"><circle cx="25" cy="12" r="11"/><path d="M13 27h24a7 7 0 0 1 7 7v48h-8V46h-2v124H26V98h-2v72H16V46h-2v36H6V34a7 7 0 0 1 7-7z"/></svg>
+        <span class="size-name">人</span>
+        <span class="size-dims">1.70m</span>
+      </div>
+    </div>
+    <p class="size-note">箱だけを同じ縮尺で並べています。支柱は含みません。名神のロール式は、寸法の資料がないため載せていません。</p>
+  </section>
 </div>
 
 <div class="toast" id="toast"></div>

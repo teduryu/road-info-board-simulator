@@ -19,6 +19,15 @@ const SIREN_HALF_SEC = 1.0;
 const SIREN_LOW_HZ = 620;
 const SIREN_HIGH_HZ = 920;
 
+/** 警報の段階を伝える言葉。警報の流れの外では null */
+export function describeAlarmPhase(phase, mode) {
+  const short = mode.status.replace("警報表示：トンネル内 ", "");
+  if (phase === "reported") return "通報：坑内の赤色表示灯が点滅";
+  if (phase === "alarming") return `警報：${short}（警報音 鳴動中）`;
+  if (phase === "held") return `警報：${short}（消滅まで保持）`;
+  return null;
+}
+
 /** 電子サイレン（拡声器らしい帯域に絞った、1:1の断続音） */
 function createSiren() {
   let ctx = null;
