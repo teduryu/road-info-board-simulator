@@ -19,6 +19,9 @@ import {
   buildTunnelExitGuideSign,
   buildJetFan,
   buildTunnelGalleryAndLighting,
+  buildPortalUpperDrainage,
+  buildRockfallProtectionFence,
+  buildRoadDecelerationMarkings,
 } from "./surroundings-equipment.js";
 
 const ROAD_CX = 2.78;     // 中央線X（左外側線 -0.72m 〜 右外側線 +6.28m、車道幅7.0m）
@@ -462,6 +465,7 @@ export function buildSurroundings(mats) {
   centerLine.position.set(ROAD_CX, 0.006, roadCenterZ);
   centerLine.receiveShadow = true;
   root.add(centerLine);
+  root.add(buildRoadDecelerationMarkings(ROAD_CX, PORTAL_Z));
 
   // 3D反射式道路鋲（キャッツアイ：アルミ鋳造台座＋両面アンバー反射レンズ・4m間隔）
   const studBaseGeo = new THREE.BoxGeometry(0.13, 0.022, 0.13);
@@ -558,6 +562,8 @@ export function buildSurroundings(mats) {
   coping.castShadow = true;
   coping.receiveShadow = true;
   portalGroup.add(coping);
+  portalGroup.add(buildPortalUpperDrainage(portalW, portalH, portalThick, portalMat, mats));
+  portalGroup.add(buildRockfallProtectionFence(portalW, portalH, mats));
 
   const ringShape = new THREE.Shape();
   const outerPts = [];

@@ -1110,3 +1110,309 @@ export function buildTunnelGalleryAndLighting(portalGroup, archRx, tunnelLen, ma
     });
   });
 }
+
+// ============================================================================
+// 9. 坑門上部排水溝（天端U型側溝・左右集水枡グレーチング・縦排水溝）
+// ============================================================================
+
+export function buildPortalUpperDrainage(portalW, portalH, portalThick, portalMat, mats) {
+  const g = new THREE.Group();
+  g.name = "Portal_Upper_Drainage";
+
+  const topY = portalH + 0.16;
+  const ditchZ = -portalThick - 0.18;
+  const ditchW = portalW + 0.45;
+  const wetChannelMat = new THREE.MeshStandardMaterial({ color: 0x3a3d3b, roughness: 0.65, metalness: 0.08 });
+
+  // U型コンクリート排水溝（底盤＋山側側壁；道路側は笠コンクリートが前壁を兼ねる）
+  const ditchFloor = new THREE.Mesh(new THREE.BoxGeometry(ditchW, 0.10, 0.46), wetChannelMat);
+  ditchFloor.position.set(0, topY - 0.10, ditchZ);
+  ditchFloor.receiveShadow = true;
+
+  const rearWall = new THREE.Mesh(new THREE.BoxGeometry(ditchW, 0.42, 0.14), portalMat);
+  rearWall.position.set(0, topY + 0.08, ditchZ - 0.28);
+  rearWall.castShadow = true;
+  rearWall.receiveShadow = true;
+
+  g.add(ditchFloor, rearWall);
+
+  // 左右端の集水枡（キャッチベイスン）＋落ち葉除けグレーチング蓋＋縦排水溝（ベンチフリューム）
+  const basinGeo = new THREE.BoxGeometry(0.62, 0.48, 0.62);
+  const grateBarGeo = new THREE.BoxGeometry(0.54, 0.018, 0.025);
+  const chuteBackGeo = new THREE.BoxGeometry(0.36, 5.75, 0.12);
+  const chuteSideGeo = new THREE.BoxGeometry(0.08, 5.75, 0.30);
+
+  [-1, 1].forEach((side) => {
+    const bx = side * (portalW / 2 + 0.12);
+    const basin = new THREE.Mesh(basinGeo, portalMat);
+    basin.position.set(bx, topY - 0.04, ditchZ);
+    basin.castShadow = true;
+    g.add(basin);
+
+    // 集水枡上面の亜鉛メッキグレーチング格子
+    for (let k = -3; k <= 3; k++) {
+      const bar = new THREE.Mesh(grateBarGeo, mats.galvanized);
+      bar.position.set(bx, topY + 0.21, ditchZ + k * 0.075);
+      g.add(bar);
+    }
+
+    // 坑門両脇を法面小段（y=3.30m）まで下るコンクリート縦排水溝
+    const cx = side * (portalW / 2 + 0.06);
+    const cz = -0.58;
+    const chuteMidY = (3.30 + portalH) / 2;
+    const back = new THREE.Mesh(chuteBackGeo, wetChannelMat);
+    back.position.set(cx, chuteMidY, cz - 0.08);
+    const sIn = new THREE.Mesh(chuteSideGeo, portalMat);
+    sIn.position.set(cx - side * 0.16, chuteMidY, cz);
+    const sOut = new THREE.Mesh(chuteSideGeo, portalMat);
+    sOut.position.set(cx + side * 0.16, chuteMidY, cz);
+    g.add(back, sIn, sOut);
+  });
+
+  return g;
+}
+
+// ============================================================================
+// 10. 落石防護柵（標準型 H形鋼支柱＋水平ワイヤロープ6段＋ひし形金網＋控え索）
+// ============================================================================
+
+function createDiamondWireMeshTexture() {
+  const s = 256;
+  const c = document.createElement("canvas");
+  c.width = s;
+  c.height = s;
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, s, s);
+
+  // 亜鉛メッキひし形金網（50mm目相当）
+  ctx.strokeStyle = "#b8c0c8";
+  ctx.lineWidth = 4.5;
+  const step = 32;
+  for (let i = -s; i <= s * 2; i += step) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i + s, s);
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i - s, s);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(22, 3.2);
+  tex.anisotropy = 4;
+  return tex;
+}
+
+export function buildRockfallProtectionFence(portalW, portalH, mats) {
+  const g = new THREE.Group();
+  g.name = "Portal_Rockfall_Fence";
+
+  const baseY = portalH + 0.34; // 笠コンクリート天端（9.24m）
+  const fenceZ = -0.58;
+  const fenceH = 2.25;
+  const halfSpan = portalW / 2 - 0.38; // 7.42m（全幅 14.84m）
+  const numSpans = 6;                  // 支柱7本・約2.47mピッチ
+
+  // H形鋼支柱（H-150×150相当）＋ベースプレート＋アンカーボルト
+  const flangeGeo = new THREE.BoxGeometry(0.15, fenceH, 0.014);
+  const webGeo = new THREE.BoxGeometry(0.012, fenceH, 0.13);
+  const basePlateGeo = new THREE.BoxGeometry(0.28, 0.022, 0.28);
+  const boltGeo = new THREE.CylinderGeometry(0.010, 0.010, 0.036, 6);
+  const postMat = new THREE.MeshStandardMaterial({ color: 0x7a8086, roughness: 0.48, metalness: 0.65 });
+  const wireMat = new THREE.MeshStandardMaterial({ color: 0x9aa2aa, roughness: 0.36, metalness: 0.78 });
+
+  const postXs = [];
+  for (let i = 0; i <= numSpans; i++) {
+    const px = -halfSpan + (i / numSpans) * (halfSpan * 2);
+    postXs.push(px);
+
+    const post = new THREE.Group();
+    post.position.set(px, baseY, fenceZ);
+
+    const fFront = new THREE.Mesh(flangeGeo, postMat);
+    fFront.position.set(0, fenceH / 2, 0.068);
+    const fBack = new THREE.Mesh(flangeGeo, postMat);
+    fBack.position.set(0, fenceH / 2, -0.068);
+    const web = new THREE.Mesh(webGeo, postMat);
+    web.position.set(0, fenceH / 2, 0);
+    fFront.castShadow = true;
+
+    const bp = new THREE.Mesh(basePlateGeo, postMat);
+    bp.position.y = 0.011;
+    [[-0.095, -0.095], [0.095, -0.095], [-0.095, 0.095], [0.095, 0.095]].forEach(([bx, bz]) => {
+      const ab = new THREE.Mesh(boltGeo, mats.stainless);
+      ab.position.set(bx, 0.03, bz);
+      post.add(ab);
+    });
+
+    post.add(fFront, fBack, web, bp);
+    g.add(post);
+
+    // 山側への斜め控えワイヤーロープ（両端と中央の支柱に設置）
+    if (i === 0 || i === 3 || i === numSpans) {
+      const p0 = new THREE.Vector3(px, baseY + fenceH * 0.88, fenceZ - 0.07);
+      const p1 = new THREE.Vector3(px, baseY + 0.10, fenceZ - 1.95);
+      const wLen = p0.distanceTo(p1);
+      const guy = new THREE.Mesh(new THREE.CylinderGeometry(0.011, 0.011, wLen, 6), wireMat);
+      guy.position.copy(p0).add(p1).multiplyScalar(0.5);
+      guy.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p1.clone().sub(p0).normalize());
+      g.add(guy);
+    }
+  }
+
+  // 上部鋼管ビーム（φ48.6mm）＋水平ワイヤロープ6段（φ18mm・山側張設）
+  const fullLen = halfSpan * 2;
+  const topPipe = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, fullLen + 0.2, 10).rotateZ(Math.PI / 2), postMat);
+  topPipe.position.set(0, baseY + fenceH, fenceZ);
+  g.add(topPipe);
+
+  const ropeGeo = new THREE.CylinderGeometry(0.011, 0.011, fullLen + 0.1, 8).rotateZ(Math.PI / 2);
+  const clipGeo = new THREE.BoxGeometry(0.036, 0.036, 0.036);
+  for (let r = 0; r < 6; r++) {
+    const ry = baseY + 0.22 + (r / 5) * (fenceH - 0.34);
+    const rope = new THREE.Mesh(ropeGeo, wireMat);
+    rope.position.set(0, ry, fenceZ - 0.085);
+    g.add(rope);
+    // 両端ターンバックル／端末金具
+    [-halfSpan - 0.08, halfSpan + 0.08].forEach((tx) => {
+      const tb = new THREE.Mesh(clipGeo, mats.stainless);
+      tb.position.set(tx, ry, fenceZ - 0.085);
+      g.add(tb);
+    });
+  }
+
+  // 亜鉛メッキひし形金網（透過アルファテクスチャ）
+  const meshMat = new THREE.MeshStandardMaterial({
+    map: createDiamondWireMeshTexture(),
+    alphaTest: 0.32,
+    transparent: false,
+    roughness: 0.42,
+    metalness: 0.65,
+    side: THREE.DoubleSide,
+  });
+  const wireMesh = new THREE.Mesh(new THREE.PlaneGeometry(fullLen, fenceH - 0.08), meshMat);
+  wireMesh.position.set(0, baseY + fenceH / 2, fenceZ - 0.095);
+  g.add(wireMesh);
+
+  return g;
+}
+
+// ============================================================================
+// 11. 路面標示「速度落とせ」（縦長白文字・タイヤ摩耗付き）＆ 漸減減速ドットライン
+// ============================================================================
+
+function createSlowDownPavementTexture() {
+  const w = 512;
+  const h = 1024;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, w, h);
+
+  // 溶融式白色路面標示（やや経年したオフホワイト）
+  ctx.fillStyle = "rgba(226, 230, 234, 0.90)";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+
+  // 上段（奥・トンネル側）：「速  度」
+  ctx.save();
+  ctx.translate(w / 2, h * 0.25);
+  ctx.scale(1.0, 2.05);
+  ctx.font = "900 185px 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif";
+  ctx.fillText("速 度", 0, 0);
+  ctx.restore();
+
+  // 下段（手前・ドライバー側）：「落 と せ」
+  ctx.save();
+  ctx.translate(w / 2, h * 0.74);
+  ctx.scale(0.86, 2.05);
+  ctx.font = "900 165px 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif";
+  ctx.fillText("落とせ", 0, 0);
+  ctx.restore();
+
+  // タイヤ通過帯の微細な擦れ・舗装骨材抜け（CGのベタ塗り感を消す）
+  ctx.globalCompositeOperation = "destination-out";
+  let seed = 9187;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < 4200; i++) {
+    const px = rnd() * w;
+    const py = rnd() * h;
+    // タイヤ走行帯付近（u ≈ 0.26, 0.74）で摩耗を強める
+    const wheelWear = Math.exp(-((px / w - 0.26) ** 2) / 0.015) + Math.exp(-((px / w - 0.74) ** 2) / 0.015);
+    const alpha = 0.08 + wheelWear * 0.24;
+    ctx.fillStyle = `rgba(0,0,0,${alpha.toFixed(2)})`;
+    ctx.fillRect(px, py, 2 + rnd() * 5, 2 + rnd() * 8);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+export function buildRoadDecelerationMarkings(roadCx, portalZ) {
+  const g = new THREE.Group();
+  g.name = "Road_Deceleration_Markings";
+
+  const leftLaneCx = roadCx - 1.75; // 1.03m（左進入車線中心）
+
+  // 1. 路面標示「速度 / 落とせ」（TIB手前 z = +5.0m 付近、全長 7.4m × 幅 2.3m）
+  const textMat = new THREE.MeshStandardMaterial({
+    map: createSlowDownPavementTexture(),
+    transparent: true,
+    roughness: 0.84,
+    metalness: 0.02,
+    depthWrite: false,
+  });
+  const textMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 7.20), textMat);
+  textMesh.rotation.x = -Math.PI / 2;
+  textMesh.position.set(leftLaneCx, 0.008, 4.8);
+  textMesh.receiveShadow = true;
+  g.add(textMesh);
+
+  // 2. 減速ドットライン（左進入車線の両縁に沿って坑口へ近づくほど間隔が狭まる漸減破線マーク）
+  const dotMat = new THREE.MeshStandardMaterial({
+    color: 0xd8dce0,
+    roughness: 0.84,
+    metalness: 0.02,
+  });
+  const dotGeo = new THREE.PlaneGeometry(0.28, 0.44);
+  dotGeo.rotateX(-Math.PI / 2);
+
+  const dotZList = [];
+  let z = 22.5;
+  while (z >= portalZ + 1.4) {
+    dotZList.push(z);
+    // 手前（z=22m）でピッチ 2.1m → 坑口直前（z=-10m）でピッチ 1.15m へ漸減
+    const t = Math.max(0, Math.min(1, (22.5 - z) / (22.5 - (portalZ + 1.4))));
+    const pitch = 2.10 - t * 0.95;
+    z -= pitch;
+  }
+
+  const dotXs = [leftLaneCx - 1.38, leftLaneCx + 1.38]; // 左外側線内側 -0.35m / 中央線内側 +2.41m
+  const dotMesh = new THREE.InstancedMesh(dotGeo, dotMat, dotZList.length * dotXs.length);
+  dotMesh.receiveShadow = true;
+  const dummy = new THREE.Object3D();
+  let idx = 0;
+  for (const dz of dotZList) {
+    for (const dx of dotXs) {
+      dummy.position.set(dx, 0.007, dz);
+      dummy.updateMatrix();
+      dotMesh.setMatrixAt(idx++, dummy.matrix);
+    }
+  }
+  dotMesh.instanceMatrix.needsUpdate = true;
+  g.add(dotMesh);
+
+  return g;
+}
