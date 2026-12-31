@@ -216,12 +216,12 @@ export function buildEnvironment(scene, renderer) {
   const groundGroup = new THREE.Group();
   groundGroup.name = "Ground_RoadShoulder";
 
-  const asphaltMat = new THREE.MeshStandardMaterial({
-    map: createAsphaltTexture(),
-    roughness: 0.90,
-    metalness: 0.04,
+  const earthBaseMat = new THREE.MeshStandardMaterial({
+    color: 0x2a3326,
+    roughness: 0.96,
+    metalness: 0.0,
   });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), asphaltMat);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), earthBaseMat);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   groundGroup.add(ground);
@@ -241,8 +241,8 @@ export function buildEnvironment(scene, renderer) {
 
   // 左側コンクリート縁石（L型歩車道境界ブロック・トンネル内まで連続）
   const curbMat = new THREE.MeshStandardMaterial({ color: 0x929490, roughness: 0.88 });
-  const curb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 65.5), curbMat);
-  curb.position.set(-0.96, 0.07, -6.75);
+  const curb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 37.5), curbMat);
+  curb.position.set(-0.96, 0.07, 7.25);
   curb.receiveShadow = true;
   groundGroup.add(curb);
 
