@@ -20,6 +20,29 @@
 <body>
 <div id="viewport" aria-label="第3世代 横型トンネル警報表示板（TIB）3Dモデル"></div>
 
+<div class="fallback" id="fallback" role="alert" hidden>
+  <div class="fallback-card">
+    <p class="fallback-title">3Dモデルを表示できません</p>
+    <p class="fallback-text" id="fallbackText"></p>
+    <div class="fallback-actions">
+      <button type="button" class="fallback-btn" id="fallbackReload">読み込み直す</button>
+      <a class="fallback-btn" id="fallbackLink" href="../#gen3/sagyo/gray/day">2Dで見る</a>
+    </div>
+  </div>
+</div>
+<noscript><p class="fallback-noscript">3Dモデルの表示には JavaScript が必要です。</p></noscript>
+<script>
+  // 3Dの部品そのものが読み込めない場合にも出せるよう、ここだけは外部ファイルに頼らない
+  window.showFallback = function (text) {
+    document.getElementById("fallbackText").textContent = text;
+    var parts = location.hash.replace(/^#(gen3\/)?/, "").split("/");
+    if (parts.length === 3) document.getElementById("fallbackLink").href = "../#gen3/" + parts.join("/");
+    document.getElementById("fallback").hidden = false;
+    document.body.classList.add("no-3d");
+  };
+  document.getElementById("fallbackReload").addEventListener("click", function () { location.reload(); });
+</script>
+
 <div class="hud-dock">
   <aside class="control-panel" id="controlPanel">
     <div class="panel-header" id="panelHeader" role="button" tabindex="0" aria-controls="panelBody" aria-expanded="true">
@@ -106,6 +129,6 @@
   <div class="camera-bar" id="cameraPresets" role="toolbar" aria-label="カメラアングル切替"></div>
 </div>
 
-<script type="module" src="../src/3d/main.js"></script>
+<script type="module" src="../src/3d/main.js" onerror="showFallback('3Dの部品を読み込めませんでした。通信の状態を確かめて、読み込み直してください。')"></script>
 </body>
 </html>

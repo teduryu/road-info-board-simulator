@@ -6,7 +6,8 @@
  * - 左端144×144ドット相当シンボル（48×48離散ドット配列）＋門型トラス支持
  */
 
-import { el, buildTruss, LED3_COLORS } from "../core/svg.js";
+import { ledTone } from "../core/led-luminance.js";
+import { el, buildTruss } from "../core/svg.js";
 import { appendCachedLedImage, stampSpecGlyph } from "../core/led-matrix.js";
 
 /** シナリオ別NHL5表示プリセット（国道19号木曽・国道3号熊本実機再現含む） */
@@ -14,7 +15,10 @@ export const NHL_PRESETS = {
   jiko:    { sym: "accident", lines: [[["国道１９号 塩尻方面", "amber"]], [["交通事故のため", "amber"]], [["通行止", "red"]]] },
   kasai:   { sym: null,       lines: [[["開田三岳福島線", "amber"]], [["上松御岳線", "amber"]], [["御岳山　噴火　", "amber"], ["通行止", "red"]]] }, // 国道19号実機写真再現
   shinnyu: { sym: "closed",   lines: [[["この先 落石の恐れ", "amber"]], [["異常気象のため", "amber"]], [["全面通行止", "red"]]] },
-  alt:     { sym: "closed",   lines: [[["国道１号 箱根新道", "amber"]], [["災害復旧作業", "amber"]], [["う回路をご利用下さい", "green"]]] },
+  alt:     { frames: [ // 2画面の交互表示
+    { sym: "closed", lines: [[["国道１号 箱根新道", "amber"]], [["災害復旧作業", "amber"]], [["通行止", "red"]]] },
+    { sym: null,     lines: [[["国道１号 箱根新道", "amber"]], [["う回路を", "green"]], [["ご利用下さい", "green"]]] },
+  ] },
   sagyo:   { sym: "work",     lines: [[["この先 ５ｋｍ", "amber"]], [["道路維持作業中", "amber"]], [["片側交互通行", "amber"]]] },
   kata:    { sym: "work",     lines: [[["国道２０号 笹子峠", "amber"]], [["舗装補修工事", "amber"]], [["片側通行 注意", "amber"]]] },
   koji:    { sym: "work",     lines: [[["夜間舗装工事", "amber"]], [["２１時〜翌５時", "amber"]], [["車線規制 実施中", "amber"]]] },
@@ -24,11 +28,17 @@ export const NHL_PRESETS = {
   off:     { sym: null,       lines: [] },
 };
 
+/** いまのシナリオで出す画面（交互表示でないものは1画面だけ） */
+const screensOf = (modeId) => {
+  const preset = NHL_PRESETS[modeId] || NHL_PRESETS.off;
+  return preset.frames || [preset];
+};
+
 const symCanvas = document.createElement("canvas");
 const symCtx = symCanvas.getContext("2d", { willReadFrequently: true });
 const symDotCache = new Map();
 
-function drawNhlSymbol(parent, type, x, y, size) {
+function drawNhlSymbol(parent, type, x, y, size, isNight) {
   const N = 48;
   const pitch = size / N;
   const dotR = +(pitch * 0.39).toFixed(2);
@@ -121,11 +131,11 @@ function drawNhlSymbol(parent, type, x, y, size) {
     cores[cKey].push(dStr(cx, cy, +(dotR * 0.45).toFixed(2)));
   }
 
-  const coreCols = { red: "#ffc8be", amber: "#fff0b8", green: "#d4ffe0" };
   ["amber", "red", "green"].forEach((cKey) => {
     if (!paths[cKey].length) return;
-    parent.appendChild(el("path", { d: paths[cKey].join(""), fill: LED3_COLORS[cKey] }));
-    parent.appendChild(el("path", { d: cores[cKey].join(""), fill: coreCols[cKey], opacity: "0.72" }));
+    const tone = ledTone(cKey, isNight);
+    parent.appendChild(el("path", { d: paths[cKey].join(""), fill: tone.main }));
+    parent.appendChild(el("path", { d: cores[cKey].join(""), fill: tone.core, opacity: "0.72" }));
   });
 }
 
@@ -141,6 +151,19 @@ export const gen3Nhl5Board = {
     auxLabel: "工事・気象・所要時間表示（左端シンボル付・国道3号実機再現）",
     blinkTitle: "点滅灯（NHL形は非搭載）",
     hasBlinkLamp: false,
+    altFramePeriodMs: 3000, // 3行を読み切れる長さ。仕様書は交互表示ができることだけを定め、秒数はない
+    modeLabels: {
+      jiko: "事故 通行止",
+      kasai: "噴火 通行止",
+      shinnyu: "落石のおそれ 通行止",
+      alt: "通行止⇔う回 交互",
+      sagyo: "維持作業 片側交互通行",
+      kata: "舗装補修 片側通行",
+      koji: "夜間工事 車線規制",
+      kosho: "故障車 追突注意",
+      toketsu: "大雪 チェーン必要",
+      teiden: "所要時間 約20分",
+    },
     paintBrown: "標準 10R3/2",
     paintGray: "景観グレー",
     docPath: "docs/boards/gen3-nhl5.md",
@@ -155,15 +178,24 @@ export const gen3Nhl5Board = {
     document.getElementById("nhlShell").setAttribute("fill", isGray ? "#3d4147" : "#2b211e");
   },
 
-  render(mode) {
+  frameCount: (mode) => screensOf(mode.id).length,
+
+  renderFrame(mode, state) {
+    this.render(mode, state);
+  },
+
+  render(mode, state) {
+    const isNight = state.timeMode === "night";
     const layer = document.getElementById("nhlLedLayer");
     layer.innerHTML = "";
-    const preset = NHL_PRESETS[mode.id] || NHL_PRESETS.off;
+    const screens = screensOf(mode.id);
+    const frame = state.frameIdx % screens.length;
+    const preset = screens[frame];
     if (!preset.lines.length) return;
     const hasSym = !!preset.sym;
 
     // 国交省R4.3仕様: 表示部 W6,720×H1,440mm = 672×144ドット（10mmピッチ）
-    const cacheKey = `nhl5_${mode.id}`;
+    const cacheKey = `nhl5_${mode.id}_${frame}_${state.timeMode}`;
     appendCachedLedImage(layer, cacheKey, 170, 111, 840, 180, 672, 144, 2, (ctx, px) => {
       const areaX = hasSym ? 144 : 0;
       const areaW = 672 - areaX;
@@ -194,7 +226,7 @@ export const gen3Nhl5Board = {
           if (ch === " " || ch === "　") {
             curX += spaceW + gap;
           } else {
-            stampSpecGlyph(ctx, "nhl5", ch, curX, rowY, px, col);
+            stampSpecGlyph(ctx, "nhl5", ch, curX, rowY, px, col, isNight);
             curX += charW + gap;
           }
         });
@@ -202,7 +234,7 @@ export const gen3Nhl5Board = {
     });
 
     if (hasSym) {
-      drawNhlSymbol(layer, preset.sym, 178, 119, 164);
+      drawNhlSymbol(layer, preset.sym, 178, 119, 164, isNight);
     }
   },
 };

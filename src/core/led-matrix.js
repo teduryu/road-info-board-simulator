@@ -4,6 +4,7 @@
  * フォントデータ: src/data/spec-led-fonts.json（scripts/build_spec_led_fonts.py で生成）
  */
 
+import { ledTone } from "./led-luminance.js";
 import { el } from "./svg.js";
 
 let specLedFonts = {};
@@ -76,44 +77,30 @@ export function createLedMatrixCanvas(gridW, gridH, pxPerDot) {
 /**
  * 点灯LEDドット1粒（ハロー＋レンズ＋中心ハイライト）を描画する
  */
-export function stampLitDot(ctx, gx, gy, pxPerDot, colorKey) {
+export function stampLitDot(ctx, gx, gy, pxPerDot, tone) {
   const cx = gx * pxPerDot + pxPerDot * 0.5;
   const cy = gy * pxPerDot + pxPerDot * 0.5;
   const r = pxPerDot * 0.48;
-  const mainCol = colorKey === "red" ? "#ff4632" : colorKey === "green" ? "#4ff27c" : "#ffaa22";
-  const coreCol = colorKey === "red" ? "#ffe0d8" : colorKey === "green" ? "#e2ffea" : "#fff7d6";
-
-  ctx.fillStyle = colorKey === "red"
-    ? "rgba(255,58,38,0.38)"
-    : colorKey === "green"
-      ? "rgba(75,240,120,0.36)"
-      : "rgba(255,168,28,0.38)";
-  ctx.beginPath();
-  ctx.arc(cx, cy, pxPerDot * 0.62, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = mainCol;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = coreCol;
-  ctx.beginPath();
-  ctx.arc(cx, cy, r * 0.52, 0, Math.PI * 2);
-  ctx.fill();
+  [[tone.halo, pxPerDot * 0.62], [tone.main, r], [tone.core, r * 0.52]].forEach(([fill, radius]) => {
+    ctx.fillStyle = fill;
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fill();
+  });
 }
 
 /**
  * 固定ドットフォント1文字を指定グリッド座標にスタンプする
  */
-export function stampSpecGlyph(ctx, fontKey, ch, ox, oy, pxPerDot, colorKey) {
+export function stampSpecGlyph(ctx, fontKey, ch, ox, oy, pxPerDot, colorKey, isNight) {
   const g = getSpecGlyph(fontKey, ch);
   if (!g) return 0;
+  const tone = ledTone(colorKey, isNight);
   for (let r = 0; r < g.h; r++) {
     const rowOff = r * g.w;
     for (let c = 0; c < g.w; c++) {
       if (g.data[rowOff + c]) {
-        stampLitDot(ctx, ox + c, oy + r, pxPerDot, colorKey);
+        stampLitDot(ctx, ox + c, oy + r, pxPerDot, tone);
       }
     }
   }

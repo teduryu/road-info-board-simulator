@@ -1,5 +1,5 @@
 /**
- * SVG <defs> および 7機種のSVGリグ定義レジストリ・マウント処理
+ * SVG <defs> および 全機種のSVGリグ定義レジストリ・マウント処理
  */
 
 import { SVG_DEFS } from "./defs.js";

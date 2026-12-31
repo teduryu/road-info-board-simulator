@@ -385,3 +385,43 @@ html, body {
     font-size: 0.8rem;
   }
 }
+
+/* 3Dを表示できないときの案内 */
+.fallback {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(12, 14, 18, 0.88);
+}
+.fallback[hidden] { display: none; }
+.fallback-card {
+  max-width: 420px;
+  padding: 20px;
+  border-radius: 14px;
+  background: var(--ui-surface);
+  border: 1px solid var(--ui-border);
+}
+.fallback-title { margin: 0 0 8px; font-size: 1rem; font-weight: 700; }
+.fallback-text { margin: 0 0 16px; font-size: 0.88rem; line-height: 1.7; }
+.fallback-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.fallback-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: 1px solid var(--ui-border);
+  background: var(--ui-surface-2);
+  color: var(--ui-text);
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+.no-3d .hud-dock { display: none; }
+.fallback-noscript { padding: 20px; color: var(--ui-text); }

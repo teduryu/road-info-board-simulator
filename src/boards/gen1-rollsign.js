@@ -7,7 +7,7 @@
  */
 
 import { el } from "../core/svg.js";
-import { GEN1_NAR_PATHS } from "../data/gen1-nar-paths.js";
+import { GEN1_CURTAIN_PATHS } from "../data/gen1-curtain-paths.js";
 import { drawKodanMaruChar } from "../data/kodan-maru-paths.js";
 
 /** シナリオ別3段字幕プリセット（上段:規制赤文字 / 中下段:事象・区間黒文字） */
@@ -29,35 +29,16 @@ const isKanaOrNum = (ch) => /[ぁ-んァ-ヶー０-９0-9ｋｍkm○]/.test(ch);
 
 let currentIsOchre = false;
 
-function drawNarChar(parent, ch, cx, cy, sizePx, fillCol, opacityVal, scaleX = 1.0) {
-  const d = GEN1_NAR_PATHS[ch];
-  if (d) {
-    const scY = sizePx / 1000;
-    const scX = scY * scaleX;
-    parent.appendChild(el("path", {
-      d,
-      fill: fillCol,
-      opacity: opacityVal,
-      transform: `translate(${cx.toFixed(1)},${cy.toFixed(1)}) scale(${scX.toFixed(5)},${(-scY).toFixed(5)}) translate(-500,-390)`,
-    }));
-    return;
-  }
-
-  // Fallback for characters outside GEN1_NAR_PATHS (e.g. 大津信楽線) using OFL rounded Gothic
-  const t = el("text", {
-    x: "0",
-    y: "0",
-    "text-anchor": "middle",
-    "dominant-baseline": "central",
+function drawCurtainChar(parent, ch, cx, cy, sizePx, fillCol, opacityVal) {
+  const d = GEN1_CURTAIN_PATHS[ch];
+  if (!d) return;
+  const k = sizePx / 1000;
+  parent.appendChild(el("path", {
+    d,
     fill: fillCol,
     opacity: opacityVal,
-    "font-family": "'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Rounded Mplus 1c', sans-serif",
-    "font-size": (sizePx * 0.91).toFixed(1),
-    "font-weight": "700",
-    transform: `translate(${cx.toFixed(1)},${(cy + sizePx * 0.02).toFixed(1)}) scale(${scaleX.toFixed(4)},1)`,
-  });
-  t.textContent = ch;
-  parent.appendChild(t);
+    transform: `translate(${cx.toFixed(1)},${cy.toFixed(1)}) scale(${k.toFixed(5)},${(-k).toFixed(5)}) translate(-500,-362)`,
+  }));
 }
 
 function renderHeaderText(isNight, isOff) {
@@ -89,6 +70,18 @@ export const gen1RollsignBoard = {
     paintBrown: "実機ブラウン",
     paintGray: "規格 5YR6/13",
     blinkHalfPeriodMs: 667, // 45回/分 交互点滅
+    modeLabels: {
+      jiko: "交通事故 通行止",
+      kasai: "災害発生 通行止",
+      shinnyu: "がけ崩れ 通行止",
+      alt: "落石 通行止",
+      sagyo: "工事中 通行注意",
+      kata: "工事中 一方通行",
+      koji: "工事中 片側交互通行",
+      kosho: "事故 通行注意",
+      toketsu: "凍結 スリップ注意",
+      teiden: "路面冠水 徐行",
+    },
     docPath: "docs/boards/gen1-rollsign.md",
   },
 
@@ -179,7 +172,7 @@ export const gen1RollsignBoard = {
         const startCx = wx + ww / 2 - ((len - 1) * pitch) / 2;
         chars.forEach((ch, ci) => {
           const fs = isKanaOrNum(ch) ? Math.round(baseKanji * 0.84) : baseKanji;
-          drawNarChar(wg, ch, startCx + ci * pitch, wy + wh * 0.51, fs, fillCol, "0.95");
+          drawCurtainChar(wg, ch, startCx + ci * pitch, wy + wh * 0.51, fs, fillCol, "0.95");
         });
       } else {
         wg.appendChild(el("line", {

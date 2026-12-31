@@ -57,6 +57,18 @@ export const gen1MeishinBoard = {
     paintBrown: "当時グレー（JH）",
     paintGray: "景観ブラウン",
     blinkHalfPeriodMs: 600,
+    modeLabels: {
+      jiko: "事故 通行止",
+      kasai: "火災 進入禁止",
+      shinnyu: "大雪 通行止",
+      alt: "事故渋滞",
+      sagyo: "チェーン必要",
+      kata: "車線規制",
+      koji: "工事渋滞",
+      kosho: "故障車注意",
+      toketsu: "路面凍結",
+      teiden: "濃霧注意",
+    },
     docPath: "docs/boards/gen1-meishin.md",
   },
 

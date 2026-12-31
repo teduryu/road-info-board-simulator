@@ -12,15 +12,10 @@
  */
 
 import * as THREE from "three";
-
-export const LED_LUMINANCE = {
-  red: { day: 1040, night: 85 },
-  amber: { day: 1890, night: 205 },
-};
+import { LED_LUMINANCE, NIGHT_CAMERA_GAIN } from "../core/led-luminance.js";
 
 // 画面上の基準値（リニアHDR）。仕様値ではなく見え方の調整値
 const DAY_SIGNAL = 1.2;
-const NIGHT_CAMERA_GAIN = 9.0;
 
 /** 点滅灯の夜間の明るさ（昼=1.0）。仕様書に点滅灯の輝度値は無いため、文字が読める範囲の調整値 */
 export const LAMP_NIGHT_SIGNAL = 0.5;

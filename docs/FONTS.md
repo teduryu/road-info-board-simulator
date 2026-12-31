@@ -24,21 +24,35 @@ NHL5形・BL13形・図形情報板（NEXCO・首都高）のLED表示部は、�
 `src/boards/gen3-nhl5.js` や `src/boards/gen3-bl13.js` のプリセットに新しい文字を追加した場合、以下を実行して `src/data/spec-led-fonts.json` と確認用コンタクトシート（`scripts/out_led_fonts/*.png`、`.gitignore` 対象）を更新できます。
 
 ```bash
-# システム標準の日本語ゴシック（Noto Sans CJK / IPA / ヒラギノ / 游ゴシック等）を使用
-python3 scripts/build_spec_led_fonts.py
-
-# 任意のフォントディレクトリやフォールバック書体を明示指定する場合
+# Google Fonts で配布されている次の4ファイルを1つのフォルダに置いて渡す
+#   MPLUSRounded1c-Regular.ttf / MPLUSRounded1c-Light.ttf
+#   ZenKakuGothicNew-Medium.ttf / ZenKakuGothicNew-Regular.ttf
 python3 scripts/build_spec_led_fonts.py --font-dir /path/to/fonts
-python3 scripts/build_spec_led_fonts.py --fallback-font /path/to/NotoSansCJK-Regular.ttc
-# 環境変数 ROAD_BOARD_FONT_DIR でも指定可能
 ```
 
-## 2. 第三者フォントの再配布方針
+丸ゴシックは M PLUS Rounded 1c、角ゴシックは Zen Kaku Gothic New です。入っている書体で結果が変わらないよう、見つからないときは代わりの書体を探さずに止まります。数字（`nx_dig`）と矢印（`↖` `↗`）は書体を使わず図形で描きます。
 
-公開リポジトリのライセンス遵守のため、再配布条件のある以下の第三者フォントバイナリはリポジトリに含めません（`.gitignore` で除外済み）。
+### 第1世代の幕の文字（`src/data/gen1-curtain-paths.js`）
 
-- **`GD-高速道路ゴシックJA-OTF`（公団ゴシック）**: 配布元 `readme.txt` にてウェブサイトでの再配布・組込配信には作者への連絡・許諾が必要と定められているため、バイナリ非同梱。
-- **商用フォント（モリサワ等）**: 商用ライセンス品のため、バイナリ非同梱。
+字幕式B型の幕の文字は、M PLUS Rounded 1c Bold の輪郭です。`src/boards/gen1-rollsign.js` の `GEN1_PRESETS` に文字を足したら、次で作り直します（追加のライブラリは要りません）。
+
+```bash
+python3 scripts/build_gen1_curtain_paths.py /path/to/MPLUSRounded1c-Bold.ttf
+```
+
+## 2. 書体のライセンス
+
+`src/data/gen1-curtain-paths.js` と `src/data/spec-led-fonts.json` は、次の書体から作ったデータです。この2ファイルは MIT License の対象外で、元の書体と同じ SIL Open Font License 1.1 に従います。
+
+| 書体 | 使っている所 | ライセンス |
+| :--- | :--- | :--- |
+| M PLUS Rounded 1c | 第1世代の幕、国道NHL5形、路側BL13形 | [`licenses/OFL-MPLUSRounded1c.txt`](../licenses/OFL-MPLUSRounded1c.txt) |
+| Zen Kaku Gothic New | 図形情報板のLED | [`licenses/OFL-ZenKakuGothicNew.txt`](../licenses/OFL-ZenKakuGothicNew.txt) |
+
+再配布に条件のある書体は、フォントファイルだけでなく、そこから取り出した輪郭やドットのデータも入れません。
+
+- **`GD-高速道路ゴシックJA-OTF`（公団ゴシック）**: 配布元 `readme.txt` にてウェブサイトでの再配布・組込配信には作者への連絡・許諾が必要と定められているため、同梱しません（フォントファイルは `.gitignore` で除外済み）。
+- **商用書体（写研・モリサワ等）**: 同梱しません。
 
 ## 3. オプション：ローカル環境での公団ゴシック適用
 

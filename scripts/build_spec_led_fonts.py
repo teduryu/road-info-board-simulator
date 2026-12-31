@@ -1,10 +1,19 @@
 #!/usr/bin/env python3
 """
-Build spec-conformant fixed dot-matrix LED bitmap fonts for:
-1. NHL5 (MLIT R4.3): 672x144 board, 45x39 per char, 丸ゴシック体 (stroke ~3 dots)
-2. BL13 (BL形 R8.6): 112x96 board, 22x19 standard + 22x13 condensed (6-8 chars), 丸ゴシック体
-3. GEOM NEXCO (豊田JCT): 160x48 time window, 45x24 half-width digits (hand-crafted to 01-01-11.jpg) + 45x36 分 + 45x39 通行止, 角ゴシック体 (stroke ~3 dots)
-4. GEOM Shutoko (首都高): 24x21 kanji + 24x13 digits, 新ゴ角ゴシック体
+固定ドットのLED字形（src/data/spec-led-fonts.json）を作る。
+
+1. NHL5 (国交省 R4.3): 672x144 の表示部、1文字 45x39、丸ゴシック体
+2. BL13 (BL形): 112x96 の表示部、標準 22x19 と長体 22x13（6〜8文字の行）、丸ゴシック体
+3. 図形情報板 NEXCO (豊田JCT): 160x48 の所要時間窓。数字 45x24 は手作りの図形、「分」45x36、「通行止」45x39
+4. 図形情報板 首都高: 漢字 24x21、数字 24x13
+
+元の書体は、自由に再配布できる SIL Open Font License 1.1 の次の2つだけを使います。
+Google Fonts で配布されているファイルを1つのフォルダに置き、--font-dir で渡してください。
+
+- 丸ゴシック: M PLUS Rounded 1c（MPLUSRounded1c-Regular.ttf / MPLUSRounded1c-Light.ttf）
+- 角ゴシック: Zen Kaku Gothic New（ZenKakuGothicNew-Medium.ttf / ZenKakuGothicNew-Regular.ttf）
+
+入っている書体で結果が変わらないよう、見つからないときは代わりの書体を探さずに止まります。
 """
 
 import argparse
@@ -13,38 +22,23 @@ import json
 import math
 import os
 import re
-from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from PIL import Image, ImageDraw, ImageFont
+
+from ttf_outline import TrueTypeFont
 
 OUT_DIR = "scripts/out_led_fonts"
 
-SYSTEM_FALLBACK_FONTS = [
-    "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
-    "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
-    "/usr/share/fonts/truetype/noto/NotoSansCJK-Regular.ttc",
-    "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf",
-    "/usr/share/fonts/truetype/fonts-japanese-gothic.ttf",
-    "/System/Library/Fonts/ヒラギノ角ゴシック W4.ttc",
-    "/System/Library/Fonts/Hiragino Sans GB.ttc",
-    "C:/Windows/Fonts/YuGothM.ttc",
-    "C:/Windows/Fonts/meiryo.ttc",
-]
+MARU_REGULAR = "MPLUSRounded1c-Regular.ttf"
+MARU_LIGHT = "MPLUSRounded1c-Light.ttf"
+KAKU_MEDIUM = "ZenKakuGothicNew-Medium.ttf"
+KAKU_REGULAR = "ZenKakuGothicNew-Regular.ttf"
 
 
-def resolve_font(font_dir, preferred_filename, fallback_font=None):
-    candidates = []
-    if font_dir:
-        candidates.append(os.path.join(os.path.expanduser(font_dir), preferred_filename))
-    if fallback_font:
-        candidates.append(os.path.expanduser(fallback_font))
-    candidates.extend(SYSTEM_FALLBACK_FONTS)
-    for path in candidates:
-        if path and os.path.exists(path):
-            return path
-    raise FileNotFoundError(
-        f"日本語フォントが見つかりません（優先: {preferred_filename}）。\n"
-        "  --font-dir <フォントディレクトリ> または環境変数 ROAD_BOARD_FONT_DIR を指定するか、\n"
-        "  --fallback-font <TTF/OTF/TTCパス> を指定してください（例: NotoSansCJK-Regular.ttc）。"
-    )
+def resolve_font(font_dir, filename):
+    path = os.path.join(os.path.expanduser(font_dir or ""), filename)
+    if not os.path.exists(path):
+        raise SystemExit(f"{filename} が見つかりません。--font-dir か環境変数 ROAD_BOARD_FONT_DIR でフォルダを指定してください。")
+    return path
 
 def read_block(path, start_pat, end_pat):
     with open(path, encoding="utf-8") as f:
@@ -77,6 +71,26 @@ bl_cnd_chars = sorted(bl_cnd_chars)
 
 shuto_chars = sorted(set("0123456789Ckm分通行止渋滞事故火災故障車混雑規制中順調空港中央まで↖⑤竹橋経由▲大橋↗"))
 nexco_kanji = ["分", "通", "行", "止"]
+
+def draw_diagonal_arrow(direction, w=21, h=24, super_s=8):
+    """↖ ↗（元の書体にないので図形で描く）"""
+    img = Image.new("L", (w * super_s, h * super_s), 0)
+    dr = ImageDraw.Draw(img)
+    pt = lambda x, y: ((x if direction == "↗" else w - x) * super_s, y * super_s)
+    st = int(1.5 * super_s)
+    dr.line([pt(3, 20.5), pt(18, 4)], fill=255, width=st)
+    dr.line([pt(8.5, 4), pt(18.4, 4)], fill=255, width=st)
+    dr.line([pt(18, 3.6), pt(18, 14)], fill=255, width=st)
+    px = img.resize((w, h), Image.Resampling.BOX).load()
+    return [[1 if px[x, y] >= 116 else 0 for x in range(w)] for y in range(h)]
+
+
+def check_coverage(font_path, chars):
+    cmap = TrueTypeFont(font_path).cmap
+    missing = [ch for ch in chars if ord(ch) not in cmap]
+    if missing:
+        raise SystemExit(f"{os.path.basename(font_path)} にない文字があります: {''.join(missing)}")
+
 
 def rasterize_glyph(ch, font_path, w, h, scale_x=1.0, thresh=128, pad_y=1, pad_x=1, super_s=4):
     """Render a single character cleanly into an exact (w x h) binary bitmap (list of rows of 0/1)."""
@@ -311,33 +325,33 @@ def main():
     parser.add_argument(
         "--font-dir",
         default=os.environ.get("ROAD_BOARD_FONT_DIR", ""),
-        help="Optional directory containing preferred rounded/square Gothic OTF/TTF fonts (or set ROAD_BOARD_FONT_DIR).",
-    )
-    parser.add_argument(
-        "--fallback-font",
-        default=None,
-        help="Explicit fallback Japanese TTF/OTF/TTC font path used when preferred fonts are absent.",
+        help="Directory containing the two OFL font families listed above (or set ROAD_BOARD_FONT_DIR).",
     )
     args = parser.parse_args()
 
     os.makedirs(OUT_DIR, exist_ok=True)
-    FONT_MARU_NHL = resolve_font(args.font_dir, "A-SK-NarMin2-M.otf", args.fallback_font)
-    FONT_MARU_BL_STD = resolve_font(args.font_dir, "AP-OTF-ShinMGoPr6N-Light.otf", args.fallback_font)
-    FONT_MARU_BL_CND = resolve_font(args.font_dir, "AP-OTF-ShinMGoPr6N-Light.otf", args.fallback_font)
-    FONT_KAKU_NEXCO = resolve_font(args.font_dir, "AP-OTF-ShinGoPr6N-Regular.otf", args.fallback_font)
-    FONT_KAKU_SHUTO = resolve_font(args.font_dir, "AP-OTF-ShinGoPr6N-Light.otf", args.fallback_font)
+    FONT_MARU_NHL = resolve_font(args.font_dir, MARU_REGULAR)
+    FONT_MARU_BL_STD = resolve_font(args.font_dir, MARU_LIGHT)
+    FONT_MARU_BL_CND = resolve_font(args.font_dir, MARU_LIGHT)
+    FONT_KAKU_NEXCO = resolve_font(args.font_dir, KAKU_MEDIUM)
+    FONT_KAKU_SHUTO = resolve_font(args.font_dir, KAKU_REGULAR)
 
-    # 1. Build NHL5 (45x39, 丸ゴシック体 A-SK-NarMin2-L)
+    check_coverage(FONT_MARU_NHL, nhl_chars)
+    check_coverage(FONT_MARU_BL_STD, bl_chars)
+    check_coverage(FONT_KAKU_NEXCO, nexco_kanji)
+    check_coverage(FONT_KAKU_SHUTO, [ch for ch in shuto_chars if ch not in "↖↗"])
+
+    # 1. Build NHL5 (45x39, 丸ゴシック体)
     nhl_glyphs = {}
     for ch in nhl_chars:
         nhl_glyphs[ch] = rasterize_glyph(ch, FONT_MARU_NHL, 39, 45, thresh=136, pad_x=1, pad_y=1)
-    save_contact_sheet(nhl_glyphs, 39, 45, "NHL5 MLIT R4.3 (NarMin2-L)", os.path.join(OUT_DIR, "sheet_nhl5.png"), cols_per_row=14, scale=2)
+    save_contact_sheet(nhl_glyphs, 39, 45, "NHL5 MLIT R4.3 (M PLUS Rounded 1c)", os.path.join(OUT_DIR, "sheet_nhl5.png"), cols_per_row=14, scale=2)
 
-    # 2. Build BL13 Standard (22x19, 丸ゴシック体 新丸ゴL)
+    # 2. Build BL13 Standard (22x19, 丸ゴシック体)
     bl_std_glyphs = {}
     for ch in bl_chars:
         bl_std_glyphs[ch] = rasterize_glyph(ch, FONT_MARU_BL_STD, 19, 22, thresh=104, pad_x=0, pad_y=0)
-    save_contact_sheet(bl_std_glyphs, 19, 22, "BL13 Std 5-char/row (ShinMGo-L)", os.path.join(OUT_DIR, "sheet_bl13_std.png"), cols_per_row=16, scale=3)
+    save_contact_sheet(bl_std_glyphs, 19, 22, "BL13 Std 5-char/row (M PLUS Rounded 1c Light)", os.path.join(OUT_DIR, "sheet_bl13_std.png"), cols_per_row=16, scale=3)
 
     # 3. Build BL13 Condensed (22x13, 6-8 char compressed rows like 積雪・凍結のため, thin 1-dot strokes)
     bl_cnd_glyphs = {}
@@ -355,16 +369,18 @@ def main():
         nexco_kanji_glyphs[ch] = rasterize_glyph(ch, FONT_KAKU_NEXCO, 39, 45, thresh=128, pad_x=1, pad_y=1)
     save_contact_sheet({k: v for k, v in nexco_kanji_glyphs.items() if k != "分"}, 39, 45, "GEOM NEXCO Kanji", os.path.join(OUT_DIR, "sheet_nexco_kanji.png"), cols_per_row=4, scale=3)
 
-    # 5. Build GEOM Shutoko (24x21 kanji + 24x13 digits, 新ゴL)
+    # 5. Build GEOM Shutoko (24x21 kanji + 24x13 digits, 角ゴシック体)
     shuto_kanji_glyphs = {}
     shuto_digit_glyphs = {}
     for ch in shuto_chars:
-        if ch in "0123456789Ckm":
+        if ch in "↖↗":
+            shuto_kanji_glyphs[ch] = draw_diagonal_arrow(ch)
+        elif ch in "0123456789Ckm":
             shuto_digit_glyphs[ch] = rasterize_glyph(ch, FONT_KAKU_SHUTO, 13, 24, thresh=116, pad_x=0, pad_y=1)
         else:
             shuto_kanji_glyphs[ch] = rasterize_glyph(ch, FONT_KAKU_SHUTO, 21, 24, thresh=116, pad_x=0, pad_y=1)
-    save_contact_sheet(shuto_kanji_glyphs, 21, 24, "GEOM Shutoko Kanji (ShinGo-L)", os.path.join(OUT_DIR, "sheet_shuto_kanji.png"), cols_per_row=10, scale=3)
-    save_contact_sheet(shuto_digit_glyphs, 13, 24, "GEOM Shutoko Digits (ShinGo-L)", os.path.join(OUT_DIR, "sheet_shuto_digits.png"), cols_per_row=12, scale=3)
+    save_contact_sheet(shuto_kanji_glyphs, 21, 24, "GEOM Shutoko Kanji (Zen Kaku Gothic New)", os.path.join(OUT_DIR, "sheet_shuto_kanji.png"), cols_per_row=10, scale=3)
+    save_contact_sheet(shuto_digit_glyphs, 13, 24, "GEOM Shutoko Digits (Zen Kaku Gothic New)", os.path.join(OUT_DIR, "sheet_shuto_digits.png"), cols_per_row=12, scale=3)
 
     # Save packed JSON
     bundle = {

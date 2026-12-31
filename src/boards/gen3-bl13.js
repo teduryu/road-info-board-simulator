@@ -37,6 +37,18 @@ export const gen3Bl13Board = {
     paintBrown: "標準 10YR2/1",
     paintGray: "旧B型 5YR6/13",
     blinkHalfPeriodMs: 667, // 45回/分
+    modeLabels: {
+      jiko: "事故 通行止",
+      kasai: "災害 車両通行止",
+      shinnyu: "がけ崩れ 全面通行止",
+      alt: "異常気象 通行規制",
+      sagyo: "維持作業 片側交互通行",
+      kata: "舗装工事 片側通行",
+      koji: "道路工事 車線規制",
+      kosho: "気温 路面凍結",
+      toketsu: "積雪・凍結 チェーン必要",
+      teiden: "濃霧 徐行",
+    },
     docPath: "docs/boards/gen3-bl13.md",
   },
 
@@ -45,14 +57,15 @@ export const gen3Bl13Board = {
     document.getElementById("blShell").setAttribute("fill", isGray ? "#8a4200" : "#1e1c1a");
   },
 
-  render(mode) {
+  render(mode, state) {
+    const isNight = state.timeMode === "night";
     const layer = document.getElementById("blLedLayer");
     layer.innerHTML = "";
     const rows = BL_PRESETS[mode.id] || [];
     if (!rows.length) return;
 
     // BL形仕様: 10mmピッチ 112×96ドット（標準22×19／6〜8字長体22×13）
-    const cacheKey = `bl13_${mode.id}`;
+    const cacheKey = `bl13_${mode.id}_${state.timeMode}`;
     appendCachedLedImage(layer, cacheKey, 423, 131, 334, 284, 112, 96, 4, (ctx, px) => {
       rows.forEach(([str, col], rowIdx) => {
         const chars = Array.from(str);
@@ -68,7 +81,7 @@ export const gen3Bl13Board = {
           if (ch === " " || ch === "　") {
             curX += spW + gap;
           } else {
-            stampSpecGlyph(ctx, fk, ch, curX, rowY, px, col);
+            stampSpecGlyph(ctx, fk, ch, curX, rowY, px, col, isNight);
             curX += cw + gap;
           }
         });

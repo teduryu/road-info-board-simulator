@@ -5,6 +5,7 @@
  * - W600×H2,700×D250mm、15×13ドット×縦4文字（30mmピッチ、3文字時は上詰め）、赤/黄2灯（80回/分）
  */
 
+import { ledTone } from "../core/led-luminance.js";
 import { el } from "../core/svg.js";
 import { LOWER_GLYPHS } from "../data/glyphs-15x13.js";
 
@@ -12,7 +13,7 @@ function circleSubpath(cx, cy, r) {
   return `M${(cx - r).toFixed(1)},${cy.toFixed(1)}a${r},${r} 0 1,0 ${(r * 2).toFixed(1)},0a${r},${r} 0 1,0 ${(-r * 2).toFixed(1)},0`;
 }
 
-function renderMatrix(frameText, colorMode) {
+function renderMatrix(frameText, colorMode, isNight) {
   const layer = document.getElementById("sibMatrixLayer");
   layer.innerHTML = "";
 
@@ -26,8 +27,7 @@ function renderMatrix(frameText, colorMode) {
   const startY0 = 64;
   const charStepY = 88;
   const isOff = colorMode === "off";
-  const litFill = colorMode === "red" ? "#ff3b28" : "#ff9d1a";
-  const litCore = colorMode === "red" ? "#ffd0c4" : "#fff0be";
+  const tone = ledTone(colorMode, isNight);
 
   const offPaths = [];
   const litPaths = [];
@@ -56,8 +56,8 @@ function renderMatrix(frameText, colorMode) {
     layer.appendChild(el("path", { d: offPaths.join(""), fill: "#232a32" }));
   }
   if (litPaths.length) {
-    layer.appendChild(el("path", { d: litPaths.join(""), fill: litFill, opacity: "0.95" }));
-    layer.appendChild(el("path", { d: corePaths.join(""), fill: litCore }));
+    layer.appendChild(el("path", { d: litPaths.join(""), fill: tone.main, opacity: "0.95" }));
+    layer.appendChild(el("path", { d: corePaths.join(""), fill: tone.core }));
   }
 }
 
@@ -85,12 +85,12 @@ export const gen3SibVerticalBoard = {
 
   render(mode, state) {
     const frameText = mode.frames[state.frameIdx % mode.frames.length];
-    renderMatrix(frameText, mode.color);
+    renderMatrix(frameText, mode.color, state.timeMode === "night");
   },
 
   renderFrame(mode, state) {
     const frameText = mode.frames[state.frameIdx % mode.frames.length];
-    renderMatrix(frameText, mode.color);
+    renderMatrix(frameText, mode.color, state.timeMode === "night");
   },
 
   updateLamps(mode, state) {
