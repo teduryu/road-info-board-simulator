@@ -7,6 +7,7 @@
  */
 
 import * as THREE from "three";
+import { SIGN_FONTS } from "../constants.js";
 import { buildTerrainAndVegetation } from "./surroundings-terrain.js";
 import {
   createSeamlessAsphaltPBR,
@@ -215,11 +216,16 @@ function createTunnelNameplateTexture() {
   ctx.fillStyle = "#f2f5f8";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = 'bold 84px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif';
-  ctx.fillText("新 国 見 ト ン ネ ル", w / 2, 126);
+  // ゴナ系（極太・広懐・直線端の角ゴシック）＋わずかな平体で高速・国道トンネル扁額の貫禄を再現
+  ctx.save();
+  ctx.translate(w / 2, 122);
+  ctx.scale(1.05, 1.0);
+  ctx.font = `900 84px ${SIGN_FONTS.gona}`;
+  ctx.fillText("新 国 見 ト ン ネ ル", 0, 0);
+  ctx.restore();
 
   ctx.fillStyle = "#cfd6de";
-  ctx.font = 'bold 40px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
+  ctx.font = `700 38px ${SIGN_FONTS.gona}`;
   ctx.fillText("延 長  1,240 m    ／    2021年3月竣工", w / 2, 224);
 
   const tex = new THREE.CanvasTexture(canvas);

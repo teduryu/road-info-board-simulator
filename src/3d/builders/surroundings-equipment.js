@@ -9,6 +9,7 @@
  */
 
 import * as THREE from "three";
+import { SIGN_FONTS } from "../constants.js";
 
 // ============================================================================
 // 1. 法令・JIS準拠 標識・設備用 高精細 Canvas テクスチャ群
@@ -55,7 +56,7 @@ function createSpeed50Texture() {
 
   // 濃青数字「50」（標識令様式：縦長丸ゴシック調・マンセル7.5PB 2.5/10相当）
   ctx.fillStyle = "#0c3278";
-  ctx.font = "900 248px 'Hiragino Maru Gothic ProN', 'Yu Gothic', 'Arial Rounded MT Bold', sans-serif";
+  ctx.font = `800 248px ${SIGN_FONTS.naaru}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.save();
@@ -96,7 +97,7 @@ function createAuxBegin505ATexture() {
 
   // 上段「ここから」
   ctx.fillStyle = "#14181e";
-  ctx.font = "bold 56px 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif";
+  ctx.font = `700 54px ${SIGN_FONTS.naaru}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText("ここから", w / 2, 74);
@@ -143,7 +144,7 @@ function createAuxCaution510Texture(line1, line2) {
   ctx.stroke();
 
   ctx.fillStyle = "#14181e";
-  ctx.font = "bold 68px 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif";
+  ctx.font = `700 66px ${SIGN_FONTS.naaru}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(line1, w / 2, h * 0.34);
@@ -251,9 +252,9 @@ function createControlCabinetFaceTexture() {
   ctx.strokeRect(72, 80, w - 144, 54);
   ctx.fillStyle = "#eef2f6";
   ctx.textAlign = "center";
-  ctx.font = "bold 21px sans-serif";
+  ctx.font = `700 21px ${SIGN_FONTS.gona}`;
   ctx.fillText("トンネル警報表示板", w / 2, 102);
-  ctx.font = "bold 19px sans-serif";
+  ctx.font = `700 19px ${SIGN_FONTS.gona}`;
   ctx.fillText("ロ ー カ ル 制 御 盤", w / 2, 125);
 
   // 中段 警告ステッカー（JIS Z 9101安全黄黒「高圧危険」）
@@ -263,7 +264,7 @@ function createControlCabinetFaceTexture() {
   ctx.lineWidth = 3;
   ctx.strokeRect(104, 168, w - 208, 42);
   ctx.fillStyle = "#181a1c";
-  ctx.font = "bold 20px sans-serif";
+  ctx.font = `700 20px ${SIGN_FONTS.naaru}`;
   ctx.fillText("⚡ 通電中 危険", w / 2, 196);
 
   // 下部 鎧戸ルーバー換気口（ガラリ）
@@ -280,7 +281,7 @@ function createControlCabinetFaceTexture() {
   ctx.fillStyle = "#e4e6e8";
   ctx.fillRect(118, 700, w - 236, 26);
   ctx.fillStyle = "#222830";
-  ctx.font = "bold 13px monospace";
+  ctx.font = `700 13px ${SIGN_FONTS.specMono}`;
   ctx.fillText("MLIT-TIB-LC01", w / 2, 718);
 
   const tex = new THREE.CanvasTexture(c);
@@ -315,9 +316,9 @@ function createHydrantCabinetTexture() {
   ctx.fillRect(16, 18, w - 32, 96);
   ctx.fillStyle = "#f4f6f8";
   ctx.textAlign = "center";
-  ctx.font = "bold 46px 'Hiragino Kaku Gothic ProN', sans-serif";
+  ctx.font = `800 46px ${SIGN_FONTS.naaru}`;
   ctx.fillText("消 火 栓", w * 0.30, 82);
-  ctx.font = "bold 36px 'Hiragino Kaku Gothic ProN', sans-serif";
+  ctx.font = `700 36px ${SIGN_FONTS.naaru}`;
   ctx.fillText("消火器", w * 0.78, 80);
 
   // 左右扉分割ライン
@@ -337,10 +338,10 @@ function createHydrantCabinetTexture() {
   ctx.fillStyle = "#c21d23";
   ctx.fillRect(46, 156, w * 0.58 - 80, 38);
   ctx.fillStyle = "#f4f6f8";
-  ctx.font = "bold 20px sans-serif";
+  ctx.font = `700 20px ${SIGN_FONTS.naaru}`;
   ctx.fillText("火災時の使い方", w * 0.29, 182);
   ctx.fillStyle = "#181a1c";
-  ctx.font = "bold 16px sans-serif";
+  ctx.font = `700 16px ${SIGN_FONTS.naaru}`;
   ctx.textAlign = "left";
   ctx.fillText("1. 扉を開けノズルを引出す", 56, 224);
   ctx.fillText("2. バルブを開いて放水", 56, 256);
@@ -382,10 +383,10 @@ function createHydrantCabinetTexture() {
   ctx.strokeRect(w * 0.62, 425, w * 0.33, 240);
   ctx.fillStyle = "#c21d23";
   ctx.textAlign = "center";
-  ctx.font = "bold 24px sans-serif";
+  ctx.font = `700 24px ${SIGN_FONTS.naaru}`;
   ctx.fillText("非常通報", w * 0.785, 462);
   ctx.fillStyle = "#181a1c";
-  ctx.font = "bold 17px sans-serif";
+  ctx.font = `700 17px ${SIGN_FONTS.naaru}`;
   ctx.fillText("強く押す", w * 0.785, 490);
   ctx.fillStyle = "#d61f26";
   ctx.beginPath();
@@ -395,7 +396,7 @@ function createHydrantCabinetTexture() {
   ctx.lineWidth = 4;
   ctx.stroke();
   ctx.fillStyle = "#f4f6f8";
-  ctx.font = "bold 34px sans-serif";
+  ctx.font = `800 34px ${SIGN_FONTS.naaru}`;
   ctx.fillText("押", w * 0.785, 582);
 
   const tex = new THREE.CanvasTexture(c);
@@ -420,9 +421,9 @@ function createPortalPushButtonTexture() {
 
   ctx.fillStyle = "#f4f6f8";
   ctx.textAlign = "center";
-  ctx.font = "bold 34px 'Hiragino Kaku Gothic ProN', sans-serif";
+  ctx.font = `800 34px ${SIGN_FONTS.naaru}`;
   ctx.fillText("非常時", w / 2, 70);
-  ctx.font = "bold 32px 'Hiragino Kaku Gothic ProN', sans-serif";
+  ctx.font = `800 32px ${SIGN_FONTS.naaru}`;
   ctx.fillText("押ボタン", w / 2, 114);
 
   // 透明保護カバー＋赤丸ボタン
@@ -436,11 +437,11 @@ function createPortalPushButtonTexture() {
   ctx.lineWidth = 5;
   ctx.stroke();
   ctx.fillStyle = "#f4f6f8";
-  ctx.font = "bold 36px sans-serif";
+  ctx.font = `800 36px ${SIGN_FONTS.naaru}`;
   ctx.fillText("押", w / 2, 247);
 
   ctx.fillStyle = "#f4f6f8";
-  ctx.font = "bold 20px sans-serif";
+  ctx.font = `700 20px ${SIGN_FONTS.naaru}`;
   ctx.fillText("火災・事故通報", w / 2, 360);
 
   const tex = new THREE.CanvasTexture(c);
@@ -537,11 +538,11 @@ function createExitGuideSignTexture(distanceText, arrowRight = false) {
   ctx.fillStyle = "#f4fff8";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = "bold 40px 'Hiragino Kaku Gothic ProN', sans-serif";
+  ctx.font = `800 40px ${SIGN_FONTS.naaru}`;
   ctx.fillText("出口", tx - 38, 62);
-  ctx.font = "bold 22px 'Helvetica Neue', Arial, sans-serif";
+  ctx.font = `800 22px ${SIGN_FONTS.naaru}`;
   ctx.fillText("EXIT", tx + 44, 66);
-  ctx.font = "bold 50px 'Helvetica Neue', Arial, monospace";
+  ctx.font = `800 50px ${SIGN_FONTS.naaru}`;
   ctx.fillText(distanceText, tx, 124);
 
   const tex = new THREE.CanvasTexture(c);
@@ -590,9 +591,9 @@ function createEmergencyPhoneHeaderTexture() {
   ctx.fillStyle = "#f4fff8";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = "bold 40px 'Hiragino Kaku Gothic ProN', sans-serif";
+  ctx.font = `800 40px ${SIGN_FONTS.naaru}`;
   ctx.fillText("非常電話", 204, 54);
-  ctx.font = "bold 30px 'Helvetica Neue', Arial, sans-serif";
+  ctx.font = `800 30px ${SIGN_FONTS.naaru}`;
   ctx.fillText("S O S", 204, 102);
 
   const tex = new THREE.CanvasTexture(c);
@@ -1566,24 +1567,32 @@ function createSlowDownPavementTexture() {
   const ctx = c.getContext("2d");
   ctx.clearRect(0, 0, w, h);
 
-  ctx.fillStyle = "rgba(228, 232, 236, 0.92)";
+  // 溶融式手引き施工（ハンドマーカー）特有の太くやや有機的な手書き書体
+  ctx.fillStyle = "rgba(230, 234, 238, 0.93)";
+  ctx.strokeStyle = "rgba(230, 234, 238, 0.93)";
+  ctx.lineWidth = 10;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = "900 148px 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif";
+  ctx.font = `400 144px ${SIGN_FONTS.pavementHand}`;
 
   // 手前（canvas下部 y=h）から奥（canvas上部 y=0）へ「速」「度」「落」「せ」
+  // 職人による手引き施工のわずかな揺らぎ（傾き・位置の微差）も再現
   const chars = [
-    { ch: "せ", y: h * 0.125 },
-    { ch: "落", y: h * 0.375 },
-    { ch: "度", y: h * 0.625 },
-    { ch: "速", y: h * 0.875 },
+    { ch: "せ", y: h * 0.125, dx: -2, rot: -0.022 },
+    { ch: "落", y: h * 0.375, dx: 3, rot: 0.016 },
+    { ch: "度", y: h * 0.625, dx: -2, rot: 0.018 },
+    { ch: "速", y: h * 0.875, dx: 2, rot: -0.015 },
   ];
-  for (const { ch, y } of chars) {
+  for (const { ch, y, dx, rot } of chars) {
     ctx.save();
-    ctx.translate(w / 2, y);
+    ctx.translate(w / 2 + dx, y);
+    ctx.rotate(rot);
     // PlaneGeometry(0.92, 8.6) でキャンバス縦横比(1:4)に対し実寸縦横比 ≈ 1:9.35 なので
     // 1文字あたり縦2.15m × 横0.78m（縦横比 ≈ 2.75:1）となるよう調整
-    ctx.scale(1.15, 1.32);
+    ctx.scale(1.12, 1.32);
+    ctx.strokeText(ch, 0, 0);
     ctx.fillText(ch, 0, 0);
     ctx.restore();
   }
@@ -1610,14 +1619,20 @@ function createSpeed50PavementTexture() {
   const ctx = c.getContext("2d");
   ctx.clearRect(0, 0, w, h);
 
-  ctx.fillStyle = "rgba(232, 150, 20, 0.92)";
+  // 規制標示「105」最高速度50：手引き溶融式ペイントの独特な手書き数字（橙色）
+  ctx.fillStyle = "rgba(234, 152, 20, 0.93)";
+  ctx.strokeStyle = "rgba(234, 152, 20, 0.93)";
+  ctx.lineWidth = 18;
+  ctx.lineJoin = "round";
+  ctx.lineCap = "round";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = "900 390px 'Hiragino Maru Gothic ProN', 'Yu Gothic', 'Arial Rounded MT Bold', sans-serif";
+  ctx.font = `400 365px ${SIGN_FONTS.pavementHand}`;
 
   ctx.save();
   ctx.translate(w / 2, h / 2);
-  ctx.scale(0.96, 2.38);
+  ctx.scale(0.98, 2.35);
+  ctx.strokeText("50", 0, 0);
   ctx.fillText("50", 0, 0);
   ctx.restore();
 
