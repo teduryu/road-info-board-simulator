@@ -4,91 +4,168 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>日本の道路情報板・トンネル警報表示板シミュレーター</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
-<link rel="stylesheet" href="./styles/main.css">
+<!-- stamp:begin（scripts/stamp.mjs が作る。手で編集しない） -->
+<link rel="stylesheet" href="./styles/main.css?v=6880f796">
+<script type="importmap">
+{
+ "imports": {
+  "./src/boards/gen1-atype.js": "./src/boards/gen1-atype.js?v=5e637414",
+  "./src/boards/gen1-ctype.js": "./src/boards/gen1-ctype.js?v=cd70a333",
+  "./src/boards/gen1-meishin.js": "./src/boards/gen1-meishin.js?v=b5402f4c",
+  "./src/boards/gen1-rollsign.js": "./src/boards/gen1-rollsign.js?v=b5db7291",
+  "./src/boards/gen2-incandescent.js": "./src/boards/gen2-incandescent.js?v=240e854e",
+  "./src/boards/gen3-bl13.js": "./src/boards/gen3-bl13.js?v=73f98a19",
+  "./src/boards/gen3-graphic.js": "./src/boards/gen3-graphic.js?v=abac8200",
+  "./src/boards/gen3-nhl5.js": "./src/boards/gen3-nhl5.js?v=8ec9bb23",
+  "./src/boards/gen3-sib-vertical.js": "./src/boards/gen3-sib-vertical.js?v=0ccc5a54",
+  "./src/boards/gen3-tib-horizontal.js": "./src/boards/gen3-tib-horizontal.js?v=ddb61183",
+  "./src/boards/graphic/labels.js": "./src/boards/graphic/labels.js?v=f9026809",
+  "./src/boards/graphic/shutoko.js": "./src/boards/graphic/shutoko.js?v=41001935",
+  "./src/boards/graphic/toyota-jct.js": "./src/boards/graphic/toyota-jct.js?v=a466fe9d",
+  "./src/boards/index.js": "./src/boards/index.js?v=b98f9ec6",
+  "./src/core/alarm.js": "./src/core/alarm.js?v=0505249f",
+  "./src/core/cycle.js": "./src/core/cycle.js?v=1344fb99",
+  "./src/core/describe.js": "./src/core/describe.js?v=0d322845",
+  "./src/core/led-luminance.js": "./src/core/led-luminance.js?v=01c8f438",
+  "./src/core/led-matrix.js": "./src/core/led-matrix.js?v=f16186e4",
+  "./src/core/modes.js": "./src/core/modes.js?v=21bb5477",
+  "./src/core/night.js": "./src/core/night.js?v=c007360b",
+  "./src/core/sign-text.js": "./src/core/sign-text.js?v=aa0710cd",
+  "./src/core/svg.js": "./src/core/svg.js?v=fd6cdd0f",
+  "./src/core/url-state.js": "./src/core/url-state.js?v=8e548da5",
+  "./src/data/gen1-curtain-paths.js": "./src/data/gen1-curtain-paths.js?v=2f759f76",
+  "./src/data/gen1-lens-paths.js": "./src/data/gen1-lens-paths.js?v=d585d80c",
+  "./src/data/gen2-bulb-glyphs.js": "./src/data/gen2-bulb-glyphs.js?v=36adb96a",
+  "./src/data/glyphs-15x13.js": "./src/data/glyphs-15x13.js?v=51f78d53",
+  "./src/data/kodan-maru-paths.js": "./src/data/kodan-maru-paths.js?v=15c0329f",
+  "./src/data/sign-outlines.js": "./src/data/sign-outlines.js?v=54d2486c",
+  "./src/data/spec-led-fonts.json": "./src/data/spec-led-fonts.json?v=e69bf075",
+  "./src/main.js": "./src/main.js?v=feaf1a0f",
+  "./src/rigs/defs.js": "./src/rigs/defs.js?v=ad988e75",
+  "./src/rigs/gantry.js": "./src/rigs/gantry.js?v=29dad2d6",
+  "./src/rigs/gen1-atype.js": "./src/rigs/gen1-atype.js?v=56eca117",
+  "./src/rigs/gen1-ctype.js": "./src/rigs/gen1-ctype.js?v=84149aba",
+  "./src/rigs/gen1-meishin.js": "./src/rigs/gen1-meishin.js?v=3f902f49",
+  "./src/rigs/gen1-rollsign.js": "./src/rigs/gen1-rollsign.js?v=5f06bed2",
+  "./src/rigs/gen2-incandescent.js": "./src/rigs/gen2-incandescent.js?v=a2c4866b",
+  "./src/rigs/gen3-bl13.js": "./src/rigs/gen3-bl13.js?v=b691dbb4",
+  "./src/rigs/gen3-graphic.js": "./src/rigs/gen3-graphic.js?v=48c8d426",
+  "./src/rigs/gen3-nhl5.js": "./src/rigs/gen3-nhl5.js?v=95c4528b",
+  "./src/rigs/gen3-sib-vertical.js": "./src/rigs/gen3-sib-vertical.js?v=f0a1e9b2",
+  "./src/rigs/gen3-tib-horizontal.js": "./src/rigs/gen3-tib-horizontal.js?v=9f1601a2",
+  "./src/rigs/index.js": "./src/rigs/index.js?v=a45147c3",
+  "./src/ui/board-tabs.js": "./src/ui/board-tabs.js?v=6c205447",
+  "./src/ui/export-svg.js": "./src/ui/export-svg.js?v=72ad2bdc",
+  "./src/ui/info-panel.js": "./src/ui/info-panel.js?v=d44d5159",
+  "./src/ui/motion.js": "./src/ui/motion.js?v=fc722275",
+  "./src/ui/seg-control.js": "./src/ui/seg-control.js?v=4edcf2c4",
+  "./src/ui/size-chart.js": "./src/ui/size-chart.js?v=462bf4fb"
+ }
+}
+</script>
+<!-- stamp:end -->
 </head>
 <body>
 <div class="app-shell">
-  <div class="topbar">
+  <header class="topbar">
     <div class="title-group">
       <h1>日本の道路情報板・トンネル警報表示板シミュレーター</h1>
-      <p id="genSubtitle">第3世代初期型（上段 6×5 固定集合LED ／ 下段 15×13 格子ルーバー4窓 ／ 白熱電球式点滅灯）</p>
+      <p id="genSubtitle"></p>
     </div>
     <div class="topbar-right">
-      <a class="view-3d-link" id="open3dLink" href="./3d/#sagyo/brown/day">3Dモデルを見る（第3世代TIB）</a>
-      <div class="status-pill" id="statusPill">
+      <a class="view-3d-link" id="open3dLink" href="./3d/">トンネル横型を3Dで見る</a>
+      <div class="status-pill" role="status">
         <span class="status-dot" id="statusDot"></span>
-        <span id="statusText">補助表示：トンネル内 作業中</span>
+        <span id="statusText">準備中</span>
       </div>
     </div>
-  </div>
+  </header>
 
-  <div class="gen-bar" id="genSelector" role="tablist" aria-label="世代・形式切替"></div>
+  <div class="gen-bar" id="genSelector" role="tablist" aria-label="板の種類"></div>
 
-  <div class="stage-card" id="stageCard">
-    <svg id="tibSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 590" width="1180" height="590">
+  <div class="stage-card" id="stageCard" role="tabpanel">
+    <svg id="tibSvg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 590" width="1180" height="590" role="img" aria-labelledby="svgTitle" aria-describedby="svgDesc">
       <title id="svgTitle">日本の道路情報板・トンネル警報表示板</title>
+      <desc id="svgDesc"></desc>
       <defs id="svgDefsMount"></defs>
 
       <rect id="svgBg" width="1180" height="590" fill="url(#bgGradDay)"/>
       <g id="rigsMount"></g>
     </svg>
+    <div class="stage-notice" id="stageNotice" role="alert" hidden>
+      <p id="stageNoticeText"></p>
+      <button type="button" class="mode-btn" id="stageNoticeRetry">読み込み直す</button>
+    </div>
+    <noscript><p class="stage-notice">この板を表示するには JavaScript が必要です。</p></noscript>
   </div>
 
   <div class="controls-grid">
-    <div class="panel">
+    <section class="panel" aria-label="表示の切り替え">
       <div id="alarmFlow">
-        <div class="section-label"><span class="badge-red"></span>警報の流れ（通報 → 表示と警報音 → 消滅）</div>
+        <h2 class="section-label"><span class="badge-red"></span>警報の流れ（通報 → 表示と警報音 → 消滅）</h2>
         <div class="btn-row"><button type="button" class="mode-btn" id="reportBtn">通報から見る</button></div>
       </div>
       <div>
-        <div class="section-label"><span class="badge-red"></span><span id="alarmSectionLabel">警報表示（赤色LED・右 赤ランプ点滅）</span></div>
-        <div class="btn-row" id="alarmBtns"></div>
+        <h2 class="section-label"><span class="badge-red"></span><span id="alarmSectionLabel"></span></h2>
+        <div class="btn-row" id="alarmBtns" role="group" aria-labelledby="alarmSectionLabel"></div>
       </div>
       <div>
-        <div class="section-label"><span class="badge-amber"></span><span id="auxSectionLabel">補助表示（橙色LED・左 黄ランプ点滅）</span></div>
-        <div class="btn-row" id="auxBtns"></div>
+        <h2 class="section-label"><span class="badge-amber"></span><span id="auxSectionLabel"></span></h2>
+        <div class="btn-row" id="auxBtns" role="group" aria-labelledby="auxSectionLabel"></div>
       </div>
       <div>
-        <div class="section-label"><span class="badge-off"></span>待機状態</div>
-        <div class="btn-row" id="offBtns"></div>
+        <h2 class="section-label"><span class="badge-off"></span><span id="offSectionLabel">何も出していないとき</span></h2>
+        <div class="btn-row" id="offBtns" role="group" aria-labelledby="offSectionLabel"></div>
       </div>
-    </div>
+    </section>
 
-    <div class="panel">
+    <section class="panel" aria-label="見え方の設定">
+      <div class="option-row" id="variantRow" hidden>
+        <span class="option-title" id="variantOptionTitle"></span>
+        <div class="seg-group" id="variantToggle" role="group" aria-labelledby="variantOptionTitle">
+          <button type="button" class="seg-btn"></button>
+          <button type="button" class="seg-btn"></button>
+        </div>
+      </div>
       <div class="option-row">
-        <span class="option-title" id="blinkOptionTitle">点滅灯（国交省規格 80回/分）</span>
-        <div class="seg-group" id="blinkToggle">
-          <button type="button" class="seg-btn active" data-val="on">点滅</button>
-          <button type="button" class="seg-btn" data-val="solid">常時点灯</button>
+        <span class="option-title" id="blinkOptionTitle"></span>
+        <div class="seg-group" id="blinkToggle" role="group" aria-labelledby="blinkOptionTitle">
+          <button type="button" class="seg-btn" data-val="on">点滅</button>
+          <button type="button" class="seg-btn" data-val="solid">つけたまま</button>
         </div>
       </div>
       <div class="option-row" id="soundRow">
-        <span class="option-title">警報音</span>
-        <div class="seg-group" id="soundToggle">
-          <button type="button" class="seg-btn active" data-val="off">消音</button>
+        <span class="option-title" id="soundOptionTitle">警報音</span>
+        <div class="seg-group" id="soundToggle" role="group" aria-labelledby="soundOptionTitle">
+          <button type="button" class="seg-btn" data-val="off">消音</button>
           <button type="button" class="seg-btn" data-val="on">鳴らす</button>
         </div>
       </div>
       <div class="option-row">
-        <span class="option-title">時間帯・輝度モード</span>
-        <div class="seg-group" id="timeToggle">
-          <button type="button" class="seg-btn active" data-val="day">昼間</button>
-          <button type="button" class="seg-btn" data-val="night">夜間</button>
+        <span class="option-title" id="timeOptionTitle">時間</span>
+        <div class="seg-group" id="timeToggle" role="group" aria-labelledby="timeOptionTitle">
+          <button type="button" class="seg-btn" data-val="day">昼</button>
+          <button type="button" class="seg-btn" data-val="night">夜</button>
         </div>
       </div>
-      <div class="option-row">
-        <span class="option-title" id="paintOptionTitle">筐体塗装仕様</span>
-        <div class="seg-group" id="paintToggle">
-          <button type="button" class="seg-btn active" data-val="brown" id="paintBrownBtn">景観ブラウン</button>
-          <button type="button" class="seg-btn" data-val="gray" id="paintGrayBtn">標準N7.0</button>
+      <div class="option-row" id="paintRow">
+        <span class="option-title" id="paintOptionTitle"></span>
+        <div class="seg-group" id="paintToggle" role="group" aria-labelledby="paintOptionTitle">
+          <button type="button" class="seg-btn" data-val="brown"></button>
+          <button type="button" class="seg-btn" data-val="gray"></button>
         </div>
       </div>
-      <button type="button" class="export-btn" id="downloadSvgBtn">現在の表示状態をSVGでダウンロード</button>
-    </div>
+      <button type="button" class="action-btn" id="downloadSvgBtn">いまの絵をSVGで保存</button>
+    </section>
   </div>
+
+  <details class="panel info-panel" id="infoPanel">
+    <summary>この板の仕様と出典</summary>
+    <dl class="spec-list" id="specList"></dl>
+    <h3 class="info-heading">出典</h3>
+    <ul class="source-list" id="sourceList"></ul>
+    <a class="doc-link" id="docLink" href="https://github.com/teduryu/road-info-board-simulator/tree/main/docs" target="_blank" rel="noopener">くわしい資料をGitHubで読む</a>
+  </details>
 
   <section class="panel size-panel" aria-labelledby="sizeTitle">
     <h2 class="size-title" id="sizeTitle">実際の大きさ</h2>
@@ -103,8 +180,8 @@
   </section>
 </div>
 
-<div class="toast" id="toast"></div>
-
-<script type="module" src="./src/main.js"></script>
+<div class="toast" id="toast" role="status"></div>
+<!-- stamp:entry -->
+<script type="module" src="./src/main.js?v=feaf1a0f"></script>
 </body>
 </html>

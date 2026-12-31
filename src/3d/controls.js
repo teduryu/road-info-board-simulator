@@ -1,7 +1,7 @@
 /**
  * 3Dビューア カメラ・マウス操作コントローラ
  *
- * 改善ポイント:
+ * 操作の決めごと:
  * - 地上高約5mの表示板を下から見上げられるよう maxPolarAngle 制限を撤廃し、
  *   代わりに物理的な地面高さクランプ（y >= 0.45m）で地中潜り込みを防止
  * - zoomToCursor 有効化により、マウスカーソル位置へ向かって直感的にズーム
@@ -12,6 +12,7 @@
 
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { onReducedMotionChange, prefersReducedMotion } from "../ui/motion.js";
 
 const GROUND_MIN_Y = 0.45;
 const TARGET_BOUNDS = {
@@ -33,12 +34,16 @@ export function createCameraController({
   domElement,
   container,
   presets,
-  initialPreset = "threeQuarter",
+  presetKeys,
+  initialPreset,
   onDirty,
   onPresetChange,
+  onSettle,
 }) {
   const controls = new OrbitControls(camera, domElement);
-  controls.enableDamping = true;
+  // 動きを減らす設定の端末では、手を離したあとの滑りをなくす
+  controls.enableDamping = !prefersReducedMotion();
+  onReducedMotionChange((reduce) => { controls.enableDamping = !reduce; });
   controls.dampingFactor = 0.11;
   controls.rotateSpeed = 0.85;
   controls.panSpeed = 0.9;
@@ -106,21 +111,38 @@ export function createCameraController({
     const { onEnd } = drive;
     drive = null;
     if (onEnd) onEnd();
+    onSettle();
   };
   let focusObjects = [];
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
 
   const notifyDirty = () => {
-    if (onDirty) onDirty();
+    onDirty();
   };
 
   const releasePreset = () => {
+    if (!heldPreset) return;
     heldPreset = null;
+    onPresetChange(null);
   };
+
+  function jumpTo(pos, target, fov) {
+    camAnim = null;
+    setFov(fov);
+    camera.position.copy(pos);
+    controls.target.copy(target);
+    controls.update();
+    notifyDirty();
+    onSettle();
+  }
 
   function startTransition(endPos, endTarget, duration = 0.55, endFov = camera.fov) {
     stopDrive();
+    if (prefersReducedMotion()) {
+      jumpTo(endPos, endTarget, endFov);
+      return;
+    }
     camAnim = {
       startPos: camera.position.clone(),
       endPos: endPos.clone(),
@@ -137,17 +159,12 @@ export function createCameraController({
   function moveToPreset(presetKey, instant = false) {
     const p = presets[presetKey];
     if (!p) return;
-    if (onPresetChange) onPresetChange(presetKey);
     stopDrive();
     heldPreset = presetKey;
+    onPresetChange(presetKey);
     const framed = framePreset(p);
     if (instant) {
-      camAnim = null;
-      setFov(framed.fov);
-      camera.position.copy(framed.pos);
-      controls.target.copy(framed.target);
-      controls.update();
-      notifyDirty();
+      jumpTo(framed.pos, framed.target, framed.fov);
       return;
     }
     startTransition(
@@ -198,7 +215,10 @@ export function createCameraController({
     stopDrive();
     notifyDirty();
   });
-  controls.addEventListener("change", notifyDirty);
+  controls.addEventListener("change", () => {
+    notifyDirty();
+    onSettle();
+  });
 
   // ダブルクリック注視時の視覚リップル表示
   function spawnFocusRipple(clientX, clientY) {
@@ -248,9 +268,8 @@ export function createCameraController({
     }
   });
 
-  // キーボード操作（R/Homeで視点リセット、1-8でプリセット切替、WASD/矢印で水平移動）
+  // キーボード操作（R/Homeで初めの視点、数字で視点切替、WASD/矢印で水平移動、E/Qで上下）
   const heldKeys = new Set();
-  const presetKeys = Object.keys(presets);
   const moveKeys = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyQ", "KeyE"]);
 
   const isTypingTarget = (el) => {
@@ -262,6 +281,8 @@ export function createCameraController({
   window.addEventListener("keydown", (e) => {
     if (isTypingTarget(document.activeElement)) return;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
+    // 操作パネルの中を矢印やHomeで送っているときは、視点を動かさない
+    if (document.activeElement?.closest(".panel-body") && !e.code.startsWith("Key") && !e.code.startsWith("Digit")) return;
 
     if (e.code === "KeyR" || e.code === "Home") {
       e.preventDefault();
@@ -269,13 +290,10 @@ export function createCameraController({
       return;
     }
 
-    if (e.key >= "1" && e.key <= "9") {
-      const idx = Number(e.key) - 1;
-      if (idx < presetKeys.length) {
-        e.preventDefault();
-        moveToPreset(presetKeys[idx], false);
-        return;
-      }
+    if (Object.hasOwn(presetKeys, e.key)) {
+      e.preventDefault();
+      moveToPreset(presetKeys[e.key], false);
+      return;
     }
 
     if (moveKeys.has(e.code)) {
@@ -332,7 +350,10 @@ export function createCameraController({
       camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
       controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
       setFov(THREE.MathUtils.lerp(camAnim.startFov, camAnim.endFov, ease));
-      if (u >= 1) camAnim = null;
+      if (u >= 1) {
+        camAnim = null;
+        onSettle();
+      }
       changed = true;
     }
 
@@ -372,6 +393,7 @@ export function createCameraController({
         camera.position.add(tmpDelta);
         controls.target.add(tmpDelta);
         changed = true;
+        onSettle();
       }
     }
 
@@ -411,6 +433,18 @@ export function createCameraController({
     startDrive,
     stopDrive,
     getDrive: () => (drive ? { z: drive.z, speed: drive.speed } : null),
+    /** URLに残す視点。選んだ視点のままならその名前、動かしたなら位置と注視点（初めの視点なら空） */
+    getView() {
+      if (heldPreset) return heldPreset === initialPreset ? {} : { preset: heldPreset };
+      return { camera: [...camera.position.toArray(), ...controls.target.toArray(), camera.fov] };
+    },
+    /** @param {number[]} view 位置と注視点の6つの値。7つ目は画角（省くと標準） */
+    setCamera(view) {
+      stopDrive();
+      releasePreset();
+      const fov = THREE.MathUtils.clamp(view[6] ?? DEFAULT_FOV, 15, 90);
+      jumpTo(new THREE.Vector3(...view.slice(0, 3)), new THREE.Vector3(...view.slice(3, 6)), fov);
+    },
     /** 画面の大きさや向きが変わったとき、縦横比に合わせ直す */
     handleResize() {
       if (drive) setFov(widenFov(drive.fov, drive.minHfov));

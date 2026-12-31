@@ -40,13 +40,7 @@ export const RIG_SVG = `
           <g id="sibReflector">
           <rect x="504" y="188" width="52" height="212" rx="2" fill="#f5b800" stroke="#7a5800" stroke-width="1.3"/>
           <rect x="506.5" y="190.5" width="47" height="207" rx="1" fill="none" stroke="#ffe066" stroke-width="0.8" opacity="0.55"/>
-          <g fill="#161616" font-family="'Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo',sans-serif" font-weight="800" font-size="31" text-anchor="middle">
-            <text x="530" y="227">ト</text>
-            <text x="530" y="266">ン</text>
-            <text x="530" y="305">ネ</text>
-            <text x="530" y="344">ル</text>
-            <text x="530" y="383">内</text>
-          </g>
+          <g id="sibReflectorText"></g>
           </g>
 
           <!-- Main Vertical SIB Housing (W600×H2700 @ 0.175px/mm = 105×472px, x=560..665, y=46..518) -->

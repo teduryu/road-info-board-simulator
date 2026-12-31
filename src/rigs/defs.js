@@ -162,11 +162,6 @@ export const SVG_DEFS = `
   <stop offset="50%" stop-color="#35383a"/>
   <stop offset="100%" stop-color="#26282a"/>
 </linearGradient>
-<linearGradient id="gen1FrameMatte" x1="0" y1="0" x2="0" y2="1">
-  <stop offset="0%" stop-color="#353436"/>
-  <stop offset="50%" stop-color="#262527"/>
-  <stop offset="100%" stop-color="#1b1a1c"/>
-</linearGradient>
 
 <!-- Gen 2: Single-Color Incandescent Tungsten Bulb Matrix (6W / 1.5W Clear Glass Bulbs) -->
 <radialGradient id="bulbGlowWarmDay" cx="50%" cy="50%" r="50%">
@@ -443,6 +438,16 @@ export const SVG_DEFS = `
 <filter id="dropShadow" x="-8%" y="-8%" width="118%" height="122%">
   <feDropShadow dx="0" dy="9" stdDeviation="10" flood-color="#1a1416" flood-opacity="0.24"/>
 </filter>
+<!-- A型字幕式の注意灯 -->
+<radialGradient id="gen1aLampLit" cx="50%" cy="50%" r="70%">
+  <stop offset="0%" stop-color="#fff8cf"/>
+  <stop offset="45%" stop-color="#ffd43a"/>
+  <stop offset="100%" stop-color="#f0a500"/>
+</radialGradient>
+<!-- A型透光式のレンズの継ぎ目（25mm間隔） -->
+<pattern id="gen1tLensGrid" width="2.6" height="2.6" patternUnits="userSpaceOnUse">
+  <path d="M0,0H2.6M0,0V2.6" stroke="#0a0a0b" stroke-width="0.9" fill="none" opacity="0.42"/>
+</pattern>
 <!-- 夜に、光らない部分だけを暗くする（src/core/night.js） -->
 <filter id="nightPaint" filterUnits="userSpaceOnUse" x="-400" y="-200" width="2000" height="1100" color-interpolation-filters="sRGB"><feColorMatrix values="0.36 0 0 0 0  0 0.38 0 0 0  0 0 0.44 0 0  0 0 0 1 0"/></filter>
 <filter id="nightReflective" filterUnits="userSpaceOnUse" x="-400" y="-200" width="2000" height="1100" color-interpolation-filters="sRGB"><feColorMatrix values="0.62 0 0 0 0  0 0.62 0 0 0  0 0 0.62 0 0  0 0 0 1 0"/></filter>

@@ -10,7 +10,9 @@
 
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { DIM, SIGN_FONTS } from "../constants.js";
+import { DIM } from "../constants.js";
+import { GONA_700 } from "../../data/sign-outlines-3d.js";
+import { fillSignText } from "../canvas-text.js";
 
 function addMesh(parent, geo, mat, x, y, z, shadow = true) {
   const m = new THREE.Mesh(geo, mat);
@@ -99,10 +101,8 @@ function createPanelNameplateTexture() {
   ctx.fillStyle = "#15171a";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = `700 58px ${SIGN_FONTS.gona}`;
-  ctx.fillText("機 側 操 作 盤", 256, 56);
-  ctx.font = `700 26px ${SIGN_FONTS.gona}`;
-  ctx.fillText("建設省 関東地方建設局", 256, 112);
+  fillSignText(ctx, GONA_700, 58, "機 側 操 作 盤", 256, 56);
+  fillSignText(ctx, GONA_700, 26, "建設省 関東地方建設局", 256, 112);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;

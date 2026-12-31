@@ -11,10 +11,10 @@
  */
 import { PORTAL_Z } from "./layout.js";
 
-export const SVG_SCALE = 0.390 / 176; // ≈ 0.002215909 m per SVG unit
-export const SVG_CX = 690;
-export const SVG_CY = 292;
-export const HOUSING_CENTER_Y = 5.18; // 下の腕の下端が 約4.53m（道路建築限界4.5m以上）になる高さ
+const SVG_SCALE = 0.390 / 176; // ≈ 0.002215909 m per SVG unit
+const SVG_CX = 690;
+const SVG_CY = 292;
+const HOUSING_CENTER_Y = 5.18; // 下の腕の下端が 約4.53m（道路建築限界4.5m以上）になる高さ
 
 export const svgToX = (sx) => (sx - SVG_CX) * SVG_SCALE;
 export const svgToY = (sy) => HOUSING_CENTER_Y - (sy - SVG_CY) * SVG_SCALE;
@@ -47,7 +47,6 @@ export const DIM = {
   bendR: 0.006, // 板金の曲げ外R
   hem: 0.015, // 板端の折り返し幅
 
-  faceBottomY: svgToY(522),
   seamY: svgToY(260),
 
   // 深型サンバイザー（庇）: 上端 225mm 突出、下端 55mm 突出の傾斜側板
@@ -201,40 +200,4 @@ export const CAMERA_PRESETS = {
     pos: [1.55, 3.25, PORTAL_Z + 24.0],
     target: [2.20, 4.05, PORTAL_Z + 6.0],
   },
-};
-
-/**
- * 3Dモデル内 標識・銘板・路面標示用フォントファミリー定義
- * - naaru: 写研ナール（公団丸ゴシック）系 — 道路標識・補助標識・非常設備表示
- * - gona:  写研ゴナ（極太広懐角ゴシック）系 — トンネル坑口扁額・管理銘板・制御盤
- * - pavementHand: 溶融式手引き施工の独特な手書き書体 — 路面標示（速度落せ・50）
- */
-export const SIGN_FONTS = {
-  naaru: '"M PLUS Rounded 1c", "Hiragino Maru Gothic ProN", "Kosugi Maru", sans-serif',
-  gona: '"Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif',
-  pavementHand: '"Yusei Magic", "Klee One", "Hiragino Kaku Gothic ProN", sans-serif',
-  specMono: '"Zen Kaku Gothic New", "BIZ UDGothic", monospace',
-};
-
-/**
- * 3Dビューア 時代考証シナリオ定義（将来の時代切替・路線拡張用ベースメタデータ）
- * - 時代設定: 2000年（平成12年）春 — 中央省庁再編（2001年1月）直前の建設省直轄国道
- * - 対比構造: 1970年（昭和45年・高度経済成長期）開通の築30年トンネルに、
- *             2000年3月に最新鋭LED横型警報表示板（標準グレーN7.0）が新設された直後
- */
-export const SCENARIO_2000 = {
-  eraYear: 2000,
-  eraLabel: "平成12年（2000年）春",
-  administrator: "建設省 関東地方建設局",
-  office: "国見国道工事事務所",
-  routeName: "一般国道508号（国見峠）",
-  tunnelName: "国見トンネル",
-  tunnelOpenedYear: 1970,
-  tunnelLengthMeters: 1240,
-  kilopost: "KP 14.2",
-  tibInstalled: "平成12年3月",
-  tibCode: "TIB-03-A",
-  climate: "非積雪・山間部",
-  tunnelLighting: "低圧ナトリウムランプ（SOX・単色橙光）",
-  streetLighting: "コブラヘッド型 高圧ナトリウムランプ（HPS・黄金橙光）",
 };

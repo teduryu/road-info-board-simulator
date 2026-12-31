@@ -5,14 +5,12 @@
  * - W600×H2,700×D250mm（名古屋電機工業の公表寸法。仕様書に外形の数値はない）、15×13ドット×縦4文字（30mmピッチ、3文字時は上詰め）、赤/黄2灯（80回/分）
  */
 
+import { describeLamp, describeText } from "../core/describe.js";
 import { dimUnlitLamp } from "../core/night.js";
 import { ledTone } from "../core/led-luminance.js";
-import { el } from "../core/svg.js";
+import { drawSignText } from "../core/sign-text.js";
+import { dotPath, el } from "../core/svg.js";
 import { LOWER_GLYPHS } from "../data/glyphs-15x13.js";
-
-function circleSubpath(cx, cy, r) {
-  return `M${(cx - r).toFixed(1)},${cy.toFixed(1)}a${r},${r} 0 1,0 ${(r * 2).toFixed(1)},0a${r},${r} 0 1,0 ${(-r * 2).toFixed(1)},0`;
-}
 
 function renderMatrix(frameText, colorMode, isNight) {
   const layer = document.getElementById("sibMatrixLayer");
@@ -44,10 +42,10 @@ function renderMatrix(frameText, colorMode, isNight) {
         const cy = yBase + r * cellY + cellY / 2;
         const on = !isOff && row[c] === "#";
         if (on) {
-          litPaths.push(circleSubpath(cx, cy, 2.2));
-          corePaths.push(circleSubpath(cx, cy, 1.0));
+          litPaths.push(dotPath(cx, cy, 2.2));
+          corePaths.push(dotPath(cx, cy, 1.0));
         } else {
-          offPaths.push(circleSubpath(cx, cy, 1.45));
+          offPaths.push(dotPath(cx, cy, 1.45));
         }
       }
     }
@@ -66,21 +64,43 @@ export const gen3SibVerticalBoard = {
   id: "gen3-sib",
   meta: {
     shortName: "第3世代・縦型SIB",
-    tabTag: "第3世代・SIB",
-    tabTitle: "縦型トンネル情報板（坑口用）",
-    tabSub: "国交省R3.3＋名古屋電機実機 ／ W600×H2700・15×13縦4字・赤黄2灯＋黄反射板",
-    subtitle: "第3世代・縦型トンネル情報板 補助警報表示板 SIB（国交省R3.3＋名古屋電機実機：W600×H2,700・15×13縦4文字・赤黄2灯80回/分・黄地トンネル内反射板）",
-    alarmLabel: "警報表示（赤色15×13縦4字・上段 赤点滅灯）",
-    auxLabel: "補助表示（橙色15×13縦4字・下段 黄点滅灯）",
-    blinkTitle: "点滅灯（国交省R3.3規格 80回/分）",
-    paintBrown: "黒半艶＋黒柱",
-    paintGray: "標準N7.0柱",
+    tabTag: "第3世代",
+    tabTitle: "トンネル縦型（SIB）",
+    tabSub: "トンネルの入口に立つ、縦長の板",
+    summary: "トンネルの入口に立ち、中の事故や火災、作業を縦書きで知らせる板です。警報のときは音も鳴ります。",
+    alarmLabel: "警報の表示（赤い文字）",
+    auxLabel: "作業・注意の表示（橙の文字）",
+    blinkTitle: "点滅灯（上が赤、下が黄 80回/分）",
+    paintTitle: "支柱の色",
+    paintBrown: "黒",
+    paintGray: "標準の灰色",
+    defaultPaint: "gray",
     blinkHalfPeriodMs: 375, // 80回/分
     supportsAltFrames: true,
     hasAlarmFlow: true,
     size: { w: 600, h: 2700, color: "#1b1f25" },
     docPath: "docs/boards/gen3-sib-vertical.md",
+    specs: [
+      ["外形", "幅600×高さ2,700×奥行250mm"],
+      ["文字", "縦に4文字。1文字15×13粒、間隔30mm"],
+      ["点滅灯", "赤と黄。毎分80回"],
+      ["警報音", "警報のときだけ鳴り、5分以内に自動で止まる"],
+      ["決めた値", "交互表示の間隔（1.5秒）、警報音の長さ（20秒）"],
+    ],
+    sources: [
+      { label: "国土交通省「道路トンネル非常用設備 機器仕様書」（令和3年3月）", url: "https://www.mlit.go.jp/tec/it/denki/kikisiyou/touitusiyou_08tnhijouyouR0303.pdf" },
+      { label: "名古屋電機工業の製品ページ（外形寸法）", url: "https://www.nagoya-denki.co.jp/products/local-2/" },
+    ],
   },
+
+  init() {
+    const panel = document.getElementById("sibReflectorText");
+    Array.from("トンネル内").forEach((ch, i) => {
+      drawSignText(panel, "zenBold", ch, { x: 530, y: 216 + i * 39, size: 32, fill: "#161616", anchor: "middle", baseline: "middle" });
+    });
+  },
+
+  describe: (mode, state) => `黄色い板に「トンネル内」。${describeText([mode.frames.map((t) => t.trim()).join("」と「")])}${describeLamp(mode.color === "red" ? "上の赤い点滅灯" : mode.color === "amber" ? "下の黄色い点滅灯" : "点滅灯", mode.color !== "off", state.blinkMode)}`,
 
   updatePaint(isGray) {
     document.getElementById("sibMast").setAttribute("fill", isGray ? "url(#mastGradGray)" : "url(#mastGradBrown)");

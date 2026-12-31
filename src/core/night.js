@@ -9,8 +9,12 @@
 const FILTERS = { paint: "url(#nightPaint)", reflective: "url(#nightReflective)" };
 
 /** 機種ごとの、光る部分（unlit の対象から外す）と、反射する部分 */
-const RIG_PARTS = {
+export const RIG_PARTS = {
   gen1: { lit: "#gen1-lamp-left, #gen1-lamp-right, #gen1HeaderBg, #gen1HeaderText, #gen1FilmWindows" },
+  // 照明のない板。夜は車の灯りを返す表示板だけを、少し明るく見せる
+  gen1c: { lit: "", reflective: "#gen1cPlates" },
+  gen1a: { lit: "#gen1aWindows, #gen1aLampsL, #gen1aLampsR" },
+  gen1t: { lit: "#gen1tWindows" },
   gen1meishin: { lit: "#gen1m-lamp-left, #gen1m-lamp-right, #gen1mHeaderBg, #gen1mHeaderText, #gen1mFilmWindows" },
   gen2: { lit: "#gen2LampBlocks" },
   gen3: { lit: "#lamp-yellow, #lamp-red, #upperLedDots, #lowerWindowsContainer" },
@@ -42,7 +46,7 @@ export function markUnlitParts(boardId) {
   const rig = document.getElementById(`rig-${boardId}`);
   const parts = RIG_PARTS[boardId];
   if (!rig || !parts) return;
-  rig.querySelectorAll(parts.lit).forEach((n) => { n.dataset.lit = ""; });
+  if (parts.lit) rig.querySelectorAll(parts.lit).forEach((n) => { n.dataset.lit = ""; });
   if (parts.reflective) rig.querySelectorAll(parts.reflective).forEach((n) => { n.dataset.night = "reflective"; });
   const isSpecial = (n) => n.matches("[data-lit], [data-night]") || n.querySelector("[data-lit], [data-night]") !== null;
   wrapRuns(rig, isSpecial);

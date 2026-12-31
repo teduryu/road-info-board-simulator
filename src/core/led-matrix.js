@@ -7,32 +7,41 @@
 import { ledTone } from "./led-luminance.js";
 import { el } from "./svg.js";
 
-let specLedFonts = {};
+let specLedFonts = null;
+let loading = null;
 const decodedCache = new Map();
 const renderedImgCache = new Map();
 
+export const isLedFontReady = () => specLedFonts !== null;
+
 /**
- * 固定ドットフォントJSONを非同期で読み込む
+ * 固定ドットフォントを読み込む。使う機種を初めて開いたときに呼び、失敗したら次に呼んだときに読み直す
  */
-export async function loadSpecLedFonts() {
-  const url = new URL("../data/spec-led-fonts.json", import.meta.url);
-  const res = await fetch(url);
-  if (!res.ok) {
-    throw new Error(`Failed to load spec-led-fonts.json (${res.status})`);
-  }
-  specLedFonts = await res.json();
-  decodedCache.clear();
-  renderedImgCache.clear();
-  return specLedFonts;
+export function loadSpecLedFonts() {
+  loading ??= (async () => {
+    // 字形だけ古いまま残ることがないよう、毎回サーバーに新しいものがないか確かめる
+    const res = await fetch(new URL("../data/spec-led-fonts.json", import.meta.url), { cache: "no-cache" });
+    if (!res.ok) throw new Error(`Failed to load spec-led-fonts.json (${res.status})`);
+    specLedFonts = await res.json();
+  })().catch((err) => {
+    loading = null;
+    throw err;
+  });
+  return loading;
+}
+
+/** テスト用: 読み込みを経ずに字形データを渡す */
+export function setSpecLedFonts(data) {
+  specLedFonts = data;
 }
 
 /**
  * 指定フォントキー・文字の1bitビットマップをデコードして返す
  */
-export function getSpecGlyph(fontKey, ch) {
+function getSpecGlyph(fontKey, ch) {
   const k = `${fontKey}|${ch}`;
   if (decodedCache.has(k)) return decodedCache.get(k);
-  const f = specLedFonts[fontKey];
+  const f = specLedFonts?.[fontKey];
   if (!f || !f.g[ch]) return null;
   const bin = atob(f.g[ch]);
   const total = f.w * f.h;
@@ -48,7 +57,7 @@ export function getSpecGlyph(fontKey, ch) {
 /**
  * 消灯ドットと水平ルーバー陰影を備えたLED表示面Canvasを生成する
  */
-export function createLedMatrixCanvas(gridW, gridH, pxPerDot) {
+function createLedMatrixCanvas(gridW, gridH, pxPerDot) {
   const c = document.createElement("canvas");
   c.width = gridW * pxPerDot;
   c.height = gridH * pxPerDot;
@@ -77,7 +86,7 @@ export function createLedMatrixCanvas(gridW, gridH, pxPerDot) {
 /**
  * 点灯LEDドット1粒（ハロー＋レンズ＋中心ハイライト）を描画する
  */
-export function stampLitDot(ctx, gx, gy, pxPerDot, tone) {
+function stampLitDot(ctx, gx, gy, pxPerDot, tone) {
   const cx = gx * pxPerDot + pxPerDot * 0.5;
   const cy = gy * pxPerDot + pxPerDot * 0.5;
   const r = pxPerDot * 0.48;
@@ -94,7 +103,10 @@ export function stampLitDot(ctx, gx, gy, pxPerDot, tone) {
  */
 export function stampSpecGlyph(ctx, fontKey, ch, ox, oy, pxPerDot, colorKey, isNight) {
   const g = getSpecGlyph(fontKey, ch);
-  if (!g) return 0;
+  if (!g) {
+    console.warn(`LED字形（${fontKey}）にない文字です: ${ch}`);
+    return 0;
+  }
   const tone = ledTone(colorKey, isNight);
   for (let r = 0; r < g.h; r++) {
     const rowOff = r * g.w;
@@ -111,6 +123,7 @@ export function stampSpecGlyph(ctx, fontKey, ch, ox, oy, pxPerDot, colorKey, isN
  * LEDマトリクス画像をキャッシュ付きでSVGの<image>要素として配置する
  */
 export function appendCachedLedImage(parent, cacheKey, x, y, w, h, gridW, gridH, pxPerDot, drawCallback) {
+  if (!isLedFontReady()) return; // 字形が届いたら描き直される
   let url = renderedImgCache.get(cacheKey);
   if (!url) {
     const { c, ctx } = createLedMatrixCanvas(gridW, gridH, pxPerDot);

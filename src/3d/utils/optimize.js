@@ -78,8 +78,9 @@ function prepareGeometryForMerge(mesh, invRootMatrix, targetAttrs, forceNonIndex
  * @param {object} [options]
  * @param {Set<THREE.Object3D>} [options.skipObjects] サブツリーごと統合対象外にするオブジェクト群
  * @param {string} [options.label] 統合メッシュ名の接頭辞
+ * @param {number} [options.chunkZ] 奥行き方向にこの長さ[m]ごとに分けて統合する（視界の外の区間を描かずに済ませるため）
  */
-export function mergeStaticMeshes(root, { skipObjects = new Set(), label = "MergedStatic" } = {}) {
+export function mergeStaticMeshes(root, { skipObjects = new Set(), label = "MergedStatic", chunkZ = Infinity } = {}) {
   root.updateWorldMatrix(true, true);
   const invRootMatrix = root.matrixWorld.clone().invert();
 
@@ -92,6 +93,12 @@ export function mergeStaticMeshes(root, { skipObjects = new Set(), label = "Merg
   });
 
   const buckets = new Map();
+  const center = new THREE.Vector3();
+  const chunkOf = (mesh) => {
+    if (chunkZ === Infinity) return 0;
+    mesh.geometry.computeBoundingSphere();
+    return Math.floor(center.copy(mesh.geometry.boundingSphere.center).applyMatrix4(mesh.matrixWorld).z / chunkZ);
+  };
 
   function collect(obj) {
     if (skipObjects.has(obj)) return;
@@ -99,7 +106,7 @@ export function mergeStaticMeshes(root, { skipObjects = new Set(), label = "Merg
       const mat = obj.material;
       if (mat && !Array.isArray(mat) && obj.geometry && obj.geometry.attributes?.position) {
         const attrs = CORE_ATTRS.filter((a) => Boolean(obj.geometry.attributes[a]));
-        const key = `${mat.uuid}|${obj.castShadow ? 1 : 0}|${obj.receiveShadow ? 1 : 0}|${attrs.join(",")}`;
+        const key = `${mat.uuid}|${obj.castShadow ? 1 : 0}|${obj.receiveShadow ? 1 : 0}|${attrs.join(",")}|${chunkOf(obj)}`;
         let bucket = buckets.get(key);
         if (!bucket) {
           bucket = {
@@ -195,6 +202,81 @@ export function mergeStaticMeshes(root, { skipObjects = new Set(), label = "Merg
   pruneEmpty(root);
 
   return { mergedMeshCount, mergedBucketCount };
+}
+
+/**
+ * 道沿いに並ぶ InstancedMesh（木、草、道路鋲など）を、奥行き方向に chunkZ[m] ごとに分ける
+ *
+ * 1つにまとめたままだと、1本でも視界に入れば全部を描くことになる
+ */
+export function splitInstancedMeshes(root, chunkZ) {
+  root.updateWorldMatrix(true, true);
+  const meshes = [];
+  root.traverse((obj) => { if (obj.isInstancedMesh) meshes.push(obj); });
+  const matrix = new THREE.Matrix4();
+  const color = new THREE.Color();
+  const worldPos = new THREE.Vector3();
+
+  meshes.forEach((mesh) => {
+    // 素子ごとの属性をジオメトリに持つものは分けられない
+    if (Object.values(mesh.geometry.attributes).some((a) => a.isInstancedBufferAttribute)) return;
+    const chunks = new Map();
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, matrix);
+      worldPos.setFromMatrixPosition(matrix).applyMatrix4(mesh.matrixWorld);
+      const key = Math.floor(worldPos.z / chunkZ);
+      if (!chunks.has(key)) chunks.set(key, []);
+      chunks.get(key).push(i);
+    }
+    if (chunks.size < 2) return;
+    chunks.forEach((indices) => {
+      const part = new THREE.InstancedMesh(mesh.geometry, mesh.material, indices.length);
+      part.name = mesh.name;
+      part.castShadow = mesh.castShadow;
+      part.receiveShadow = mesh.receiveShadow;
+      part.renderOrder = mesh.renderOrder;
+      part.customDepthMaterial = mesh.customDepthMaterial;
+      part.position.copy(mesh.position);
+      part.quaternion.copy(mesh.quaternion);
+      part.scale.copy(mesh.scale);
+      indices.forEach((src, i) => {
+        mesh.getMatrixAt(src, matrix);
+        part.setMatrixAt(i, matrix);
+        if (mesh.instanceColor) {
+          mesh.getColorAt(src, color);
+          part.setColorAt(i, color);
+        }
+      });
+      part.computeBoundingSphere();
+      mesh.parent.add(part);
+    });
+    mesh.parent.remove(mesh);
+    mesh.dispose();
+  });
+}
+
+/** これより離れると、LED1粒は画面で数ピクセルになる */
+const LED_DETAIL_DISTANCE = 2.4;
+
+/**
+ * 砲弾型LEDの粒。近くでは丸いドーム、離れたら面の少ない形で描く
+ * @param {THREE.InstancedMesh} inst nearGeo で作ったもの
+ * @param {number} radius 粒の半径
+ * @param {THREE.Vector3} center 表示面の中心
+ */
+export function createLedDetail(inst, radius, center) {
+  const near = inst.geometry;
+  const far = new THREE.SphereGeometry(radius, 6, 2, 0, Math.PI * 2, 0, Math.PI * 0.65).rotateX(Math.PI / 2);
+  Object.entries(near.attributes).forEach(([name, attr]) => {
+    if (attr.isInstancedBufferAttribute) far.setAttribute(name, attr);
+  });
+  /** @returns {boolean} 形が変わったか */
+  return (cameraPosition) => {
+    const next = cameraPosition.distanceTo(center) < LED_DETAIL_DISTANCE ? near : far;
+    if (inst.geometry === next) return false;
+    inst.geometry = next;
+    return true;
+  };
 }
 
 /**

@@ -8,15 +8,10 @@
  */
 
 import * as THREE from "three";
-import { PAINT_PALETTES, SIGN_FONTS } from "./constants.js";
-
-function makePrng(seedInit) {
-  let s = seedInit;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return (s - 1) / 2147483646;
-  };
-}
+import { PAINT_PALETTES } from "./constants.js";
+import { GONA_700 } from "../data/sign-outlines-3d.js";
+import { fillSignText } from "./canvas-text.js";
+import { makePrng } from "./utils/random.js";
 
 function createPowderCoatBumpTexture() {
   const size = 256;
@@ -361,11 +356,9 @@ function createNameplateTexture() {
   ctx.fillStyle = "#d5dbe3";
   ctx.fillRect(20, 20, 472, 52);
   ctx.fillStyle = "#16191e";
-  ctx.font = `700 26px ${SIGN_FONTS.gona}`;
   ctx.textAlign = "center";
-  ctx.fillText("建設省 道路トンネル非常用警報表示板", 256, 55);
+  fillSignText(ctx, GONA_700, 26, "建設省 道路トンネル非常用警報表示板", 256, 55);
 
-  ctx.font = `700 19px ${SIGN_FONTS.specMono}`;
   ctx.textAlign = "left";
   const rows = [
     ["形　　式", "TIB-H3 (LED横型・白熱点滅灯付)"],
@@ -377,9 +370,9 @@ function createNameplateTexture() {
   rows.forEach(([k, v], i) => {
     const y = 104 + i * 28;
     ctx.fillStyle = "#9aa4b2";
-    ctx.fillText(k, 38, y);
+    fillSignText(ctx, GONA_700, 19, k, 38, y);
     ctx.fillStyle = "#eef2f6";
-    ctx.fillText(v, 152, y);
+    fillSignText(ctx, GONA_700, 19, v, 152, y);
   });
 
   const tex = new THREE.CanvasTexture(canvas);

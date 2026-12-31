@@ -7,8 +7,9 @@
  * - 左端144×144ドット相当シンボル（48×48離散ドット配列）＋門型トラス支持
  */
 
+import { describeText } from "../core/describe.js";
 import { ledTone } from "../core/led-luminance.js";
-import { el, buildTruss } from "../core/svg.js";
+import { buildTruss, dotPath, el } from "../core/svg.js";
 import { appendCachedLedImage, stampSpecGlyph } from "../core/led-matrix.js";
 
 /** シナリオ別NHL5表示プリセット（国道19号木曽・国道3号熊本実機再現含む） */
@@ -29,14 +30,16 @@ export const NHL_PRESETS = {
   off:     { sym: null,       lines: [] },
 };
 
+/** 左端の絵の、読み上げでの名前 */
+const SYMBOL_NAMES = { accident: "事故", closed: "通行止", work: "工事中", snow: "雪", warn: "注意" };
+
 /** いまのシナリオで出す画面（交互表示でないものは1画面だけ） */
 const screensOf = (modeId) => {
   const preset = NHL_PRESETS[modeId] || NHL_PRESETS.off;
   return preset.frames || [preset];
 };
 
-const symCanvas = document.createElement("canvas");
-const symCtx = symCanvas.getContext("2d", { willReadFrequently: true });
+let symCanvas = null;
 const symDotCache = new Map();
 
 function drawNhlSymbol(parent, type, x, y, size, isNight) {
@@ -46,6 +49,8 @@ function drawNhlSymbol(parent, type, x, y, size, isNight) {
   let dots = symDotCache.get(type);
 
   if (!dots) {
+    symCanvas ??= document.createElement("canvas");
+    const symCtx = symCanvas.getContext("2d", { willReadFrequently: true });
     symCanvas.width = N;
     symCanvas.height = N;
     symCtx.clearRect(0, 0, N, N);
@@ -123,13 +128,12 @@ function drawNhlSymbol(parent, type, x, y, size, isNight) {
 
   const paths = { red: [], amber: [], green: [] };
   const cores = { red: [], amber: [], green: [] };
-  const dStr = (cx, cy, r) => `M${(cx - r).toFixed(1)},${cy.toFixed(1)}a${r},${r} 0 1,0 ${(r * 2).toFixed(1)},0a${r},${r} 0 1,0 ${(-r * 2).toFixed(1)},0`;
   for (let k = 0; k < dots.length; k++) {
     const [gx, gy, cKey] = dots[k];
     const cx = x + gx * pitch + pitch / 2;
     const cy = y + gy * pitch + pitch / 2;
-    paths[cKey].push(dStr(cx, cy, dotR));
-    cores[cKey].push(dStr(cx, cy, +(dotR * 0.45).toFixed(2)));
+    paths[cKey].push(dotPath(cx, cy, dotR));
+    cores[cKey].push(dotPath(cx, cy, +(dotR * 0.45).toFixed(2)));
   }
 
   ["amber", "red", "green"].forEach((cKey) => {
@@ -144,15 +148,26 @@ export const gen3Nhl5Board = {
   id: "gen3-nhl",
   meta: {
     shortName: "第3世代・国道NHL5形",
-    tabTag: "第3世代・NHL",
-    tabTitle: "国道 NHL5形 3色LED情報板",
-    tabSub: "国交省仕様＋国道19号実機 ／ 表示部W6720×H1440・10R3/2・赤橙黄緑3色LED",
-    subtitle: "第3世代・国道 NHL5形 3色LED道路情報表示装置（国交省統一仕様書＋国道19号実機写真：表示部W6,720×H1,440・10R3/2半艶・赤橙黄緑3色LED・門型トラス）",
-    alarmLabel: "規制・緊急表示（国道19号実機再現・赤/橙 3色LED）",
-    auxLabel: "工事・気象・所要時間表示（左端シンボル付・国道3号実機再現）",
-    blinkTitle: "点滅灯（NHL形は非搭載）",
+    tabTag: "第3世代",
+    tabTitle: "国道 NHL5形",
+    tabSub: "絵も出る、国道の3色LED",
+    summary: "国道の上にかかる大きなLEDの板です。左に絵、右に3行の文字を出し、赤、橙、緑の3色を使います。",
+    alarmLabel: "通行止・規制の表示",
+    auxLabel: "工事・天気・所要時間の表示",
+    blinkTitle: "点滅灯（NHL形には付かない）",
     hasBlinkLamp: false,
+    needsLedFonts: true,
     altFramePeriodMs: 3000, // 3行を読み切れる長さ。仕様書は交互表示ができることだけを定め、秒数はない
+    specs: [
+      ["表示部", "幅6,720×高さ1,440mm。672×144粒、間隔10mm"],
+      ["文字", "1文字45×39粒。丸ゴシック"],
+      ["色", "赤、橙、緑のLED。箱はマンセル 10R3/2"],
+      ["推定した所", "箱の外形（幅7,020×高さ1,740mm）、画面を切り替える間隔（3秒）"],
+    ],
+    sources: [
+      { label: "国土交通省「NHL形表示機 機器仕様書」（令和4年3月）", url: "https://www.mlit.go.jp/tec/it/denki/kikisiyou/touitusiyou_02NHLjouhoubanR0403.pdf" },
+      { label: "国道19号と国道3号の実機の写真（文面の手本）" },
+    ],
     modeLabels: {
       jiko: "事故 通行止",
       kasai: "噴火 通行止",
@@ -165,8 +180,10 @@ export const gen3Nhl5Board = {
       toketsu: "大雪 チェーン必要",
       teiden: "所要時間 約20分",
     },
-    paintBrown: "標準 10R3/2",
-    paintGray: "景観グレー",
+    paintTitle: "箱の色",
+    paintBrown: "標準の茶",
+    paintGray: "灰色",
+    defaultPaint: "brown",
     size: { w: 7020, h: 1740, color: "#55443f", note: "外形は推定" },
     docPath: "docs/boards/gen3-nhl5.md",
   },
@@ -178,6 +195,14 @@ export const gen3Nhl5Board = {
   updatePaint(isGray) {
     document.getElementById("nhlFace").setAttribute("fill", isGray ? "url(#nhlBodyGray)" : "url(#nhlBodyBrown)");
     document.getElementById("nhlShell").setAttribute("fill", isGray ? "#3d4147" : "#2b211e");
+  },
+
+  describe: (mode) => {
+    const screens = screensOf(mode.id).map((screen) => {
+      const symbol = SYMBOL_NAMES[screen.sym];
+      return (symbol ? `左に${symbol}の絵。` : "") + describeText(screen.lines.map((segs) => segs.map(([t]) => t).join("")));
+    });
+    return screens.length > 1 ? `${screens.length}つの画面が替わります。${screens.map((t, i) => `${i + 1}つめ、${t}`).join("")}` : screens[0];
   },
 
   frameCount: (mode) => screensOf(mode.id).length,

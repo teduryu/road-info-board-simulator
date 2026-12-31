@@ -6,7 +6,9 @@
  * - 上部庇（側板テーパー付き）・自立中央支柱・角型橙色フレネル注意灯・3段乳白字幕窓
  */
 
+import { describeLamp, describeText } from "../core/describe.js";
 import { dimUnlitLamp } from "../core/night.js";
+import { drawOutlineChar, drawSignText } from "../core/sign-text.js";
 import { el } from "../core/svg.js";
 import { GEN1_CURTAIN_PATHS } from "../data/gen1-curtain-paths.js";
 import { drawKodanMaruChar } from "../data/kodan-maru-paths.js";
@@ -30,17 +32,19 @@ const isKanaOrNum = (ch) => /[ぁ-んァ-ヶー０-９0-9ｋｍkm○]/.test(ch);
 
 let currentIsOchre = false;
 
-function drawCurtainChar(parent, ch, cx, cy, sizePx, fillCol, opacityVal) {
-  const d = GEN1_CURTAIN_PATHS[ch];
-  if (!d) return;
-  const k = sizePx / 1000;
-  parent.appendChild(el("path", {
-    d,
-    fill: fillCol,
-    opacity: opacityVal,
-    transform: `translate(${cx.toFixed(1)},${cy.toFixed(1)}) scale(${k.toFixed(5)},${(-k).toFixed(5)}) translate(-500,-362)`,
-  }));
-}
+/** ボタンの言葉（板に出る内容）。同じ文面を使うC型と共用 */
+export const GEN1_LABELS = {
+  jiko: "交通事故 通行止",
+  kasai: "災害発生 通行止",
+  shinnyu: "がけ崩れ 通行止",
+  alt: "落石 通行止",
+  sagyo: "工事中 通行注意",
+  kata: "工事中 一方通行",
+  koji: "工事中 片側交互通行",
+  kosho: "事故 通行注意",
+  toketsu: "凍結 スリップ注意",
+  teiden: "路面冠水 徐行",
+};
 
 function renderHeaderText(isNight, isOff) {
   const hdrG = document.getElementById("gen1HeaderText");
@@ -60,32 +64,41 @@ function renderHeaderText(isNight, isOff) {
 export const gen1RollsignBoard = {
   id: "gen1",
   meta: {
-    shortName: "第1世代・字幕式B型",
+    shortName: "第1世代・B型字幕式",
     tabTag: "第1世代",
-    tabTitle: "字幕式 道路情報表示装置（B型）",
-    tabSub: "実機準拠（大津信楽線B型・庇付自立柱・角型橙色灯・3段幕） ／ 昭和47年建設省規格",
-    subtitle: "第1世代・道路情報表示装置 B型 字幕式（実機準拠：上部庇付ダークブラウン筐体・地上操作自立支柱・角型橙色フレネル注意灯・青字「道路情報」銘板・3段乳白字幕窓）",
-    alarmLabel: "規制表示（B型字幕式：上段赤文字・中下段黒文字）",
-    auxLabel: "補助・工事表示（大津信楽線B型実機・昭和47年規格参考例）",
-    blinkTitle: "注意灯（橙色2灯・交互点滅 45回/分）",
+    tabTitle: "B型 字幕式",
+    tabSub: "道ばたに立つ、幕を手で巻く板",
+    summary: "道ばたに立ち、文字を書いた幕を係の人が巻いて表示を替える板です。上の段から規制、原因、場所の順に読みます。",
+    alarmLabel: "通行止の表示",
+    auxLabel: "工事・天気などの表示",
+    blinkTitle: "注意灯（橙色2灯・交互 45回/分）",
+    paintTitle: "箱の色",
     paintBrown: "実機ブラウン",
-    paintGray: "規格 5YR6/13",
+    paintGray: "規格の淡かつ色",
+    defaultPaint: "brown",
     blinkHalfPeriodMs: 667, // 45回/分 交互点滅。規格の値はA型字幕式のもので、B型には定めがないため、同じと推定
-    modeLabels: {
-      jiko: "交通事故 通行止",
-      kasai: "災害発生 通行止",
-      shinnyu: "がけ崩れ 通行止",
-      alt: "落石 通行止",
-      sagyo: "工事中 通行注意",
-      kata: "工事中 一方通行",
-      koji: "工事中 片側交互通行",
-      kosho: "事故 通行注意",
-      toketsu: "凍結 スリップ注意",
-      teiden: "路面冠水 徐行",
-    },
+    modeLabels: GEN1_LABELS,
     size: { w: 1100, h: 1100, color: "#4b382e" },
     docPath: "docs/boards/gen1-rollsign.md",
+    specs: [
+      ["外形", "幅1,100×高さ1,100mm"],
+      ["表示窓", "幅900×高さ200mmを3段。乳白色の幕を中から照らす"],
+      ["文字", "漢字180mm、仮名と数字150mm。上段は赤、中段と下段は黒"],
+      ["注意灯", "橙色、60×180mmを2個"],
+      ["推定した所", "注意灯の点滅の速さ、支柱と台座の色"],
+    ],
+    sources: [
+      { label: "建設省通達「道路情報表示装置の規格について」（昭和47年）図-1", url: "https://www.mlit.go.jp/road/sign/kijyun/pdf/19720927hyoujisouchi.pdf" },
+      { label: "滋賀県の大津信楽線にあった実機の写真（形と色の手本）" },
+    ],
   },
+
+  init() {
+    drawSignText(document.getElementById("gen1AdminPlateText"), "mplusBold", "滋賀県大津土木事務所", { x: 590, y: 493.5, size: 11.5, fill: "#e9e7e2", anchor: "middle", baseline: "middle", letterSpacing: 0.07 });
+    drawSignText(document.getElementById("gen1AdminPlateText"), "mplusBold", "TEL 0775-24-2812", { x: 590, y: 506.5, size: 9.5, fill: "#dddad4", anchor: "middle", baseline: "middle", letterSpacing: 0.06 });
+  },
+
+  describe: (mode, state) => describeText(GEN1_PRESETS[mode.id] || GEN1_PRESETS.off) + describeLamp("橙色の注意灯2つ", mode.color !== "off", state.blinkMode, "左右交互に点滅しています"),
 
   updatePaint(isOchre) {
     currentIsOchre = Boolean(isOchre);
@@ -178,7 +191,7 @@ export const gen1RollsignBoard = {
         const startCx = wx + ww / 2 - ((len - 1) * pitch) / 2;
         chars.forEach((ch, ci) => {
           const fs = isKanaOrNum(ch) ? Math.round(baseKanji * 0.84) : baseKanji;
-          drawCurtainChar(wg, ch, startCx + ci * pitch, wy + wh * 0.51, fs, fillCol, "0.95");
+          drawOutlineChar(wg, GEN1_CURTAIN_PATHS, ch, startCx + ci * pitch, wy + wh * 0.51, fs, { fill: fillCol, opacity: 0.95, middle: 362 });
         });
       } else {
         wg.appendChild(el("line", {

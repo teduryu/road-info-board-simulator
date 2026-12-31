@@ -3,22 +3,59 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>第3世代 横型トンネル警報表示板（TIB）3Dモデル｜Three.js</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800&family=Yusei+Magic&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
-<link rel="stylesheet" href="../styles/3d.css">
+<title>第3世代 横型トンネル警報表示板（TIB）3Dモデル</title>
+<!-- stamp:begin（scripts/stamp.mjs が作る。手で編集しない） -->
+<link rel="stylesheet" href="../styles/3d.css?v=463b19cf">
 <script type="importmap">
 {
-  "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-  }
+ "imports": {
+  "three": "../vendor/three@0.170.0/build/three.module.min.js",
+  "three/addons/": "../vendor/three@0.170.0/examples/jsm/",
+  "../src/3d/builders/accessories.js": "../src/3d/builders/accessories.js?v=6cf376a3",
+  "../src/3d/builders/equipment/pavement-markings.js": "../src/3d/builders/equipment/pavement-markings.js?v=f440bc3f",
+  "../src/3d/builders/equipment/road-signs.js": "../src/3d/builders/equipment/road-signs.js?v=84e38aed",
+  "../src/3d/builders/equipment/roadside.js": "../src/3d/builders/equipment/roadside.js?v=78cfec20",
+  "../src/3d/builders/equipment/sign-canvas.js": "../src/3d/builders/equipment/sign-canvas.js?v=a8ec7f5c",
+  "../src/3d/builders/equipment/tunnel-equipment.js": "../src/3d/builders/equipment/tunnel-equipment.js?v=7b3eeac9",
+  "../src/3d/builders/housing.js": "../src/3d/builders/housing.js?v=0f2ee5e3",
+  "../src/3d/builders/lamps.js": "../src/3d/builders/lamps.js?v=2c9ddd43",
+  "../src/3d/builders/lower-display.js": "../src/3d/builders/lower-display.js?v=ea349472",
+  "../src/3d/builders/mast.js": "../src/3d/builders/mast.js?v=2aad595a",
+  "../src/3d/builders/surroundings-foliage.js": "../src/3d/builders/surroundings-foliage.js?v=18afe94b",
+  "../src/3d/builders/surroundings-pbr.js": "../src/3d/builders/surroundings-pbr.js?v=bfb749e6",
+  "../src/3d/builders/surroundings-terrain.js": "../src/3d/builders/surroundings-terrain.js?v=f68be17c",
+  "../src/3d/builders/surroundings.js": "../src/3d/builders/surroundings.js?v=28285fc3",
+  "../src/3d/builders/tunnel-depth.js": "../src/3d/builders/tunnel-depth.js?v=edcf6568",
+  "../src/3d/builders/upper-display.js": "../src/3d/builders/upper-display.js?v=3ad12b3e",
+  "../src/3d/canvas-text.js": "../src/3d/canvas-text.js?v=7359c20d",
+  "../src/3d/constants.js": "../src/3d/constants.js?v=694fc8f3",
+  "../src/3d/controls.js": "../src/3d/controls.js?v=392e9df3",
+  "../src/3d/environment.js": "../src/3d/environment.js?v=82bd7752",
+  "../src/3d/layout.js": "../src/3d/layout.js?v=8f907db6",
+  "../src/3d/led-optics.js": "../src/3d/led-optics.js?v=efd6615b",
+  "../src/3d/main.js": "../src/3d/main.js?v=2dfb426f",
+  "../src/3d/materials.js": "../src/3d/materials.js?v=e6d66150",
+  "../src/3d/post-processing.js": "../src/3d/post-processing.js?v=743b90f7",
+  "../src/3d/ui.js": "../src/3d/ui.js?v=3d14cfcb",
+  "../src/3d/utils/optimize.js": "../src/3d/utils/optimize.js?v=5940f4ec",
+  "../src/3d/utils/random.js": "../src/3d/utils/random.js?v=6dccd6c1",
+  "../src/core/alarm.js": "../src/core/alarm.js?v=0505249f",
+  "../src/core/cycle.js": "../src/core/cycle.js?v=1344fb99",
+  "../src/core/led-luminance.js": "../src/core/led-luminance.js?v=01c8f438",
+  "../src/core/modes.js": "../src/core/modes.js?v=21bb5477",
+  "../src/core/url-state.js": "../src/core/url-state.js?v=8e548da5",
+  "../src/data/glyphs-15x13.js": "../src/data/glyphs-15x13.js?v=51f78d53",
+  "../src/data/sign-outlines-3d.js": "../src/data/sign-outlines-3d.js?v=aea6f448",
+  "../src/ui/motion.js": "../src/ui/motion.js?v=fc722275",
+  "../src/ui/seg-control.js": "../src/ui/seg-control.js?v=4edcf2c4"
+ }
 }
 </script>
+<!-- stamp:end -->
 </head>
 <body>
-<div id="viewport" aria-label="第3世代 横型トンネル警報表示板（TIB）3Dモデル"></div>
+<main id="viewport" role="img" aria-label="横型トンネル警報表示板（TIB）の3Dモデル" aria-describedby="sceneDesc"></main>
+<p class="visually-hidden" id="sceneDesc"></p>
 
 <div class="fallback" id="fallback" role="alert" hidden>
   <div class="fallback-card">
@@ -35,7 +72,7 @@
   // 3Dの部品そのものが読み込めない場合にも出せるよう、ここだけは外部ファイルに頼らない
   window.showFallback = function (text) {
     document.getElementById("fallbackText").textContent = text;
-    var parts = location.hash.replace(/^#(gen3\/)?/, "").split("/");
+    var parts = location.hash.replace(/^#(gen3\/)?/, "").split("/").slice(0, 3);
     if (parts.length === 3) document.getElementById("fallbackLink").href = "../#gen3/" + parts.join("/");
     document.getElementById("fallback").hidden = false;
     document.body.classList.add("no-3d");
@@ -44,91 +81,107 @@
 </script>
 
 <div class="hud-dock">
-  <aside class="control-panel" id="controlPanel">
-    <div class="panel-header" id="panelHeader" role="button" tabindex="0" aria-controls="panelBody" aria-expanded="true">
-      <div class="panel-status">
+  <aside class="control-panel" id="controlPanel" aria-label="操作パネル">
+    <div class="panel-header" id="panelHeader">
+      <div class="panel-status" role="status">
         <span class="status-dot" id="statusDot"></span>
-        <span class="panel-status-text" id="statusText">補助表示：トンネル内 作業中</span>
+        <span class="panel-status-text" id="statusText">準備中</span>
       </div>
-      <button type="button" class="panel-toggle-btn" id="panelToggleBtn" aria-expanded="true">閉じる</button>
+      <button type="button" class="panel-toggle-btn" id="panelToggleBtn" aria-controls="panelBody" aria-expanded="true">閉じる</button>
     </div>
     <div class="panel-body" id="panelBody">
       <div class="control-group">
-        <div class="section-label"><span class="badge-red"></span>警報の流れ・運転者の目線</div>
-        <div class="btn-row">
+        <h2 class="section-label" id="flowBtnsLabel"><span class="badge-red"></span>警報の流れ・運転者の目線</h2>
+        <div class="btn-row" id="flowBtns" role="group" aria-labelledby="flowBtnsLabel">
           <button type="button" class="mode-btn" id="reportBtn">通報から見る</button>
           <button type="button" class="mode-btn" id="driveBtn">50km/hで近づく</button>
         </div>
       </div>
       <div class="control-group">
-        <div class="section-label"><span class="badge-red"></span>警報表示（赤LED・右 赤ランプ点滅）</div>
-        <div class="btn-row" id="alarmBtns"></div>
+        <h2 class="section-label" id="alarmBtnsLabel"><span class="badge-red"></span>警報の表示（赤い文字）</h2>
+        <div class="btn-row" id="alarmBtns" role="group" aria-labelledby="alarmBtnsLabel"></div>
       </div>
       <div class="control-group">
-        <div class="section-label"><span class="badge-amber"></span>補助表示（橙LED・左 黄ランプ点滅）</div>
-        <div class="btn-row" id="auxBtns"></div>
+        <h2 class="section-label" id="auxBtnsLabel"><span class="badge-amber"></span>作業・注意の表示（橙の文字）</h2>
+        <div class="btn-row" id="auxBtns" role="group" aria-labelledby="auxBtnsLabel"></div>
       </div>
       <div class="control-group">
-        <div class="section-label"><span class="badge-off"></span>待機状態</div>
-        <div class="btn-row" id="offBtns"></div>
+        <h2 class="section-label" id="offBtnsLabel"><span class="badge-off"></span>何も出していないとき</h2>
+        <div class="btn-row" id="offBtns" role="group" aria-labelledby="offBtnsLabel"></div>
       </div>
 
       <div class="divider-line"></div>
 
       <div class="option-row">
-        <span class="option-title">点滅灯（80回/分）</span>
-        <div class="seg-group" id="blinkToggle">
-          <button type="button" class="seg-btn active" data-val="on">点滅</button>
-          <button type="button" class="seg-btn" data-val="solid">常時点灯</button>
+        <span class="option-title" id="blinkToggleTitle">点滅灯（80回/分）</span>
+        <div class="seg-group" id="blinkToggle" role="group" aria-labelledby="blinkToggleTitle">
+          <button type="button" class="seg-btn" data-val="on">点滅</button>
+          <button type="button" class="seg-btn" data-val="solid">つけたまま</button>
         </div>
       </div>
       <div class="option-row">
-        <span class="option-title">警報音</span>
-        <div class="seg-group" id="soundToggle">
-          <button type="button" class="seg-btn active" data-val="off">消音</button>
+        <span class="option-title" id="soundToggleTitle">警報音</span>
+        <div class="seg-group" id="soundToggle" role="group" aria-labelledby="soundToggleTitle">
+          <button type="button" class="seg-btn" data-val="off">消音</button>
           <button type="button" class="seg-btn" data-val="on">鳴らす</button>
         </div>
       </div>
       <div class="option-row">
-        <span class="option-title">時間帯・環境光</span>
-        <div class="seg-group" id="timeToggle">
-          <button type="button" class="seg-btn active" data-val="day">昼間</button>
-          <button type="button" class="seg-btn" data-val="night">夜間</button>
+        <span class="option-title" id="timeToggleTitle">時間</span>
+        <div class="seg-group" id="timeToggle" role="group" aria-labelledby="timeToggleTitle">
+          <button type="button" class="seg-btn" data-val="day">昼</button>
+          <button type="button" class="seg-btn" data-val="night">夜</button>
         </div>
       </div>
       <div class="option-row">
-        <span class="option-title">筐体・支柱塗装</span>
-        <div class="seg-group" id="paintToggle">
-          <button type="button" class="seg-btn" data-val="brown">景観ブラウン</button>
-          <button type="button" class="seg-btn active" data-val="gray">標準N7.0</button>
+        <span class="option-title" id="paintToggleTitle">箱と支柱の色</span>
+        <div class="seg-group" id="paintToggle" role="group" aria-labelledby="paintToggleTitle">
+          <button type="button" class="seg-btn" data-val="brown">茶色</button>
+          <button type="button" class="seg-btn" data-val="gray">標準の灰色</button>
         </div>
       </div>
       <div class="option-row">
-        <span class="option-title">経年劣化（ウェザリング）</span>
-        <div class="seg-group" id="weatherToggle">
-          <button type="button" class="seg-btn" data-val="weathered">実機経年</button>
-          <button type="button" class="seg-btn active" data-val="clean">新設（2000年）</button>
+        <span class="option-title" id="weatherToggleTitle">傷みと汚れ</span>
+        <div class="seg-group" id="weatherToggle" role="group" aria-labelledby="weatherToggleTitle">
+          <button type="button" class="seg-btn" data-val="weathered">年月を経た姿</button>
+          <button type="button" class="seg-btn" data-val="clean">新しい姿</button>
         </div>
       </div>
       <div class="option-row">
-        <span class="option-title">背面保守扉</span>
-        <div class="seg-group" id="doorToggle">
-          <button type="button" class="seg-btn active" data-val="closed">閉</button>
-          <button type="button" class="seg-btn" data-val="open">開（内部電装）</button>
+        <span class="option-title" id="doorToggleTitle">後ろの点検扉</span>
+        <div class="seg-group" id="doorToggle" role="group" aria-labelledby="doorToggleTitle">
+          <button type="button" class="seg-btn" data-val="closed">閉じる</button>
+          <button type="button" class="seg-btn" data-val="open">開ける</button>
         </div>
       </div>
 
-      <div class="panel-footer">
-        <a class="nav-link" id="backTo2dLink" href="../#gen3/sagyo/gray/day">← 2Dシミュレーターへ</a>
-        <span class="hint-text hint-mouse">左：回転 ／ 右・中：移動<br>ホイール：ズーム ／ 複クリック：注視</span>
-        <span class="hint-text hint-touch">1本指：回転 ／ 2本指：移動・ズーム</span>
-      </div>
+      <details class="help">
+        <summary>視点の動かし方</summary>
+        <dl class="help-list help-mouse">
+          <dt>左ドラッグ</dt><dd>回す</dd>
+          <dt>右ドラッグ</dt><dd>横と上下に動かす</dd>
+          <dt>ホイール</dt><dd>近づく・離れる</dd>
+          <dt>ダブルクリック</dt><dd>押した所に近づく（空なら初めの視点）</dd>
+          <dt><kbd>1</kbd>〜<kbd>9</kbd> <kbd>0</kbd></dt><dd>下に並ぶ10の視点</dd>
+          <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>・矢印</dt><dd>前後左右に動く</dd>
+          <dt><kbd>E</kbd> <kbd>Q</kbd></dt><dd>上がる・下がる</dd>
+          <dt><kbd>R</kbd></dt><dd>初めの視点に戻る</dd>
+        </dl>
+        <dl class="help-list help-touch">
+          <dt>1本指</dt><dd>回す</dd>
+          <dt>2本指</dt><dd>動かす・近づく・離れる</dd>
+          <dt>2回たたく</dt><dd>押した所に近づく（空なら初めの視点）</dd>
+        </dl>
+      </details>
+
+      <a class="nav-link" id="backTo2dLink" href="../#gen3/sagyo/gray/day">2Dのシミュレーターへ</a>
     </div>
   </aside>
 
-  <div class="camera-bar" id="cameraPresets" role="toolbar" aria-label="カメラアングル切替"></div>
+  <div class="camera-bar" id="cameraPresets" role="group" aria-label="視点"></div>
 </div>
 
-<script type="module" src="../src/3d/main.js" onerror="showFallback('3Dの部品を読み込めませんでした。通信の状態を確かめて、読み込み直してください。')"></script>
+<!-- stamp:entry -->
+<script type="module" src="../src/3d/main.js?v=2dfb426f" onerror="showFallback('3Dの部品を読み込めませんでした。通信の状態を確かめて、読み込み直してください。')"></script>
 </body>
 </html>

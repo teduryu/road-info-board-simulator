@@ -1,16 +1,20 @@
-# 収録7機種の横断仕様比較・一次資料索引
+# 収録11機種の仕様の比較と一次資料
 
 [← ドキュメント索引](README.md)
 
 各機種の詳細な寸法・検証済み事項／推定事項・編集ポイント・出典URLは `docs/boards/` 配下の個別ファイルに整理しています。
 
-## 7機種の横断仕様比較表
+## 仕様の比較表
 
 | 機種 | 外形寸法 | 表示方式・ドット構成 | 文字サイズ / 書体 | 点滅灯 | 個別仕様・出典 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | **第1世代 字幕式B型** | 1,100×1,100 mm | 3段 900×200 mm 乳白巻取幕 | 漢字180 mm・仮名150 mm（丸ゴシック） | 橙2灯 45回/分・交互（推定） | [`gen1-rollsign.md`](boards/gen1-rollsign.md) |
+| **第1世代 C型 差し替え式** | 1,100×1,200 mm | 3段 870×240 mm の板を手で差し替え | 漢字180 mm・仮名150 mm（丸ゴシック） | なし | [`gen1-ctype.md`](boards/gen1-ctype.md) |
+| **第1世代 A型 字幕式** | 3,000×900 mm ×3 | 窓2,500×700 mm の内照式の幕 | 漢字500 mm・仮名350 mm（丸ゴシック） | 黄 45回/分・上下交互 | [`gen1-atype.md`](boards/gen1-atype.md) |
+| **第1世代 A型 透光式** | 3,000×900 mm ×3 | 窓2,500×600 mm の黒い幕とレンズ | 漢字500 mm・仮名350 mm（線の太さ20〜30 mm） | なし | [`gen1-atype.md`](boards/gen1-atype.md) |
+| **第1世代 名神高速 ロール式** | 資料なし | 2段の内照式の幕 | 角ゴシック | 黄/赤（表示に合う片方） | [`gen1-meishin.md`](boards/gen1-meishin.md) |
 | **第2世代 電光式A型** | W8,000×H850 mm | 両端15×21＋中央11×(15×13) 白熱電球 | 30 mmピッチ 1ドット字形 | なし | [`gen2-incandescent.md`](boards/gen2-incandescent.md) |
-| **第3世代 横型TIB** | 横型筐体 | 上段6×5固定LED＋下段15×13×4窓（2色LED） | 実機13字トレース＋拡張字形 | 赤/黄 80回/分 | [`gen3-tib-horizontal.md`](boards/gen3-tib-horizontal.md) |
+| **第3世代 横型TIB** | W2,100×H1,100×D200 mm | 上段6×5固定LED＋下段15×13×4窓（2色LED） | 実機13字トレース＋拡張字形 | 赤/黄 80回/分 | [`gen3-tib-horizontal.md`](boards/gen3-tib-horizontal.md) |
 | **第3世代 国道NHL5形** | 表示部 W6,720×H1,440 mm（外形は約 W7,020×H1,740 mm と推定） | 672×144ドット（10 mmピッチ・3色LED） | 45×39ドット（丸ゴシック・線幅3） | なし | [`gen3-nhl5.md`](boards/gen3-nhl5.md) |
 | **第3世代 縦型SIB** | W600×H2,700 mm | 15×13ドット×縦4文字（30 mmピッチ・2色LED） | 15×13ドット（3文字時上詰め） | 赤/黄 80回/分 | [`gen3-sib-vertical.md`](boards/gen3-sib-vertical.md) |
 | **第3世代 3色図形情報板** | W7,000×H6,000 mm（豊田JCT） | 連続発光路線帯＋所要時間窓（160×48／首都高280×84） | 角ゴシック（右詰め縦長数字＋分） | 事故`×`点滅 | [`gen3-graphic.md`](boards/gen3-graphic.md) |
@@ -22,3 +26,15 @@
 - **夜の見え方**: 夜は、光っていない筐体・支柱・銘板を暗くします。反射シートの板面は、車の灯りを返すぶん明るめにします。暗さは仕様値ではなく見え方の調整値です（`src/core/night.js`）。
 - **検証済み事項と推定事項の明示**: 各機種ドキュメントに「実物準拠範囲」と「推定・補間事項」を分けて記載しています。
 - **フォント運用**: 固定ドットフォント生成および第三者フォント非同梱の詳細は [`FONTS.md`](FONTS.md) を参照してください。
+
+## 主な一次資料
+
+| 資料 | 使っている機種 |
+| :--- | :--- |
+| [建設省通達「道路情報表示装置の規格について」（昭和47年9月27日 建設省道企発第52号）](https://www.mlit.go.jp/road/sign/kijyun/pdf/19720927hyoujisouchi.pdf) | 第1世代のB型・C型・A型、第2世代 |
+| [国土交通省「道路トンネル非常用設備 機器仕様書」（令和3年3月）](https://www.mlit.go.jp/tec/it/denki/kikisiyou/touitusiyou_08tnhijouyouR0303.pdf) | 横型TIB、縦型SIB |
+| [国土交通省「道路情報表示装置 NHL形表示機 機器仕様書」（令和4年3月）](https://www.mlit.go.jp/tec/it/denki/kikisiyou/touitusiyou_02NHLjouhoubanR0403.pdf) | 国道NHL5形 |
+| [名古屋電機工業「高速道路向け道路情報表示装置」](https://www.nagoya-denki.co.jp/products/highway/) | 図形情報板（豊田JCT） |
+| [首都高速道路「図形情報板」](https://www.shutoko.jp/driving/convenience/geometry/) | 図形情報板（首都高） |
+
+そのほかの資料は、機種ごとのファイルの「出典・一次資料」にあります。画面の「この板の仕様と出典」からも開けます。
