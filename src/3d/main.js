@@ -18,6 +18,7 @@ import { buildLamps } from "./builders/lamps.js";
 import { buildUpperDisplay } from "./builders/upper-display.js";
 import { buildLowerDisplay } from "./builders/lower-display.js";
 import { buildMastAndConduits } from "./builders/mast.js";
+import { buildSurroundings } from "./builders/surroundings.js";
 
 const BLINK_HALF_PERIOD_MS = 375; // 80回/分（国交省仕様書 R3.3）
 const ALT_FRAME_PERIOD_MS = 1500; // 1.5秒交互表示
@@ -95,7 +96,7 @@ function boot() {
   const scene = new THREE.Scene();
 
   // 2. Camera & OrbitControls
-  const camera = new THREE.PerspectiveCamera(40, width / height, 0.05, 80);
+  const camera = new THREE.PerspectiveCamera(40, width / height, 0.05, 140);
   const initPreset = CAMERA_PRESETS.threeQuarter;
   camera.position.set(...initPreset.pos);
 
@@ -103,7 +104,7 @@ function boot() {
   controls.enableDamping = true;
   controls.dampingFactor = 0.065;
   controls.minDistance = 0.35;
-  controls.maxDistance = 16.0;
+  controls.maxDistance = 22.0;
   controls.maxPolarAngle = Math.PI * 0.495; // 地面の下へ潜らないよう制限
   controls.target.set(...initPreset.target);
   controls.update();
@@ -146,9 +147,10 @@ function boot() {
   const upperDisplay = buildUpperDisplay(mats);
   const lowerDisplay = buildLowerDisplay(mats);
   const mast = buildMastAndConduits(mats);
+  const surroundings = buildSurroundings(mats);
 
   tibRoot.add(housing.group, lamps.group, upperDisplay.group, lowerDisplay.group, mast.group);
-  scene.add(tibRoot);
+  scene.add(tibRoot, surroundings.group);
 
   // 5. Camera Smooth Transition
   let camAnim = null;
@@ -190,6 +192,7 @@ function boot() {
     setWeathering(isWeathered);
     lowerDisplay.setWeathering(isWeathered);
     env.setTimeMode(isNight);
+    surroundings.setTimeMode(isNight);
     bloomPass.strength = isNight ? 0.48 : 0.22;
     bloomPass.radius = isNight ? 0.34 : 0.26;
     bloomPass.threshold = isNight ? 1.05 : 1.25;

@@ -33,7 +33,7 @@ function createAsphaltTexture() {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(18, 18);
+  tex.repeat.set(42, 42);
   return tex;
 }
 
@@ -124,7 +124,7 @@ function createDaySkyDome() {
   sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(55), THREE.MathUtils.degToRad(40));
   sunDir.normalize();
 
-  const geo = new THREE.SphereGeometry(52, 32, 20);
+  const geo = new THREE.SphereGeometry(88, 32, 20);
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -221,7 +221,7 @@ export function buildEnvironment(scene, renderer) {
     roughness: 0.90,
     metalness: 0.04,
   });
-  const ground = new THREE.Mesh(new THREE.CircleGeometry(24, 64), asphaltMat);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(140, 140), asphaltMat);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   groundGroup.add(ground);
@@ -239,28 +239,18 @@ export function buildEnvironment(scene, renderer) {
   contactShadow.position.set(DIM.mastX, 0.004, -DIM.housingD * 0.5);
   groundGroup.add(contactShadow);
 
-  // 路肩の白線（外側線・幅150mm）
-  const whiteLine = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.15, 36),
-    new THREE.MeshStandardMaterial({ color: 0xd4d8dc, roughness: 0.84 })
-  );
-  whiteLine.rotation.x = -Math.PI / 2;
-  whiteLine.position.set(-0.72, 0.003, 0);
-  whiteLine.receiveShadow = true;
-  groundGroup.add(whiteLine);
-
-  // コンクリート縁石（L型歩車道境界ブロック風）
+  // 左側コンクリート縁石（L型歩車道境界ブロック・トンネル内まで連続）
   const curbMat = new THREE.MeshStandardMaterial({ color: 0x929490, roughness: 0.88 });
-  const curb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 36), curbMat);
-  curb.position.set(-0.96, 0.07, 0);
+  const curb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 65.5), curbMat);
+  curb.position.set(-0.96, 0.07, -6.75);
   curb.receiveShadow = true;
   groundGroup.add(curb);
 
   scene.add(groundGroup);
 
   const nightBg = new THREE.Color(0x060a12);
-  const dayFog = new THREE.Fog(0xbfd4e8, 12, 26);
-  const nightFog = new THREE.Fog(0x060a12, 10, 24);
+  const dayFog = new THREE.Fog(0xbfd4e8, 24, 72);
+  const nightFog = new THREE.Fog(0x060a12, 18, 58);
 
   function setTimeMode(isNight) {
     if (isNight) {

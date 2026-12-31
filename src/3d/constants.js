@@ -147,4 +147,9 @@ export const CAMERA_PRESETS = {
     pos: [2.25, 3.15, 7.60],
     target: [-0.35, 3.05, -0.15],
   },
+  approach: {
+    label: "坑口全景",
+    pos: [1.55, 3.25, 11.2],
+    target: [1.15, 4.15, -5.5],
+  },
 };
