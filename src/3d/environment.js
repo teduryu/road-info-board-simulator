@@ -9,6 +9,7 @@
 import * as THREE from "three";
 import { Sky } from "three/addons/objects/Sky.js";
 import { DIM } from "./constants.js";
+import { createCurbBlockPBR } from "./builders/surroundings-pbr.js";
 
 /**
  * コンクリート基礎と路面の接地部用 ソフトコンタクトシャドウテクスチャ
@@ -334,7 +335,13 @@ export function buildEnvironment(scene, renderer) {
   groundGroup.add(contactShadow);
 
   // 左側コンクリート縁石（L型歩車道境界ブロック・アプローチ区間のみ）
-  const curbMat = new THREE.MeshStandardMaterial({ color: 0x929490, roughness: 0.88 });
+  const leftCurbPBR = createCurbBlockPBR(62);
+  const curbMat = new THREE.MeshStandardMaterial({
+    map: leftCurbPBR.map,
+    normalMap: leftCurbPBR.normalMap,
+    normalScale: new THREE.Vector2(0.85, 0.85),
+    roughness: 0.86,
+  });
   const curb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 37.5), curbMat);
   curb.position.set(-0.96, 0.07, 7.25);
   curb.receiveShadow = true;
