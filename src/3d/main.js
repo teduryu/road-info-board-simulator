@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
@@ -29,6 +30,7 @@ const state = {
   lampPhase: true,
   timeMode: "day",
   paintMode: "brown",
+  weathering: "weathered",
   doorsOpen: false,
   autoRotate: false,
   activePreset: "threeQuarter",
@@ -115,6 +117,28 @@ function boot() {
   });
   const composer = new EffectComposer(renderer, renderTarget);
   composer.addPass(new RenderPass(scene, camera));
+
+  // Ground-Truth Ambient Occlusion（バイザー奥・ルーバー隙間・フランジ根元の環境遮蔽）
+  const gtaoPass = new GTAOPass(scene, camera, width, height);
+  gtaoPass.output = GTAOPass.OUTPUT.Default;
+  gtaoPass.updateGtaoMaterial({
+    radius: 0.24,
+    distanceExponent: 1.8,
+    thickness: 0.85,
+    scale: 1.05,
+    samples: 12,
+  });
+  gtaoPass.updatePdMaterial({
+    lumaPhi: 10,
+    depthPhi: 2,
+    normalPhi: 3,
+    radius: 4,
+    radiusExponent: 2,
+    rings: 2,
+    samples: 12,
+  });
+  composer.addPass(gtaoPass);
+
   const bloomPass = new UnrealBloomPass(
     new THREE.Vector2(width, height),
     0.42, // strength
@@ -126,7 +150,7 @@ function boot() {
 
   // 4. Environment & 3D TIB Assembly
   const env = buildEnvironment(scene, renderer);
-  const { mats, applyPaint } = createMaterialLibrary();
+  const { mats, applyPaint, setWeathering } = createMaterialLibrary();
 
   const tibRoot = new THREE.Group();
   tibRoot.name = "Gen3_Horizontal_TIB_Assembly";
@@ -176,6 +200,7 @@ function boot() {
     const isNight = state.timeMode === "night";
 
     applyPaint(state.paintMode);
+    setWeathering(state.weathering === "weathered");
     env.setTimeMode(isNight);
     bloomPass.strength = isNight ? 0.68 : 0.34;
     bloomPass.threshold = isNight ? 0.92 : 1.08;
@@ -206,6 +231,7 @@ function boot() {
     syncSeg("blinkToggle", state.blinkMode);
     syncSeg("timeToggle", state.timeMode);
     syncSeg("paintToggle", state.paintMode);
+    syncSeg("weatherToggle", state.weathering);
     syncSeg("doorToggle", state.doorsOpen ? "open" : "closed");
 
     syncUrlHash();
@@ -255,6 +281,7 @@ function boot() {
     wireSeg("blinkToggle", (v) => { state.blinkMode = v; state.lampPhase = true; refreshVisuals(); });
     wireSeg("timeToggle", (v) => { state.timeMode = v; refreshVisuals(); });
     wireSeg("paintToggle", (v) => { state.paintMode = v; refreshVisuals(); });
+    wireSeg("weatherToggle", (v) => { state.weathering = v; refreshVisuals(); });
     wireSeg("doorToggle", (v) => {
       state.doorsOpen = v === "open";
       if (state.doorsOpen) moveToPreset("rear");
@@ -284,6 +311,7 @@ function boot() {
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
     composer.setSize(w, h);
+    gtaoPass.setSize(w, h);
   });
 
   // 9. Animation Loop

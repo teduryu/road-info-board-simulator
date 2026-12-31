@@ -232,6 +232,14 @@ export function buildHousing(mats) {
   ];
   addDomedBolts(root, lowerBoltPositions, mats.stainless, 0.0095);
 
+  // ボルト下の微細な錆汁（ラストストリーク）デカール
+  const rustGeo = new THREE.PlaneGeometry(0.026, 0.095);
+  lowerBoltPositions.forEach(([bx, by, bz]) => {
+    const streak = new THREE.Mesh(rustGeo, mats.rustStreak);
+    streak.position.set(bx, by - 0.044, bz + 0.0005);
+    root.add(streak);
+  });
+
   // 底面水抜きプラグ（3箇所）
   const drainGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.008, 12);
   [-0.65, 0, 0.65].forEach((dx) => {
@@ -339,6 +347,10 @@ export function buildHousing(mats) {
       const hMesh = new THREE.Mesh(hingeGeo, mats.stainless);
       hMesh.position.set(0, hy, -doorThick - 0.004);
       pivot.add(hMesh);
+      const rStreak = new THREE.Mesh(new THREE.PlaneGeometry(0.032, 0.11), mats.rustStreak);
+      rStreak.position.set(dir * 0.012, hy - 0.068, -doorThick - 0.0012);
+      rStreak.rotation.y = Math.PI;
+      pivot.add(rStreak);
     });
 
     const latchX = dir * (doorW - 0.055);
