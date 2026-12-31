@@ -6,7 +6,6 @@ import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
-import { GTAOPass } from "three/addons/postprocessing/GTAOPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 
@@ -89,14 +88,14 @@ function boot() {
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 1.02;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
 
   // 2. Camera & OrbitControls
-  const camera = new THREE.PerspectiveCamera(40, width / height, 0.05, 60);
+  const camera = new THREE.PerspectiveCamera(40, width / height, 0.05, 80);
   const initPreset = CAMERA_PRESETS.threeQuarter;
   camera.position.set(...initPreset.pos);
 
@@ -109,41 +108,28 @@ function boot() {
   controls.target.set(...initPreset.target);
   controls.update();
 
-  // 3. Post-processing (WebGL2 4x MSAA HalfFloat RenderTarget + Selective UnrealBloomPass)
-  const msaaSamples = renderer.capabilities.isWebGL2 ? 4 : 0;
+  // 3. Post-processing (WebGL2 4x MSAA HDR RenderTarget + Selective UnrealBloomPass)
+  // ※ GTAOPass は透明ハロー・雨だれ・発光LEDを遮蔽して表示面を黒潰れさせるため使用せず、
+  //    高解像度シャドウマップ＋接地コンタクトシャドウでクリーンに陰影を表現する。
+  const isWebGL2 = renderer.capabilities.isWebGL2;
+  const supportsHalfFloat =
+    isWebGL2 &&
+    (renderer.extensions.has("EXT_color_buffer_half_float") ||
+      renderer.extensions.has("EXT_color_buffer_float"));
   const renderTarget = new THREE.WebGLRenderTarget(width, height, {
-    type: THREE.HalfFloatType,
-    samples: msaaSamples,
+    type: supportsHalfFloat ? THREE.HalfFloatType : THREE.UnsignedByteType,
+    samples: isWebGL2 ? 4 : 0,
   });
   const composer = new EffectComposer(renderer, renderTarget);
+  composer.setPixelRatio(renderer.getPixelRatio());
+  composer.setSize(width, height);
   composer.addPass(new RenderPass(scene, camera));
-
-  // Ground-Truth Ambient Occlusion（バイザー奥・ルーバー隙間・フランジ根元の環境遮蔽）
-  const gtaoPass = new GTAOPass(scene, camera, width, height);
-  gtaoPass.output = GTAOPass.OUTPUT.Default;
-  gtaoPass.updateGtaoMaterial({
-    radius: 0.24,
-    distanceExponent: 1.8,
-    thickness: 0.85,
-    scale: 1.05,
-    samples: 12,
-  });
-  gtaoPass.updatePdMaterial({
-    lumaPhi: 10,
-    depthPhi: 2,
-    normalPhi: 3,
-    radius: 4,
-    radiusExponent: 2,
-    rings: 2,
-    samples: 12,
-  });
-  composer.addPass(gtaoPass);
 
   const bloomPass = new UnrealBloomPass(
     new THREE.Vector2(width, height),
-    0.42, // strength
-    0.35, // radius
-    1.05  // threshold（1.0超の高輝度LED・白熱灯のみ発光）
+    0.22, // strength（昼間は控えめ）
+    0.26, // radius
+    1.25  // threshold（1.25超の高輝度LED・白熱灯コアのみ選択発光、空は発光させない）
   );
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
@@ -204,8 +190,9 @@ function boot() {
     setWeathering(isWeathered);
     lowerDisplay.setWeathering(isWeathered);
     env.setTimeMode(isNight);
-    bloomPass.strength = isNight ? 0.68 : 0.34;
-    bloomPass.threshold = isNight ? 0.92 : 1.08;
+    bloomPass.strength = isNight ? 0.48 : 0.22;
+    bloomPass.radius = isNight ? 0.34 : 0.26;
+    bloomPass.threshold = isNight ? 1.05 : 1.25;
 
     const frameText = mode.frames[state.frameIdx % mode.frames.length];
     upperDisplay.setState(mode.color, isNight);
@@ -313,7 +300,6 @@ function boot() {
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
     composer.setSize(w, h);
-    gtaoPass.setSize(w, h);
   });
 
   // 9. Animation Loop
