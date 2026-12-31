@@ -166,3 +166,26 @@ export const SIGN_FONTS = {
   pavementHand: '"Yusei Magic", "Klee One", "Hiragino Kaku Gothic ProN", sans-serif',
   specMono: '"Zen Kaku Gothic New", "BIZ UDGothic", monospace',
 };
+
+/**
+ * 3Dビューア 時代考証シナリオ定義（将来の時代切替・路線拡張用ベースメタデータ）
+ * - 時代設定: 2000年（平成12年）春 — 中央省庁再編（2001年1月）直前の建設省直轄国道
+ * - 対比構造: 1970年（昭和45年・高度経済成長期）開通の築30年トンネルに、
+ *             2000年3月に最新鋭LED横型警報表示板（標準グレーN7.0）が新設された直後
+ */
+export const SCENARIO_2000 = {
+  eraYear: 2000,
+  eraLabel: "平成12年（2000年）春",
+  administrator: "建設省 関東地方建設局",
+  office: "国見国道工事事務所",
+  routeName: "一般国道508号（国見峠）",
+  tunnelName: "国見トンネル",
+  tunnelOpenedYear: 1970,
+  tunnelLengthMeters: 1240,
+  kilopost: "KP 14.2",
+  tibInstalled: "平成12年3月",
+  tibCode: "TIB-03-A",
+  climate: "非積雪・山間部",
+  tunnelLighting: "低圧ナトリウムランプ（SOX・単色橙光）",
+  streetLighting: "コブラヘッド型 高圧ナトリウムランプ（HPS・黄金橙光）",
+};

@@ -31,8 +31,8 @@ const state = {
   blinkMode: "on",
   lampPhase: true,
   timeMode: "day",
-  paintMode: "brown",
-  weathering: "weathered",
+  paintMode: "gray",
+  weathering: "clean",
   doorsOpen: false,
   autoRotate: false,
   activePreset: "threeQuarter",
@@ -79,7 +79,7 @@ async function preloadCanvasFonts() {
   const loads = [
     document.fonts.load('700 48px "M PLUS Rounded 1c"', "ここからトンネル内点灯出口非常電話消火栓押ボタン火災事故通報緊急時の手順"),
     document.fonts.load('800 48px "M PLUS Rounded 1c"', "50EXIT22mSOS非常電話出口消火栓押"),
-    document.fonts.load('700 48px "Zen Kaku Gothic New"', "延長1240m年3月竣工国土交通省管理設備警報表示板ローカル制御盤高圧注意危険"),
+    document.fonts.load('700 48px "Zen Kaku Gothic New"', "延長1240m平成12年3月設置建設省関東地方建設局国見国道工事事務所管理設備警報表示板ローカル制御盤高圧注意危険"),
     document.fonts.load('900 48px "Zen Kaku Gothic New"', "新国見トンネル"),
     document.fonts.load('400 48px "Yusei Magic"', "速度落せ50"),
   ];
