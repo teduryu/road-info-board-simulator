@@ -231,8 +231,15 @@ function createTunnelNameplatePBR() {
     bctx.fillRect(px, py, 2, 2);
   }
 
-  // 上縁・四隅ボルトからの微細な雨だれ・経年くすみ
-  for (let i = 0; i < 28; i++) {
+  // 1970年（昭和45年）竣工から30年分の雨だれ・排気煤・わずかな緑青くすみ
+  const patGrad = ctx.createLinearGradient(0, 0, 0, h);
+  patGrad.addColorStop(0, "rgba(42, 62, 52, 0.22)");
+  patGrad.addColorStop(0.25, "rgba(32, 42, 36, 0.08)");
+  patGrad.addColorStop(1, "rgba(18, 22, 20, 0.16)");
+  ctx.fillStyle = patGrad;
+  ctx.fillRect(0, 0, w, h);
+
+  for (let i = 0; i < 42; i++) {
     const sx = 30 + rnd() * (w - 60);
     const sw = 4 + rnd() * 14;
     const sh = 40 + rnd() * 150;
@@ -298,7 +305,7 @@ function createTunnelNameplatePBR() {
 
   // 主表記：「新 国 見 ト ン ネ ル」（ゴナ系極太角ゴシック・ゆとりある字間）
   drawCastText(
-    "新 国 見 ト ン ネ ル",
+    "国 見 ト ン ネ ル",
     w / 2,
     114,
     `900 84px ${SIGN_FONTS.gona}`,
@@ -807,20 +814,21 @@ export function buildSurroundings(mats) {
   portalGroup.add(buildTunnelExitGuideSign(ARCH_RX - 0.08, 2.02, -9.8, "10 m", false, mats));
   portalGroup.add(buildTunnelExitGuideSign(ARCH_RX - 0.08, 2.02, -21.8, "22 m", false, mats));
 
-  // 監査歩廊手すり＋ケーブルラック＋ブラケット付きトンネル照明灯具
+  // 監査歩廊手すり＋ケーブルラック＋低圧ナトリウムランプ（SOX）トンネル照明灯具
+  // 低圧ナトリウム特有の単色に近い深い橙光（589nm・約1800K）
   const sodiumMat = new THREE.MeshBasicMaterial({
-    color: new THREE.Color(2.2, 1.15, 0.25),
+    color: new THREE.Color(2.5, 0.92, 0.08),
     toneMapped: false,
   });
   buildTunnelGalleryAndLighting(portalGroup, ARCH_RX, TUNNEL_LEN, mats, sodiumMat);
 
-  const portalSpillLight = new THREE.PointLight(0xffa43c, 0.0, 14.0, 1.8);
-  portalSpillLight.position.set(0, 4.6, 1.6);
-  const portalSodiumLight = new THREE.PointLight(0xff9c30, 9.0, 17.0, 1.8);
+  const portalSpillLight = new THREE.PointLight(0xff8a18, 2.2, 15.0, 1.75);
+  portalSpillLight.position.set(0, 4.6, 1.4);
+  const portalSodiumLight = new THREE.PointLight(0xff7f0e, 12.0, 18.0, 1.7);
   portalSodiumLight.position.set(0, 5.2, -2.8);
-  const midSodiumLight = new THREE.PointLight(0xff9426, 7.5, 17.0, 1.8);
+  const midSodiumLight = new THREE.PointLight(0xff7a0a, 10.5, 18.0, 1.7);
   midSodiumLight.position.set(0, 5.2, -11.5);
-  const deepSodiumLight = new THREE.PointLight(0xff8e20, 6.5, 17.0, 1.8);
+  const deepSodiumLight = new THREE.PointLight(0xff7408, 9.0, 18.0, 1.7);
   deepSodiumLight.position.set(0, 5.2, -21.0);
   portalGroup.add(portalSpillLight, portalSodiumLight, midSodiumLight, deepSodiumLight);
 
@@ -841,25 +849,27 @@ export function buildSurroundings(mats) {
   // 6. 昼夜連動更新
   // =========================================================================
   function setTimeMode(isNight) {
-    portalSpillLight.intensity = isNight ? 7.5 : 0.0;
-    portalSodiumLight.intensity = isNight ? 18.0 : 9.0;
-    midSodiumLight.intensity = isNight ? 15.0 : 7.5;
-    deepSodiumLight.intensity = isNight ? 13.0 : 6.5;
+    // 低圧ナトリウムランプ（SOX）：昼間も入口緩和照明が深いオレンジで点灯、夜間は坑口外へ温かく漏れ出す
+    portalSpillLight.intensity = isNight ? 9.5 : 2.2;
+    portalSodiumLight.intensity = isNight ? 20.0 : 12.0;
+    midSodiumLight.intensity = isNight ? 17.0 : 10.5;
+    deepSodiumLight.intensity = isNight ? 14.5 : 9.0;
     sodiumMat.color.setRGB(
-      isNight ? 2.6 : 2.1,
-      isNight ? 1.35 : 1.10,
-      isNight ? 0.30 : 0.24
+      isNight ? 2.9 : 2.4,
+      isNight ? 1.05 : 0.88,
+      isNight ? 0.10 : 0.08
     );
     studLensMat.emissiveIntensity = isNight ? 1.45 : 0.25;
     delinWhiteMat.emissiveIntensity = isNight ? 1.10 : 0.25;
     delinAmberMat.emissiveIntensity = isNight ? 1.15 : 0.25;
+    // コブラヘッド型高圧ナトリウムランプ（HPS）：夜間は黄金オレンジ発光、昼間は乳白ガラスグローブ
     streetLensMat.color.setRGB(
-      isNight ? 2.4 : 0.55,
-      isNight ? 1.85 : 0.55,
-      isNight ? 1.10 : 0.55
+      isNight ? 2.6 : 0.62,
+      isNight ? 1.45 : 0.60,
+      isNight ? 0.32 : 0.54
     );
-    lampR.light.intensity = isNight ? 14.0 : 0.0;
-    lampL.light.intensity = isNight ? 12.0 : 0.0;
+    lampR.light.intensity = isNight ? 17.0 : 0.0;
+    lampL.light.intensity = isNight ? 15.0 : 0.0;
   }
 
   return { group: root, setTimeMode };

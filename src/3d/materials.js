@@ -394,16 +394,16 @@ function createNameplateTexture() {
   ctx.fillStyle = "#16191e";
   ctx.font = `700 26px ${SIGN_FONTS.gona}`;
   ctx.textAlign = "center";
-  ctx.fillText("道路トンネル非常用設備 警報表示板", 256, 55);
+  ctx.fillText("建設省 道路トンネル非常用警報表示板", 256, 55);
 
   ctx.font = `700 19px ${SIGN_FONTS.specMono}`;
   ctx.textAlign = "left";
   const rows = [
     ["形　　式", "TIB-H3 (LED横型・白熱点滅灯付)"],
-    ["定格電圧", "AC 100V / 200V  50/60Hz"],
+    ["製造年月", "平成12年3月 (2000年 新設)"],
     ["表示構成", "上段6×5固定 / 下段15×13×4窓"],
-    ["点滅周期", "80回/分 (国交省統一仕様準拠)"],
-    ["管 理 者", "国土交通省 道路管理設備仕様"],
+    ["点滅周期", "80回/分 (建設省統一仕様準拠)"],
+    ["管 理 者", "建設省 関東地方建設局 国見国道"],
   ];
   rows.forEach(([k, v], i) => {
     const y = 104 + i * 28;

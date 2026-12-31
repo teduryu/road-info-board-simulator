@@ -139,12 +139,12 @@ function createMastLabelTexture() {
   ctx.fillStyle = "#ffffff";
   ctx.font = `700 20px ${SIGN_FONTS.gona}`;
   ctx.textAlign = "center";
-  ctx.fillText("国土交通省 管理設備", 128, 32);
+  ctx.fillText("建設省 関東地方建設局", 128, 32);
   ctx.fillStyle = "#11161d";
   ctx.font = `700 30px ${SIGN_FONTS.specMono}`;
   ctx.fillText("TIB-03-A", 128, 80);
   ctx.font = `700 16px ${SIGN_FONTS.specMono}`;
-  ctx.fillText("KP 14.2  R3", 128, 108);
+  ctx.fillText("KP 14.2  H12.3設置", 128, 108);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;

@@ -275,10 +275,10 @@ function createControlCabinetFaceTexture() {
   ctx.strokeRect(72, 80, w - 144, 54);
   ctx.fillStyle = "#eef2f6";
   ctx.textAlign = "center";
-  ctx.font = `700 21px ${SIGN_FONTS.gona}`;
-  ctx.fillText("トンネル警報表示板", w / 2, 102);
+  ctx.font = `700 17px ${SIGN_FONTS.gona}`;
+  ctx.fillText("建設省 関東地方建設局", w / 2, 95);
   ctx.font = `700 19px ${SIGN_FONTS.gona}`;
-  ctx.fillText("ロ ー カ ル 制 御 盤", w / 2, 125);
+  ctx.fillText("警報表示板 ローカル制御盤", w / 2, 122);
 
   // 中段 警告ステッカー（JIS Z 9101安全黄黒「高圧危険」）
   ctx.fillStyle = "#f0b400";
@@ -305,7 +305,7 @@ function createControlCabinetFaceTexture() {
   ctx.fillRect(118, 700, w - 236, 26);
   ctx.fillStyle = "#222830";
   ctx.font = `700 13px ${SIGN_FONTS.specMono}`;
-  ctx.fillText("MLIT-TIB-LC01", w / 2, 718);
+  ctx.fillText("MOC-TIB-LC01", w / 2, 718);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -943,25 +943,31 @@ export function buildStreetLamp(x, z, armDirX, poleMat, darkMat, stainlessMat, l
   arm.castShadow = true;
   g.add(arm);
 
-  // 薄型LED道路灯具（アルミダイキャスト筐体＋上部放熱フィン6枚＋多眼LEDレンズ面）
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.072, 0.27), darkMat);
-  head.position.set(armDirX * 2.34, 8.19, 0);
-  const cowl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.135, 0.62, 14).rotateZ(Math.PI / 2), darkMat);
-  cowl.scale.set(1, 0.40, 1.0);
-  cowl.position.set(armDirX * 2.34, 8.235, 0);
-  for (let f = -2; f <= 2; f++) {
-    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.018, 0.010), darkMat);
-    fin.position.set(armDirX * 2.34, 8.268, f * 0.042);
-    g.add(fin);
-  }
-  const lensFrame = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.012, 0.22), poleMat);
-  lensFrame.position.set(armDirX * 2.34, 8.152, 0);
-  const lens = new THREE.Mesh(new THREE.PlaneGeometry(0.50, 0.185), lensMat);
-  lens.rotation.x = Math.PI / 2;
-  lens.position.set(armDirX * 2.34, 8.144, 0);
-  g.add(head, cowl, lensFrame, lens);
+  // 2000年時代 コブラヘッド型道路灯具（アルミダイキャスト流線フード＋安定器後部＋凸面プリズムガラスグローブ・高圧ナトリウム灯）
+  const cobraHoodMat = new THREE.MeshStandardMaterial({ color: 0xa6acb2, roughness: 0.46, metalness: 0.52 });
+  // 後部ネック（ポールアーム接続部＋安定器収容部）
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.095, 0.30, 12).rotateZ(Math.PI / 2), cobraHoodMat);
+  neck.scale.set(1.0, 0.78, 1.05);
+  neck.position.set(armDirX * 2.16, 8.21, 0);
+  // コブラヘッド本体ドーム（丸みを帯びた流線形アルミ鋳造笠）
+  const cobraBody = new THREE.Mesh(new THREE.SphereGeometry(0.24, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.54), cobraHoodMat);
+  cobraBody.scale.set(1.75, 0.72, 0.92);
+  cobraBody.position.set(armDirX * 2.48, 8.18, 0);
+  // 下部アルミ固定リム（ラッチ金具付き枠）
+  const rimRing = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.21, 0.032, 18), darkMat);
+  rimRing.scale.set(1.68, 1.0, 0.88);
+  rimRing.position.set(armDirX * 2.48, 8.17, 0);
+  // 凸面プリズムガラスグローブ（高圧ナトリウム灯・黄金オレンジ発光）
+  const globe = new THREE.Mesh(
+    new THREE.SphereGeometry(0.20, 16, 10, 0, Math.PI * 2, Math.PI * 0.48, Math.PI * 0.52),
+    lensMat
+  );
+  globe.scale.set(1.56, 0.58, 0.80);
+  globe.position.set(armDirX * 2.48, 8.165, 0);
+  g.add(neck, cobraBody, rimRing, globe);
 
-  const light = new THREE.PointLight(0xffcb82, 0.0, 16.0, 1.8);
+  // 高圧ナトリウムランプ（HPS・約2100K 黄金オレンジ光）
+  const light = new THREE.PointLight(0xffa434, 0.0, 18.0, 1.75);
   light.position.set(armDirX * 2.30, 7.85, 0);
   g.add(light);
 
@@ -1333,12 +1339,17 @@ export function buildTunnelGalleryAndLighting(portalGroup, archRx, tunnelLen, ma
     }
   });
 
-  // ブラケット付きトンネル照明灯具（入口緩和照明＋基本照明）
-  const fixtureBodyGeo = new THREE.BoxGeometry(0.30, 0.11, 1.15);
-  const fixtureRimGeo = new THREE.BoxGeometry(0.32, 0.024, 1.18);
-  const fixtureLensGeo = new THREE.PlaneGeometry(0.23, 1.02);
+  // 1970〜2000年 低圧ナトリウムランプ（SOX）トンネル照明灯具
+  // 長尺アルミ防湿筐体（1.38m）＋かまぼこ型プリズム拡散グローブ（単色に近い深いオレンジ光）
+  const lpsHousingMat = new THREE.MeshStandardMaterial({ color: 0x5c6268, roughness: 0.54, metalness: 0.48 });
+  const fixtureBodyGeo = new THREE.BoxGeometry(0.26, 0.11, 1.38);
+  const fixtureRimGeo = new THREE.BoxGeometry(0.28, 0.024, 1.41);
+  // 半円筒かまぼこ型ディフューザーグローブ（低圧ナトリウム管のシルエット）
+  const fixtureGlobeGeo = new THREE.CylinderGeometry(0.095, 0.095, 1.28, 12, 1, false, 0, Math.PI).rotateX(Math.PI / 2);
+  const endCapGeo = new THREE.BoxGeometry(0.26, 0.14, 0.045);
   const bracketGeo = new THREE.BoxGeometry(0.04, 0.24, 0.06);
-  const lampZs = [-1.8, -4.2, -6.8, -10.2, -14.0, -18.2, -22.8, -26.5];
+  // 入口緩和照明（密配置）＋基本照明
+  const lampZs = [-1.6, -3.8, -6.2, -9.2, -12.6, -16.4, -20.6, -25.2];
 
   lampZs.forEach((lz) => {
     [-2.45, 2.45].forEach((lx) => {
@@ -1346,20 +1357,24 @@ export function buildTunnelGalleryAndLighting(portalGroup, archRx, tunnelLen, ma
       unit.position.set(lx, 5.86, lz);
       unit.rotation.z = lx < 0 ? 0.36 : -0.36;
 
-      const body = new THREE.Mesh(fixtureBodyGeo, mats.darkMetal);
+      const body = new THREE.Mesh(fixtureBodyGeo, lpsHousingMat);
       const rim = new THREE.Mesh(fixtureRimGeo, mats.galvanized);
       rim.position.y = -0.052;
-      const lens = new THREE.Mesh(fixtureLensGeo, sodiumMat);
-      lens.rotation.x = Math.PI / 2;
-      lens.position.y = -0.066;
+      const globe = new THREE.Mesh(fixtureGlobeGeo, sodiumMat);
+      globe.rotation.z = Math.PI;
+      globe.position.y = -0.056;
+      const capF = new THREE.Mesh(endCapGeo, mats.darkMetal);
+      capF.position.set(0, -0.01, 0.69);
+      const capB = capF.clone();
+      capB.position.z = -0.69;
 
-      [-0.42, 0.42].forEach((bz) => {
+      [-0.48, 0.48].forEach((bz) => {
         const brk = new THREE.Mesh(bracketGeo, mats.galvanized);
         brk.position.set(0, 0.14, bz);
         unit.add(brk);
       });
 
-      unit.add(body, rim, lens);
+      unit.add(body, rim, globe, capF, capB);
       portalGroup.add(unit);
     });
   });
