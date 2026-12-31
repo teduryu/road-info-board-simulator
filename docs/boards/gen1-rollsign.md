@@ -4,7 +4,7 @@
 
 - **実装モジュール**: `src/boards/gen1-rollsign.js`
 - **SVGリグ**: `src/rigs/gen1-rollsign.js`（`#rig-gen1`）
-- **字形データ**: `src/data/gen1-nar-paths.js`（丸ゴシックアウトラインパス ＋ 未収録文字は `M PLUS Rounded 1c` フォールバック）
+- **字形データ**: 上部銘板「道路情報」は自作の公団丸ゴシック `src/data/kodan-maru-paths.js`（他機種へ流用可能）、3段字幕窓は `src/data/gen1-nar-paths.js`（未収録文字は `M PLUS Rounded 1c` フォールバック）
 
 ## 仕様・設計根拠
 

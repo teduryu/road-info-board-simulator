@@ -49,3 +49,14 @@ python3 scripts/setup_local_fonts.py /path/to/GDhwGoJA-OTF112b2.otf
 ```
 
 > **補足**: `src/main.js` の `loadOptionalLocalFonts()` はローカル環境（`localhost` / `127.0.0.1` / `::1`）でのみ `fonts/kodan_geom_clean.woff2` を動的ロードします。GitHub Pages 等の公開ホスト上ではリクエスト自体を発行しないため、ブラウザコンソールに 404 エラーは出ません。
+
+## 4. 自作「公団丸ゴシック（Kodan Maru Gothic）」ベクターアウトライン（`src/data/kodan-maru-paths.js`）
+
+昭和期の道路情報板銘板（「道路情報」など）に見られる、公団ゴシックの幾何学的骨格を丸ゴシック化した書体を 100% 自作の閉曲線 SVG パスとして整備しています（MIT License・外部商用フォント非依存）。
+
+- **データ・ヘルパーモジュール**: `src/data/kodan-maru-paths.js`
+  - `KODAN_MARU_META`（`1000 × 1000` em-box・SVG 標準 y-down）
+  - `KODAN_MARU_PATHS`（文字キー → 単一ユニオン済み閉曲線 SVG `d` パス。2D SVG の `<path>` だけでなく、Canvas / Three.js の `new Path2D(d)` でもそのまま再利用可能）
+  - `drawKodanMaruChar(...)` / `drawKodanMaruText(...)`（長体倍率 `scaleX` 対応の SVG 描画ヘルパー）
+- **生成スクリプト**: `scripts/build_kodan_maru_paths.py`
+  - `GLYPH_STROKES` に 1000×1000 座標系の骨格（線分・2次ベジェ曲線）を追加して `python3 scripts/build_kodan_maru_paths.py` を実行するだけで、他機種・他銘板向けの文字を同じデザイン言語のまま追加・再生成できます。
