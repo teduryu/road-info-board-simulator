@@ -1,6 +1,6 @@
 /**
  * 第3世代 横型TIB 3Dモデル用 プロシージャルPBRマテリアル・ウェザリングマップ生成
- * - 雨だれ・排ガス煤・紫外線チョーキングの複合 Albedo / Roughness / Metalness マップ
+ * - 雨だれ・排ガス煤・紫外線チョーキングの複合 Albedo / Roughness マップ
  * - 部位固有ピンポイント雨だれ帯（バイザー下・上段ボックス下・パネルシーム用）
  * - ボルト・蝶番・フランジ下の錆汁（ラストストリーク）デカールテクスチャ
  * - 亜鉛メッキ下地＋赤錆エッジ＋塗膜段差バンプ付きの塗装剥離テクスチャ
@@ -42,7 +42,8 @@ function createPowderCoatBumpTexture() {
 }
 
 /**
- * 屋外経年ウェザリング用 Albedo / Roughness / Metalness 複合マップ（512×512）
+ * 屋外経年ウェザリング用 Albedo / Roughness 複合マップ（512×512）
+ * 塗膜は金属ではないので、汚れや白化は色と粗さだけで表す
  */
 function createWeatheringMaps() {
   const size = 512;
@@ -56,22 +57,13 @@ function createWeatheringMaps() {
   roughCanvas.height = size;
   const rctx = roughCanvas.getContext("2d");
 
-  const metalCanvas = document.createElement("canvas");
-  metalCanvas.width = size;
-  metalCanvas.height = size;
-  const mctx = metalCanvas.getContext("2d");
-
   actx.fillStyle = "#f2f0ee";
   actx.fillRect(0, 0, size, size);
 
   rctx.fillStyle = "rgb(143,143,143)";
   rctx.fillRect(0, 0, size, size);
 
-  // ベースメタリック度：0.36 (rgb 92)
-  mctx.fillStyle = "rgb(92,92,92)";
-  mctx.fillRect(0, 0, size, size);
-
-  // 1. 上端の紫外線チョーキング（白化・高ラフネス・低メタリック）
+  // 1. 上端の紫外線チョーキング（白化・高ラフネス）
   const chalkGrad = actx.createLinearGradient(0, 0, 0, size * 0.24);
   chalkGrad.addColorStop(0, "rgba(255,253,248,0.16)");
   chalkGrad.addColorStop(1, "rgba(255,253,248,0.0)");
@@ -84,13 +76,7 @@ function createWeatheringMaps() {
   rctx.fillStyle = chalkRough;
   rctx.fillRect(0, 0, size, size * 0.26);
 
-  const chalkMetal = mctx.createLinearGradient(0, 0, 0, size * 0.24);
-  chalkMetal.addColorStop(0, "rgba(26,26,26,0.72)");
-  chalkMetal.addColorStop(1, "rgba(26,26,26,0.0)");
-  mctx.fillStyle = chalkMetal;
-  mctx.fillRect(0, 0, size, size * 0.24);
-
-  // 2. 下端の排ガス煤堆積（暗み・高ラフネス・低メタリック）
+  // 2. 下端の排ガス煤堆積（暗み・高ラフネス）
   const sootGrad = actx.createLinearGradient(0, size * 0.72, 0, size);
   sootGrad.addColorStop(0, "rgba(26,22,20,0.0)");
   sootGrad.addColorStop(1, "rgba(26,22,20,0.28)");
@@ -102,12 +88,6 @@ function createWeatheringMaps() {
   sootRough.addColorStop(1, "rgba(212,212,212,0.68)");
   rctx.fillStyle = sootRough;
   rctx.fillRect(0, size * 0.72, size, size * 0.28);
-
-  const sootMetal = mctx.createLinearGradient(0, size * 0.72, 0, size);
-  sootMetal.addColorStop(0, "rgba(22,22,22,0.0)");
-  sootMetal.addColorStop(1, "rgba(22,22,22,0.75)");
-  mctx.fillStyle = sootMetal;
-  mctx.fillRect(0, size * 0.72, size, size * 0.28);
 
   // 3. 縦方向の雨だれ・排ガス煤ストリーク
   const rand = makePrng(8821);
@@ -133,13 +113,6 @@ function createWeatheringMaps() {
     rctx.fillStyle = rg;
     rctx.fillRect(x - w / 2, yStart, w, len);
 
-    // 雨で洗われた筋は金属光沢がやや残り、煤筋はメタリック低下
-    const mv = isWashed ? 132 : 36;
-    const mg = mctx.createLinearGradient(x, yStart, x, yStart + len);
-    mg.addColorStop(0, `rgba(${mv},${mv},${mv},0.42)`);
-    mg.addColorStop(1, `rgba(${mv},${mv},${mv},0.0)`);
-    mctx.fillStyle = mg;
-    mctx.fillRect(x - w / 2, yStart, w, len);
   }
 
   for (let i = 0; i < 2400; i++) {
@@ -163,11 +136,7 @@ function createWeatheringMaps() {
   roughnessMap.wrapS = THREE.RepeatWrapping;
   roughnessMap.wrapT = THREE.RepeatWrapping;
 
-  const metalnessMap = new THREE.CanvasTexture(metalCanvas);
-  metalnessMap.wrapS = THREE.RepeatWrapping;
-  metalnessMap.wrapT = THREE.RepeatWrapping;
-
-  return { albedoMap, roughnessMap, metalnessMap };
+  return { albedoMap, roughnessMap };
 }
 
 /**
@@ -506,42 +475,45 @@ export function createMaterialLibrary() {
 
   const p = PAINT_PALETTES.brown;
 
+  // 塗装面は塗膜（非金属）として扱う。roughness は新品の艶で、経年時は setWeathering で粗くする
   const weatheredPaintTargets = [];
-  const makePaintedMat = (hex, roughness, metalness, bumpScale) => {
+  const makePaintedMat = (hex, roughness, bumpScale) => {
     const m = new THREE.MeshStandardMaterial({
       color: hex,
       map: weathering.albedoMap,
       roughnessMap: weathering.roughnessMap,
-      metalnessMap: weathering.metalnessMap,
       roughness,
-      metalness,
+      metalness: 0.0,
       bumpMap: powderBump,
       bumpScale,
     });
+    m.userData.cleanRoughness = roughness;
     weatheredPaintTargets.push(m);
     return m;
   };
 
   const mats = {
-    shell: makePaintedMat(p.shell, 0.62, 0.38, 0.0014),
-    face: makePaintedMat(p.face, 0.64, 0.32, 0.0012),
-    upperBox: makePaintedMat(p.upperBox, 0.58, 0.34, 0.0012),
-    divider: makePaintedMat(p.divider, 0.64, 0.28, 0.0010),
+    // 外面・支柱: 艶有り
+    shell: makePaintedMat(p.shell, 0.36, 0.0010),
+    mast: makePaintedMat(p.mast, 0.36, 0.0012),
+    arm: makePaintedMat(p.arm, 0.36, 0.0012),
+    flange: makePaintedMat(p.flange, 0.38, 0.0012),
+    rearDoor: makePaintedMat(p.rearDoor, 0.36, 0.0010),
+    // 前面: 半艶
+    face: makePaintedMat(p.face, 0.52, 0.0010),
+    upperBox: makePaintedMat(p.upperBox, 0.52, 0.0010),
+    divider: makePaintedMat(p.divider, 0.55, 0.0010),
     visorInner: new THREE.MeshStandardMaterial({
       color: p.visorInner,
-      roughness: 0.88,
-      metalness: 0.10,
+      roughness: 0.58,
+      metalness: 0.0,
     }),
-    mast: makePaintedMat(p.mast, 0.60, 0.44, 0.0015),
-    arm: makePaintedMat(p.arm, 0.58, 0.46, 0.0015),
-    flange: makePaintedMat(p.flange, 0.56, 0.50, 0.0014),
-    rearDoor: makePaintedMat(p.rearDoor, 0.62, 0.38, 0.0014),
 
     // 溶接ビード（うろこ状リップルバンプ付き・塗装色連動）
     weldBead: new THREE.MeshStandardMaterial({
       color: p.flange,
-      roughness: 0.62,
-      metalness: 0.46,
+      roughness: 0.46,
+      metalness: 0.0,
       bumpMap: weldBump,
       bumpScale: 0.0035,
     }),
@@ -627,6 +599,13 @@ export function createMaterialLibrary() {
       bumpMap: conduitBump,
       bumpScale: 0.0025,
     }),
+    // 警報音スピーカーのホーン（ライトグレー塗装）
+    speakerGrey: new THREE.MeshStandardMaterial({
+      color: 0xc4c6c6,
+      roughness: 0.48,
+      metalness: 0.0,
+      side: THREE.DoubleSide,
+    }),
     concrete: new THREE.MeshStandardMaterial({
       map: concreteTex,
       roughness: 0.92,
@@ -684,7 +663,9 @@ export function createMaterialLibrary() {
     weatheredPaintTargets.forEach((m) => {
       m.map = weatheringEnabled ? weathering.albedoMap : null;
       m.roughnessMap = weatheringEnabled ? weathering.roughnessMap : null;
-      m.metalnessMap = weatheringEnabled ? weathering.metalnessMap : null;
+      // roughnessMap の基準値（約0.56）で割り戻し、経年側が新品より艶やかにならないようにする
+      const base = m.userData.cleanRoughness;
+      m.roughness = weatheringEnabled ? Math.min(1.7, (base + 0.22) / 0.56) : base;
       m.needsUpdate = true;
     });
     const pal = PAINT_PALETTES[currentPaint] || PAINT_PALETTES.brown;

@@ -369,7 +369,7 @@ export function buildEnvironment(scene, renderer) {
 
   // コンクリート基礎の接地コンタクトシャドウ（ソフトAO）
   const contactShadow = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.15, 1.15),
+    new THREE.PlaneGeometry(1.45, 1.45),
     new THREE.MeshBasicMaterial({
       map: createContactShadowTexture(),
       transparent: true,
@@ -377,7 +377,7 @@ export function buildEnvironment(scene, renderer) {
     })
   );
   contactShadow.rotation.x = -Math.PI / 2;
-  contactShadow.position.set(DIM.mastX, 0.004, -DIM.housingD * 0.5);
+  contactShadow.position.set(DIM.mastX, 0.004, DIM.mastZ);
   groundGroup.add(contactShadow);
 
   // 左側コンクリート縁石（L型歩車道境界ブロック・アプローチ区間のみ）

@@ -23,7 +23,6 @@ import {
   buildWBeamGuardrailRun,
   buildRoadSigns,
   buildStreetLamp,
-  buildLocalControlCabinet,
   buildPortalPushButtonBox,
   buildTunnelHydrantCabinet,
   buildTunnelEmergencyPhone,
@@ -695,14 +694,13 @@ export function buildSurroundings(mats) {
   root.add(rightCurb);
 
   // =========================================================================
-  // 2. 実物仕様 道路付属設備（Gr-B-2Eガードレール・標識2基・路側制御盤・TS8B-S照明灯2基）
+  // 2. 実物仕様 道路付属設備（Gr-B-2Eガードレール・標識2基・TS8B-S照明灯2基）
   // =========================================================================
   root.add(buildWBeamGuardrailRun(-1.84, 1.8, 22.0, 1, guardrailMat, mats.galvanized, delinWhiteMat));
   root.add(buildWBeamGuardrailRun(-1.84, -10.8, -1.8, 1, guardrailMat, mats.galvanized, delinWhiteMat));
   root.add(buildWBeamGuardrailRun(7.38, -10.8, 22.0, -1, guardrailMat, mats.galvanized, delinAmberMat));
 
   root.add(buildRoadSigns(mats));
-  root.add(buildLocalControlCabinet(mats));
 
   const streetLensMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.55, 0.55), toneMapped: false });
   const lampR = buildStreetLamp(7.10, 4.8, -1, mats.galvanized, mats.darkMetal, mats.stainless, streetLensMat);

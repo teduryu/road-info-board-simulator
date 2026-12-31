@@ -783,7 +783,7 @@ export function buildGroundContactAOs(portalZ) {
     depthWrite: false,
   });
   const blobs = [
-    { x: -2.05, y: 0.146, z: -1.05, w: 1.15, l: 0.88 },
+    { x: -1.98, y: 0.146, z: -0.32, w: 1.35, l: 1.60 },
     { x: 7.10, y: 0.146, z: 4.8, w: 0.72, l: 0.72 },
     { x: -1.55, y: 0.146, z: 14.5, w: 0.72, l: 0.72 },
     { x: -1.52, y: 0.146, z: 6.8, w: 0.44, l: 0.44 },

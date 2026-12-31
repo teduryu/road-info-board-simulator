@@ -13,36 +13,53 @@
 export const SVG_SCALE = 0.390 / 176; // ≈ 0.002215909 m per SVG unit
 export const SVG_CX = 690;
 export const SVG_CY = 292;
-export const HOUSING_CENTER_Y = 5.08; // 地上高 5.08m（筐体下端 約4.55m・道路建築限界4.5m準拠）
+export const HOUSING_CENTER_Y = 5.18; // 下の腕の下端が 約4.53m（道路建築限界4.5m以上）になる高さ
 
 export const svgToX = (sx) => (sx - SVG_CX) * SVG_SCALE;
 export const svgToY = (sy) => HOUSING_CENTER_Y - (sy - SVG_CY) * SVG_SCALE;
 export const svgLen = (d) => d * SVG_SCALE;
 
+// 筐体外形: 名古屋電機工業「警報表示板（TIB）」の公表寸法 W2,100×H1,100×D200mm
+const HOUSING_W = 2.1;
+const HOUSING_H = 1.1;
+const HOUSING_D = 0.2;
+const HOUSING_BOTTOM_Y = svgToY(522) - 0.016;
+const HOUSING_LEFT_X = -HOUSING_W / 2;
+const HOUSING_TOP_Y = HOUSING_BOTTOM_Y + HOUSING_H;
+
+// 支柱・腕: 星和電機の設置写真の比率（箱幅2.1mとして支柱φ240〜270mm、箱まで0.7〜0.9m）に近いJIS鋼管径
+const MAST_R = 0.2674 / 2; // 250A
+const ARM_R = 0.1143 / 2; // 100A
+const MAST_GAP = 0.8; // 支柱表面〜筐体側面
+
 export const DIM = {
-  // 筐体外形（W 1,906mm × H 1,064mm × 奥行 320mm）
-  housingW: svgLen(860),
-  housingH: svgLen(480),
-  housingD: 0.320,
-  faceW: svgLen(832),
-  faceH: svgLen(424),
-  faceTopY: svgToY(98),
+  // 筐体外形
+  housingW: HOUSING_W,
+  housingH: HOUSING_H,
+  housingD: HOUSING_D,
+  housingLeftX: HOUSING_LEFT_X,
+  housingRightX: HOUSING_W / 2,
+  housingBottomY: HOUSING_BOTTOM_Y,
+  housingTopY: HOUSING_TOP_Y,
+  housingCenterY: HOUSING_BOTTOM_Y + HOUSING_H / 2,
+  sheetT: 0.0023, // 鋼板 t2.3（国交省仕様書: SPCC t2.3以上）
+  bendR: 0.006, // 板金の曲げ外R
+  hem: 0.015, // 板端の折り返し幅
+
   faceBottomY: svgToY(522),
-  faceCenterY: svgToY(310),
   seamY: svgToY(260),
 
   // 深型サンバイザー（庇）: 上端 225mm 突出、下端 55mm 突出の傾斜側板
   visorTopDepth: 0.225,
   visorBottomDepth: 0.055,
-  visorWallThick: 0.016,
 
-  // 点滅灯（φ244mm レンズ、外枠 φ273mm）
+  // 点滅灯（レンズ有効口径 φ270mm。国交省仕様書: 250〜300mm程度）
   lampY: svgToY(188),
   lampYellowX: svgToX(352),
   lampRedX: svgToX(1028),
-  lampGlassR: svgLen(55),
-  lampRubberR: svgLen(57.2),
-  lampBezelR: svgLen(61.5),
+  lampGlassR: 0.135,
+  lampRubberR: 0.14,
+  lampBezelR: 0.149,
 
   // 上段「トンネル内」独立固定箱
   upperBoxW: svgLen(516),
@@ -68,18 +85,15 @@ export const DIM = {
   louverDepth: 0.022,
   louverThick: 0.0022,
 
-  // 片持支柱・アーム・フランジ（背面中心 z = -0.405m）
-  mastX: svgToX(85),
-  mastR: 0.086, // φ172mm 鋼管（片持F型柱165A相当）
-  mastTopY: svgToY(24),
-  mastBaseY: 0.42, // コンクリート基礎天端
-  armZ: -0.405,
-  armUpperY: svgToY(188),
-  armUpperR: svgLen(22),
-  armLowerY: svgToY(405),
-  armLowerR: svgLen(21),
-  armEndX: 0.76, // 筐体背面の取付チャネルまで貫通支持
-  flangeX: svgToX(131),
+  // 片持支柱・腕（下の腕は筐体の下を右端まで通り、筐体を受ける）
+  mastX: HOUSING_LEFT_X - MAST_GAP - MAST_R,
+  mastR: MAST_R,
+  mastZ: -HOUSING_D / 2,
+  mastTopY: HOUSING_TOP_Y + 0.18,
+  mastBaseY: 0.22, // コンクリート基礎天端（歩道面 +80mm）
+  armR: ARM_R,
+  armUpperY: HOUSING_TOP_Y - 0.17,
+  armLowerY: HOUSING_BOTTOM_Y - 0.012 - ARM_R,
 };
 
 export const PAINT_PALETTES = {
@@ -96,17 +110,18 @@ export const PAINT_PALETTES = {
     rearDoor: 0x4d4345,
     chipOpacity: 0.85,
   },
+  // 国交省仕様書: 前面は黒色半艶、内外面はマンセル N7.0 艶有り（N7.0 ≒ sRGB 173）
   gray: {
-    label: "国交省標準 N7.0 グレー",
-    shell: 0x8c9299,
-    face: 0x9ea4ac,
-    upperBox: 0xa6acb4,
-    divider: 0x848a92,
-    visorInner: 0x2a2d32,
-    mast: 0x8e949c,
-    arm: 0x949aa2,
-    flange: 0x7a8088,
-    rearDoor: 0x9298a0,
+    label: "国交省標準 前面黒・外面 N7.0",
+    shell: 0xadadad,
+    face: 0x1b1c1e,
+    upperBox: 0x202123,
+    divider: 0x1b1c1e,
+    visorInner: 0x18191b,
+    mast: 0xadadad,
+    arm: 0xadadad,
+    flange: 0xadadad,
+    rearDoor: 0xadadad,
     chipOpacity: 0.12,
   },
 };
@@ -114,38 +129,43 @@ export const PAINT_PALETTES = {
 export const CAMERA_PRESETS = {
   threeQuarter: {
     label: "斜め正面",
-    pos: [1.55, 5.25, 3.05],
-    target: [-0.22, 5.05, -0.05],
+    pos: [1.95, 5.35, 3.75],
+    target: [-0.42, 5.12, -0.05],
   },
   front: {
     label: "正面",
-    pos: [-0.15, 5.08, 3.35],
-    target: [-0.15, 5.08, 0.0],
+    pos: [-0.40, 5.18, 3.85],
+    target: [-0.40, 5.18, 0.0],
   },
   rear: {
     label: "背面保守扉",
-    pos: [-1.15, 5.15, -2.85],
-    target: [-0.10, 5.05, -0.25],
+    pos: [-1.35, 5.55, -3.35],
+    target: [-0.25, 5.10, -0.25],
   },
   louver: {
     label: "ルーバー接写",
-    pos: [0.55, 4.74, 0.72],
-    target: [0.18, 4.74, 0.0],
+    pos: [0.55, 4.84, 0.72],
+    target: [0.18, 4.84, 0.0],
   },
   lamp: {
     label: "点滅灯接写",
-    pos: [-0.52, 5.34, 0.78],
-    target: [-0.75, 5.31, 0.02],
+    pos: [-0.50, 5.44, 0.84],
+    target: [-0.75, 5.41, 0.02],
   },
   flange: {
     label: "支柱・フランジ",
-    pos: [-0.75, 5.12, 1.35],
-    target: [-1.18, 5.10, -0.35],
+    pos: [-0.95, 5.35, 1.90],
+    target: [-1.55, 5.18, -0.20],
   },
   fullPole: {
     label: "支柱全体",
-    pos: [2.25, 3.15, 7.60],
-    target: [-0.35, 3.05, -0.15],
+    pos: [2.25, 3.15, 7.90],
+    target: [-0.60, 3.05, -0.15],
+  },
+  panel: {
+    label: "機側操作盤",
+    pos: [-0.75, 1.95, -3.05],
+    target: [-1.95, 1.25, -0.50],
   },
   approach: {
     label: "坑口全景",

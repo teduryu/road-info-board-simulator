@@ -20,6 +20,7 @@ import { buildLamps } from "./builders/lamps.js";
 import { buildUpperDisplay } from "./builders/upper-display.js";
 import { buildLowerDisplay } from "./builders/lower-display.js";
 import { buildMastAndConduits } from "./builders/mast.js";
+import { buildAccessories } from "./builders/accessories.js";
 import { buildSurroundings } from "./builders/surroundings.js";
 import { mergeStaticMeshes, freezeStaticTransforms } from "./utils/optimize.js";
 
@@ -80,7 +81,7 @@ async function preloadCanvasFonts() {
   const loads = [
     document.fonts.load('700 48px "M PLUS Rounded 1c"', "ここからトンネル内点灯出口非常電話消火栓押ボタン火災事故通報緊急時の手順"),
     document.fonts.load('800 48px "M PLUS Rounded 1c"', "50EXIT22mSOS非常電話出口消火栓押"),
-    document.fonts.load('700 48px "Zen Kaku Gothic New"', "延長1240m平成12年3月設置建設省関東地方建設局国見国道工事事務所管理設備警報表示板ローカル制御盤高圧注意危険"),
+    document.fonts.load('700 48px "Zen Kaku Gothic New"', "延長1240m平成12年3月設置建設省関東地方建設局国見国道工事事務所管理設備警報表示板機側操作盤"),
     document.fonts.load('900 48px "Zen Kaku Gothic New"', "新国見トンネル"),
     document.fonts.load('400 48px "Yusei Magic"', "速度落せ50"),
   ];
@@ -244,9 +245,10 @@ async function boot() {
   const upperDisplay = buildUpperDisplay(mats);
   const lowerDisplay = buildLowerDisplay(mats);
   const mast = buildMastAndConduits(mats);
+  const accessories = buildAccessories(mats);
   const surroundings = buildSurroundings(mats);
 
-  tibRoot.add(housing.group, lamps.group, upperDisplay.group, lowerDisplay.group, mast.group);
+  tibRoot.add(housing.group, lamps.group, upperDisplay.group, lowerDisplay.group, mast.group, accessories.group);
   scene.add(tibRoot, surroundings.group);
 
   // 静的メッシュを同一マテリアル・シャドウ設定ごとに自動バッチ統合し、行列更新を凍結
