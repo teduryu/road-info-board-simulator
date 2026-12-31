@@ -130,12 +130,18 @@ export function buildUpperDisplay(mats) {
   root.add(createGrabHandle(svgToX(426), svgToX(508), svgToY(254), upperBoxDepth, mats.darkMetal));
   root.add(createGrabHandle(svgToX(872), svgToX(954), svgToY(254), upperBoxDepth, mats.darkMetal));
 
-  // ボックス下端のステンレス丸頭ボルト 3本
+  // ボックス下端のステンレス丸頭ボルト 3本＋直下の錆汁デカール
   const boltGeo = new THREE.SphereGeometry(0.009, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55).rotateX(Math.PI / 2);
+  const uRustGeo = new THREE.PlaneGeometry(0.022, 0.055);
   [458, 690, 922].forEach((sx) => {
+    const bx = svgToX(sx);
+    const by = svgToY(239);
     const b = new THREE.Mesh(boltGeo, mats.stainless);
-    b.position.set(svgToX(sx), svgToY(239), upperBoxDepth + 0.001);
+    b.position.set(bx, by, upperBoxDepth + 0.001);
     root.add(b);
+    const rs = new THREE.Mesh(uRustGeo, mats.rustStreak);
+    rs.position.set(bx, by - 0.028, upperBoxDepth + 0.0012);
+    root.add(rs);
   });
 
   // 2. 凹み表示窓バックプレート
@@ -238,17 +244,47 @@ export function buildUpperDisplay(mats) {
   ledInst.instanceMatrix.needsUpdate = true;
   root.add(ledInst);
 
+  // 夜間LED盤面周辺の微細な湿気ハロー
+  const haloCanvas = document.createElement("canvas");
+  haloCanvas.width = 128;
+  haloCanvas.height = 64;
+  const hctx = haloCanvas.getContext("2d");
+  const hg = hctx.createRadialGradient(64, 32, 4, 64, 32, 62);
+  hg.addColorStop(0, "rgba(255,255,255,0.65)");
+  hg.addColorStop(0.5, "rgba(255,255,255,0.18)");
+  hg.addColorStop(1, "rgba(255,255,255,0.0)");
+  hctx.fillStyle = hg;
+  hctx.fillRect(0, 0, 128, 64);
+  const upperHaloMat = new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(haloCanvas),
+    color: 0xff8c18,
+    transparent: true,
+    opacity: 0.0,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+    toneMapped: false,
+  });
+  const upperHalo = new THREE.Sprite(upperHaloMat);
+  upperHalo.position.set(upperBoxCenterX, upperBoxCenterY, upperBoxDepth + 0.04);
+  upperHalo.scale.set(upperInnerW * 1.25, upperInnerH * 2.2, 1);
+  root.add(upperHalo);
+
   function setState(colorMode, isNight) {
     ledMat.uniforms.uNight.value = isNight ? 1.0 : 0.0;
     if (colorMode === "off") {
       ledMat.uniforms.uLit.value = 0.0;
       ledMat.uniforms.uColor.value.setRGB(0, 0, 0);
+      upperHaloMat.opacity = 0.0;
     } else if (colorMode === "red") {
       ledMat.uniforms.uLit.value = 1.0;
       ledMat.uniforms.uColor.value.setRGB(2.15, 0.16, 0.14);
+      upperHaloMat.color.setHex(0xff2222);
+      upperHaloMat.opacity = isNight ? 0.22 : 0.0;
     } else {
       ledMat.uniforms.uLit.value = 1.0;
       ledMat.uniforms.uColor.value.setRGB(2.25, 0.92, 0.08);
+      upperHaloMat.color.setHex(0xff8c14);
+      upperHaloMat.opacity = isNight ? 0.20 : 0.0;
     }
   }
 

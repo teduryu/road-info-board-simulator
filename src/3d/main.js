@@ -200,7 +200,9 @@ function boot() {
     const isNight = state.timeMode === "night";
 
     applyPaint(state.paintMode);
-    setWeathering(state.weathering === "weathered");
+    const isWeathered = state.weathering === "weathered";
+    setWeathering(isWeathered);
+    lowerDisplay.setWeathering(isWeathered);
     env.setTimeMode(isNight);
     bloomPass.strength = isNight ? 0.68 : 0.34;
     bloomPass.threshold = isNight ? 0.92 : 1.08;

@@ -1,9 +1,10 @@
 /**
  * 第3世代 横型TIB 3Dモデル用 プロシージャルPBRマテリアル・ウェザリングマップ生成
- * - 雨だれ・排ガス煤・紫外線チョーキングの複合 Albedo / Roughness / Bump マップ
- * - ボルト・蝶番下の錆汁（ラストストリーク）デカールテクスチャ
- * - 亜鉛メッキ下地＋赤錆エッジ付きの塗装剥離マスクテクスチャ
- * - 実機経年（ウェザリング）／新品 のライブ切替対応
+ * - 雨だれ・排ガス煤・紫外線チョーキングの複合 Albedo / Roughness / Metalness マップ
+ * - 部位固有ピンポイント雨だれ帯（バイザー下・上段ボックス下・パネルシーム用）
+ * - ボルト・蝶番・フランジ下の錆汁（ラストストリーク）デカールテクスチャ
+ * - 亜鉛メッキ下地＋赤錆エッジ＋塗膜段差バンプ付きの塗装剥離テクスチャ
+ * - 螺旋ねじ山バンプ付きステンレスボルト材・溶接ビード用リップルバンプ材
  */
 
 import * as THREE from "three";
@@ -17,9 +18,6 @@ function makePrng(seedInit) {
   };
 }
 
-/**
- * 塗装鋼板の微細な梨地（オレンジピール）バンプマップ
- */
 function createPowderCoatBumpTexture() {
   const size = 256;
   const canvas = document.createElement("canvas");
@@ -44,10 +42,7 @@ function createPowderCoatBumpTexture() {
 }
 
 /**
- * 屋外経年ウェザリング用 Albedo乗算マップ & Roughnessマップ（512×512）
- * - 上端：紫外線チョーキング（わずかに白化＋高ラフネス）
- * - 縦方向：雨だれ・排ガス煤ストリーク
- * - 下端・縁：泥ハネ・煤堆積による暗み
+ * 屋外経年ウェザリング用 Albedo / Roughness / Metalness 複合マップ（512×512）
  */
 function createWeatheringMaps() {
   const size = 512;
@@ -61,15 +56,22 @@ function createWeatheringMaps() {
   roughCanvas.height = size;
   const rctx = roughCanvas.getContext("2d");
 
-  // ベース：わずかに温かい白（乗算時に元の塗装色を保つ）
+  const metalCanvas = document.createElement("canvas");
+  metalCanvas.width = size;
+  metalCanvas.height = size;
+  const mctx = metalCanvas.getContext("2d");
+
   actx.fillStyle = "#f2f0ee";
   actx.fillRect(0, 0, size, size);
 
-  // ベースラフネス：0.56 (rgb 143)
   rctx.fillStyle = "rgb(143,143,143)";
   rctx.fillRect(0, 0, size, size);
 
-  // 1. 上端の紫外線チョーキング（白化＆マット化）
+  // ベースメタリック度：0.36 (rgb 92)
+  mctx.fillStyle = "rgb(92,92,92)";
+  mctx.fillRect(0, 0, size, size);
+
+  // 1. 上端の紫外線チョーキング（白化・高ラフネス・低メタリック）
   const chalkGrad = actx.createLinearGradient(0, 0, 0, size * 0.24);
   chalkGrad.addColorStop(0, "rgba(255,253,248,0.16)");
   chalkGrad.addColorStop(1, "rgba(255,253,248,0.0)");
@@ -82,7 +84,13 @@ function createWeatheringMaps() {
   rctx.fillStyle = chalkRough;
   rctx.fillRect(0, 0, size, size * 0.26);
 
-  // 2. 下端の排ガス煤・水垢の暗み
+  const chalkMetal = mctx.createLinearGradient(0, 0, 0, size * 0.24);
+  chalkMetal.addColorStop(0, "rgba(26,26,26,0.72)");
+  chalkMetal.addColorStop(1, "rgba(26,26,26,0.0)");
+  mctx.fillStyle = chalkMetal;
+  mctx.fillRect(0, 0, size, size * 0.24);
+
+  // 2. 下端の排ガス煤堆積（暗み・高ラフネス・低メタリック）
   const sootGrad = actx.createLinearGradient(0, size * 0.72, 0, size);
   sootGrad.addColorStop(0, "rgba(26,22,20,0.0)");
   sootGrad.addColorStop(1, "rgba(26,22,20,0.28)");
@@ -90,10 +98,16 @@ function createWeatheringMaps() {
   actx.fillRect(0, size * 0.72, size, size * 0.28);
 
   const sootRough = rctx.createLinearGradient(0, size * 0.72, 0, size);
-  sootRough.addColorStop(0, "rgba(210,210,210,0.0)");
-  sootRough.addColorStop(1, "rgba(210,210,210,0.65)");
+  sootRough.addColorStop(0, "rgba(212,212,212,0.0)");
+  sootRough.addColorStop(1, "rgba(212,212,212,0.68)");
   rctx.fillStyle = sootRough;
   rctx.fillRect(0, size * 0.72, size, size * 0.28);
+
+  const sootMetal = mctx.createLinearGradient(0, size * 0.72, 0, size);
+  sootMetal.addColorStop(0, "rgba(22,22,22,0.0)");
+  sootMetal.addColorStop(1, "rgba(22,22,22,0.75)");
+  mctx.fillStyle = sootMetal;
+  mctx.fillRect(0, size * 0.72, size, size * 0.28);
 
   // 3. 縦方向の雨だれ・排ガス煤ストリーク
   const rand = makePrng(8821);
@@ -111,7 +125,6 @@ function createWeatheringMaps() {
     actx.fillStyle = sg;
     actx.fillRect(x - w / 2, yStart, w, len);
 
-    // 雨で洗われた筋はやや艶が出る（低ラフネス）、埃筋は高ラフネス
     const isWashed = rand() > 0.45;
     const rv = isWashed ? 96 : 196;
     const rg = rctx.createLinearGradient(x, yStart, x, yStart + len);
@@ -119,9 +132,16 @@ function createWeatheringMaps() {
     rg.addColorStop(1, `rgba(${rv},${rv},${rv},0.0)`);
     rctx.fillStyle = rg;
     rctx.fillRect(x - w / 2, yStart, w, len);
+
+    // 雨で洗われた筋は金属光沢がやや残り、煤筋はメタリック低下
+    const mv = isWashed ? 132 : 36;
+    const mg = mctx.createLinearGradient(x, yStart, x, yStart + len);
+    mg.addColorStop(0, `rgba(${mv},${mv},${mv},0.42)`);
+    mg.addColorStop(1, `rgba(${mv},${mv},${mv},0.0)`);
+    mctx.fillStyle = mg;
+    mctx.fillRect(x - w / 2, yStart, w, len);
   }
 
-  // 4. 微細な埃・斑点ノイズ
   for (let i = 0; i < 2400; i++) {
     const x = rand() * size;
     const y = rand() * size;
@@ -143,11 +163,52 @@ function createWeatheringMaps() {
   roughnessMap.wrapS = THREE.RepeatWrapping;
   roughnessMap.wrapT = THREE.RepeatWrapping;
 
-  return { albedoMap, roughnessMap };
+  const metalnessMap = new THREE.CanvasTexture(metalCanvas);
+  metalnessMap.wrapS = THREE.RepeatWrapping;
+  metalnessMap.wrapT = THREE.RepeatWrapping;
+
+  return { albedoMap, roughnessMap, metalnessMap };
 }
 
 /**
- * ボルト・蝶番下の縦方向「錆汁（ラストストリーク）」デカールテクスチャ
+ * 部位固有ピンポイント雨だれ帯テクスチャ（バイザー直下・上段ボックス直下・パネルシーム用）
+ */
+function createRainDripBandTexture() {
+  const w = 512;
+  const h = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+
+  // 上端の隙間影・煤帯
+  const topBand = ctx.createLinearGradient(0, 0, 0, h * 0.25);
+  topBand.addColorStop(0, "rgba(22, 18, 16, 0.42)");
+  topBand.addColorStop(1, "rgba(22, 18, 16, 0.0)");
+  ctx.fillStyle = topBand;
+  ctx.fillRect(0, 0, w, h * 0.25);
+
+  const rand = makePrng(31415);
+  for (let i = 0; i < 64; i++) {
+    const x = rand() * w;
+    const dripW = 2 + rand() * 8;
+    const dripH = h * (0.25 + rand() * 0.72);
+    const alpha = 0.08 + rand() * 0.24;
+    const g = ctx.createLinearGradient(x, 0, x, dripH);
+    g.addColorStop(0, `rgba(26, 21, 18, ${alpha})`);
+    g.addColorStop(0.55, `rgba(38, 32, 26, ${alpha * 0.55})`);
+    g.addColorStop(1, "rgba(38, 32, 26, 0.0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(x - dripW / 2, 0, dripW, dripH);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
+ * ボルト・蝶番・フランジ下の縦方向「錆汁（ラストストリーク）」デカールテクスチャ
  */
 function createRustStreakTexture() {
   const w = 64;
@@ -163,7 +224,6 @@ function createRustStreakTexture() {
   grad.addColorStop(0.60, "rgba(92, 44, 18, 0.22)");
   grad.addColorStop(1.0, "rgba(70, 36, 16, 0.0)");
 
-  // 中央に細く垂れる不規則な筋
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(w * 0.34, 0);
@@ -175,7 +235,6 @@ function createRustStreakTexture() {
   ctx.fill();
   ctx.restore();
 
-  // ボルト座金周りのリング状滲み
   const ring = ctx.createRadialGradient(w / 2, 10, 4, w / 2, 10, 26);
   ring.addColorStop(0, "rgba(96, 38, 14, 0.55)");
   ring.addColorStop(1, "rgba(96, 38, 14, 0.0)");
@@ -188,7 +247,7 @@ function createRustStreakTexture() {
 }
 
 /**
- * 塗装剥離（亜鉛メッキスパングル下地＋赤錆エッジ）の有機的テクスチャ＆アルファマスク
+ * 塗装剥離（亜鉛メッキスパングル下地＋赤錆エッジ＋塗膜段差バンプマップ）
  */
 function createPaintChipMaps() {
   const size = 256;
@@ -202,10 +261,18 @@ function createPaintChipMaps() {
   alphaCanvas.height = size;
   const actx = alphaCanvas.getContext("2d");
 
+  const bumpCanvas = document.createElement("canvas");
+  bumpCanvas.width = size;
+  bumpCanvas.height = size;
+  const bctx = bumpCanvas.getContext("2d");
+
   actx.fillStyle = "#000000";
   actx.fillRect(0, 0, size, size);
 
-  // 亜鉛メッキ下地（スパングル結晶模様）
+  // 塗膜面は高く(225)、剥離した下地は一段低く(90)、剥離エッジのめくれは最高(255)
+  bctx.fillStyle = "rgb(225,225,225)";
+  bctx.fillRect(0, 0, size, size);
+
   cctx.fillStyle = "#b4b9be";
   cctx.fillRect(0, 0, size, size);
   const rand = makePrng(5512);
@@ -218,8 +285,7 @@ function createPaintChipMaps() {
     cctx.fillRect(x, y, s, s * 0.7);
   }
 
-  // 有機的な剥離輪郭（外縁に赤錆リング＋内側に亜鉛メッキ）
-  const drawBlob = (ctx, cx, cy, rx, ry, fill, jitterSeed) => {
+  const drawBlob = (ctx, cx, cy, rx, ry, fill, jitterSeed, stroke = null, lw = 0) => {
     const r2 = makePrng(jitterSeed);
     ctx.beginPath();
     const pts = 22;
@@ -232,28 +298,83 @@ function createPaintChipMaps() {
       else ctx.lineTo(px, py);
     }
     ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lw;
+      ctx.stroke();
+    }
   };
 
-  // 赤錆エッジ（カラーキャンバスに縁取り）
-  cctx.save();
   drawBlob(cctx, 128, 128, 92, 68, "#6f3314", 910);
   drawBlob(cctx, 128, 128, 82, 58, "#b8bdc2", 910);
-  cctx.restore();
-
-  // アルファマスク
   drawBlob(actx, 128, 128, 92, 68, "#ffffff", 910);
+
+  // 塗膜段差バンプ（エッジのめくれ盛り上がり＋内部窪み）
+  drawBlob(bctx, 128, 128, 92, 68, "rgb(88,88,88)", 910, "rgb(255,255,255)", 7);
 
   const map = new THREE.CanvasTexture(colCanvas);
   map.colorSpace = THREE.SRGBColorSpace;
   const alphaMap = new THREE.CanvasTexture(alphaCanvas);
-  return { map, alphaMap };
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  return { map, alphaMap, bumpMap };
 }
 
 /**
- * 背面アルミ銘板テクスチャ
+ * ボルトねじ軸の螺旋ねじ山バンプマップ
  */
+function createThreadBumpTexture() {
+  const w = 128;
+  const h = 128;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  const img = ctx.createImageData(w, h);
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      // わずかに傾斜した螺旋ねじ山（M16並目ピッチ風）
+      const phase = ((y / h) * 14.0 + (x / w) * 1.0) * Math.PI * 2;
+      const v = Math.floor(128 + 120 * Math.sin(phase));
+      const idx = (y * w + x) * 4;
+      img.data[idx] = v;
+      img.data[idx + 1] = v;
+      img.data[idx + 2] = v;
+      img.data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+/**
+ * 溶接ビード特有のうろこ状リップルバンプマップ
+ */
+function createWeldBumpTexture() {
+  const w = 64;
+  const h = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext("2d");
+  for (let y = 0; y < h; y++) {
+    const ripple = Math.sin((y / h) * 26 * Math.PI * 2) * 0.65 + Math.sin((y / h) * 52 * Math.PI * 2) * 0.25;
+    const v = Math.floor(128 + ripple * 110);
+    ctx.fillStyle = `rgb(${v},${v},${v})`;
+    ctx.fillRect(0, y, w, 1);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
 function createNameplateTexture() {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
@@ -298,9 +419,6 @@ function createNameplateTexture() {
   return tex;
 }
 
-/**
- * プリカチューブ（耐候性フレキシブル電線管）の蛇腹バンプマップ
- */
 function createConduitBumpTexture() {
   const w = 64;
   const h = 256;
@@ -320,9 +438,6 @@ function createConduitBumpTexture() {
   return tex;
 }
 
-/**
- * 経年コンクリート基礎テクスチャ（下部水ハネ苔シミ・縦白華ストリーク入り）
- */
 function createConcreteTexture() {
   const size = 256;
   const canvas = document.createElement("canvas");
@@ -342,14 +457,12 @@ function createConcreteTexture() {
     ctx.fillRect(x, y, r, r);
   }
 
-  // 下部の泥ハネ・苔・湿気シミ
   const baseStain = ctx.createLinearGradient(0, size * 0.62, 0, size);
   baseStain.addColorStop(0, "rgba(42, 46, 36, 0.0)");
   baseStain.addColorStop(1, "rgba(38, 44, 32, 0.42)");
   ctx.fillStyle = baseStain;
   ctx.fillRect(0, size * 0.62, size, size * 0.38);
 
-  // 縦の水垂れ白華筋
   for (let i = 0; i < 24; i++) {
     const x = rand() * size;
     const h = 40 + rand() * 140;
@@ -364,15 +477,17 @@ function createConcreteTexture() {
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(1, 1);
   return tex;
 }
 
 export function createMaterialLibrary() {
   const powderBump = createPowderCoatBumpTexture();
   const weathering = createWeatheringMaps();
+  const rainDripTex = createRainDripBandTexture();
   const rustStreakTex = createRustStreakTexture();
   const chipMaps = createPaintChipMaps();
+  const threadBump = createThreadBumpTexture();
+  const weldBump = createWeldBumpTexture();
   const nameplateTex = createNameplateTexture();
   const conduitBump = createConduitBumpTexture();
   const concreteTex = createConcreteTexture();
@@ -385,6 +500,7 @@ export function createMaterialLibrary() {
       color: hex,
       map: weathering.albedoMap,
       roughnessMap: weathering.roughnessMap,
+      metalnessMap: weathering.metalnessMap,
       roughness,
       metalness,
       bumpMap: powderBump,
@@ -395,23 +511,35 @@ export function createMaterialLibrary() {
   };
 
   const mats = {
-    shell: makePaintedMat(p.shell, 0.62, 0.28, 0.0014),
-    face: makePaintedMat(p.face, 0.64, 0.22, 0.0012),
-    upperBox: makePaintedMat(p.upperBox, 0.58, 0.25, 0.0012),
-    divider: makePaintedMat(p.divider, 0.64, 0.20, 0.0010),
+    shell: makePaintedMat(p.shell, 0.62, 0.38, 0.0014),
+    face: makePaintedMat(p.face, 0.64, 0.32, 0.0012),
+    upperBox: makePaintedMat(p.upperBox, 0.58, 0.34, 0.0012),
+    divider: makePaintedMat(p.divider, 0.64, 0.28, 0.0010),
     visorInner: new THREE.MeshStandardMaterial({
       color: p.visorInner,
       roughness: 0.88,
       metalness: 0.10,
     }),
-    mast: makePaintedMat(p.mast, 0.60, 0.36, 0.0015),
-    arm: makePaintedMat(p.arm, 0.58, 0.38, 0.0015),
-    flange: makePaintedMat(p.flange, 0.56, 0.44, 0.0014),
-    rearDoor: makePaintedMat(p.rearDoor, 0.62, 0.28, 0.0014),
+    mast: makePaintedMat(p.mast, 0.60, 0.44, 0.0015),
+    arm: makePaintedMat(p.arm, 0.58, 0.46, 0.0015),
+    flange: makePaintedMat(p.flange, 0.56, 0.50, 0.0014),
+    rearDoor: makePaintedMat(p.rearDoor, 0.62, 0.38, 0.0014),
 
+    // 溶接ビード（うろこ状リップルバンプ付き・塗装色連動）
+    weldBead: new THREE.MeshStandardMaterial({
+      color: p.flange,
+      roughness: 0.62,
+      metalness: 0.46,
+      bumpMap: weldBump,
+      bumpScale: 0.0035,
+    }),
+
+    // 亜鉛メッキスパングル＋赤錆エッジ＋塗膜段差バンプ
     paintChip: new THREE.MeshStandardMaterial({
       map: chipMaps.map,
       alphaMap: chipMaps.alphaMap,
+      bumpMap: chipMaps.bumpMap,
+      bumpScale: 0.0045,
       roughness: 0.36,
       metalness: 0.84,
       transparent: true,
@@ -432,10 +560,28 @@ export function createMaterialLibrary() {
       polygonOffsetFactor: -2,
     }),
 
+    rainDrip: new THREE.MeshStandardMaterial({
+      map: rainDripTex,
+      roughness: 0.78,
+      metalness: 0.04,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    }),
+
     stainless: new THREE.MeshStandardMaterial({
       color: 0xcfd4da,
       roughness: 0.26,
       metalness: 0.88,
+    }),
+    stainlessThreaded: new THREE.MeshStandardMaterial({
+      color: 0xc4cad0,
+      roughness: 0.32,
+      metalness: 0.86,
+      bumpMap: threadBump,
+      bumpScale: 0.0032,
     }),
     galvanized: new THREE.MeshStandardMaterial({
       color: 0x9aa0a6,
@@ -516,6 +662,7 @@ export function createMaterialLibrary() {
     mats.mast.color.setHex(pal.mast);
     mats.arm.color.setHex(pal.arm);
     mats.flange.color.setHex(pal.flange);
+    mats.weldBead.color.setHex(pal.flange);
     mats.rearDoor.color.setHex(pal.rearDoor);
     mats.paintChip.opacity = weatheringEnabled ? pal.chipOpacity : 0.0;
   }
@@ -525,11 +672,13 @@ export function createMaterialLibrary() {
     weatheredPaintTargets.forEach((m) => {
       m.map = weatheringEnabled ? weathering.albedoMap : null;
       m.roughnessMap = weatheringEnabled ? weathering.roughnessMap : null;
+      m.metalnessMap = weatheringEnabled ? weathering.metalnessMap : null;
       m.needsUpdate = true;
     });
     const pal = PAINT_PALETTES[currentPaint] || PAINT_PALETTES.brown;
     mats.paintChip.opacity = weatheringEnabled ? pal.chipOpacity : 0.0;
     mats.rustStreak.opacity = weatheringEnabled ? 0.78 : 0.0;
+    mats.rainDrip.opacity = weatheringEnabled ? 0.72 : 0.0;
   }
 
   return { mats, applyPaint, setWeathering };

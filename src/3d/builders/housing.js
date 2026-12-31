@@ -176,6 +176,19 @@ export function buildHousing(mats) {
   seamBar.position.set(0, seamY, 0.001);
   root.add(seamBar);
 
+  // 部位固有ピンポイント雨だれ帯（サンバイザー直下・上段ボックス直下・分割シーム直下）
+  const visorDrip = new THREE.Mesh(new THREE.PlaneGeometry(housingW - 0.06, 0.14), mats.rainDrip);
+  visorDrip.position.set(0, shellCy + housingH / 2 - visorWallThick - 0.072, 0.0012);
+  root.add(visorDrip);
+
+  const seamDrip = new THREE.Mesh(new THREE.PlaneGeometry(housingW - 0.06, 0.065), mats.rainDrip);
+  seamDrip.position.set(0, seamY - 0.034, 0.0012);
+  root.add(seamDrip);
+
+  const upperBoxDrip = new THREE.Mesh(new THREE.PlaneGeometry(DIM.upperBoxW + 0.02, 0.075), mats.rainDrip);
+  upperBoxDrip.position.set(DIM.upperBoxCenterX, svgToY(254) - 0.042, 0.0014);
+  root.add(upperBoxDrip);
+
   // 2. 深型サンバイザー（庇）: R面取り付き上板・傾斜側板・雨垂れ防止折り返し
   const visorTop = new THREE.Mesh(
     new RoundedBoxGeometry(housingW, visorWallThick, visorTopDepth, 3, 0.003),

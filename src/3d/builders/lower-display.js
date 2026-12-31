@@ -17,10 +17,13 @@ function createLowerBulletLedMaterial() {
     toneMapped: false,
     uniforms: {
       uNight: { value: 0.0 },
+      uWeathered: { value: 1.0 },
     },
     vertexShader: `
       attribute float aJitter;
+      attribute float aAging;
       varying vec3 vColor;
+      varying float vAging;
       varying vec3 vNormalW;
       varying vec3 vViewDir;
       varying float vJitter;
@@ -32,6 +35,7 @@ function createLowerBulletLedMaterial() {
           vColor = vec3(1.0);
         #endif
         vJitter = aJitter;
+        vAging = aAging;
         vec4 worldPos = modelMatrix * instanceMatrix * vec4(position, 1.0);
         mat3 normMat = mat3(modelMatrix) * mat3(instanceMatrix);
         vNormalW = normalize(normMat * normal);
@@ -41,7 +45,9 @@ function createLowerBulletLedMaterial() {
     `,
     fragmentShader: `
       uniform float uNight;
+      uniform float uWeathered;
       varying vec3 vColor;
+      varying float vAging;
       varying vec3 vNormalW;
       varying vec3 vViewDir;
       varying float vJitter;
@@ -66,7 +72,8 @@ function createLowerBulletLedMaterial() {
         // 点灯時：砲弾型LEDの視野角指向性（正面は白熱コア、斜め視角では彩度高く減衰）
         float beam = mix(0.36, 1.0, pow(ndv, 1.9));
         float core = pow(ndv, 4.4);
-        float jitterGain = 1.0 + vJitter * 0.13;
+        float agingFactor = mix(1.0, vAging, uWeathered);
+        float jitterGain = (1.0 + vJitter * 0.13 * uWeathered) * agingFactor;
 
         // 色度のわずかな経年バラつき
         vec3 tintShift = vec3(1.0 + vJitter * 0.04, 1.0 - vJitter * 0.03, 1.0);
@@ -207,6 +214,13 @@ export function buildLowerDisplay(mats) {
   }
   ledGeo.setAttribute("aJitter", new THREE.InstancedBufferAttribute(jitters, 1));
 
+  // 経年でわずかに減光した特定3素子（実機の長期運用劣化をさりげなく再現）
+  const agings = new Float32Array(totalLeds).fill(1.0);
+  [314, 982, 1647].forEach((diodeIdx, k) => {
+    if (diodeIdx < totalLeds) agings[diodeIdx] = k === 1 ? 0.42 : 0.56;
+  });
+  ledGeo.setAttribute("aAging", new THREE.InstancedBufferAttribute(agings, 1));
+
   const ledMat = createLowerBulletLedMaterial();
   const ledInst = new THREE.InstancedMesh(ledGeo, ledMat, totalLeds);
   let idx = 0;
@@ -263,6 +277,36 @@ export function buildLowerDisplay(mats) {
   }
   root.add(glowInst, bounceInst);
 
+  // 夜間LED4窓の微細な湿気ハロー
+  const lhCanvas = document.createElement("canvas");
+  lhCanvas.width = 128;
+  lhCanvas.height = 128;
+  const lhCtx = lhCanvas.getContext("2d");
+  const lhG = lhCtx.createRadialGradient(64, 64, 6, 64, 64, 62);
+  lhG.addColorStop(0, "rgba(255,255,255,0.58)");
+  lhG.addColorStop(0.52, "rgba(255,255,255,0.16)");
+  lhG.addColorStop(1, "rgba(255,255,255,0.0)");
+  lhCtx.fillStyle = lhG;
+  lhCtx.fillRect(0, 0, 128, 128);
+  const lhTex = new THREE.CanvasTexture(lhCanvas);
+
+  const windowHalos = windowOrigins.map(({ wx0, wyTop }) => {
+    const sm = new THREE.SpriteMaterial({
+      map: lhTex,
+      color: 0xff8c14,
+      transparent: true,
+      opacity: 0.0,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    const sp = new THREE.Sprite(sm);
+    sp.position.set(wx0 + lowerWinW / 2, wyTop - lowerWinH / 2, louverDepth + 0.045);
+    sp.scale.set(lowerWinW * 1.55, lowerWinH * 1.55, 1);
+    root.add(sp);
+    return sm;
+  });
+
   const offColor = new THREE.Color(0x050506);
   const redSub = [
     new THREE.Color(1.95, 0.12, 0.12),
@@ -280,6 +324,10 @@ export function buildLowerDisplay(mats) {
   const bounceAmber = new THREE.Color(1.05, 0.48, 0.04);
   const blackColor = new THREE.Color(0x000000);
   const tmpColor = new THREE.Color();
+
+  function setWeathering(enabled) {
+    ledMat.uniforms.uWeathered.value = enabled ? 1.0 : 0.0;
+  }
 
   function setFrame(text4, colorMode, isNight) {
     const chars = Array.from((text4 || "    ").padEnd(4, " ")).slice(0, 4);
@@ -338,7 +386,12 @@ export function buildLowerDisplay(mats) {
     glowInst.instanceColor.needsUpdate = true;
     bounceInst.instanceMatrix.needsUpdate = true;
     bounceInst.instanceColor.needsUpdate = true;
+    windowHalos.forEach((hm, w) => {
+      const hasChar = !isOff && chars[w] !== " ";
+      hm.color.setHex(isRed ? 0xff2222 : 0xff8c14);
+      hm.opacity = hasChar && isNight ? 0.24 : 0.0;
+    });
   }
 
-  return { group: root, setFrame };
+  return { group: root, setFrame, setWeathering };
 }
