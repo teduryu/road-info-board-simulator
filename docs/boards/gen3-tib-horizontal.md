@@ -28,3 +28,13 @@
 
 ## 出典・一次資料
 - 国土交通省「道路トンネル非常用設備 機器仕様書」（令和3年3月）: https://www.mlit.go.jp/tec/it/denki/kikisiyou/touitusiyou_08tnhijouyouR0303.pdf
+
+## 3Dモデル（Three.js ビューア）
+- **公開URL**: https://teduryu.github.io/road-info-board-simulator/3d/
+- **実装モジュール**: `3d/index.html`, `src/3d/main.js`, `src/3d/constants.js`, `src/3d/materials.js`, `src/3d/environment.js`, `src/3d/builders/{housing,lamps,upper-display,lower-display,mast}.js`
+- **主な3D再現要素**:
+  - 国交省仕様（1文字390×450mm・30mmピッチ）から逆算した実寸筐体（W1,906×H1,064×D320mm）と傾斜側板付き深型サンバイザー（上端225mm〜下端55mm）
+  - 縦プリズムリブ（左・黄）および同心円フレネルリング（右・赤）付きガラスレンズ、放物面アルミ反射鏡、熱慣性付き白熱電球点滅（80回/分）
+  - 上段「トンネル内」6×5固定角型ソケット＋7素子六角クラスタLED・仕切り板・U字保守用取っ手
+  - 下段15×13ドット×4窓の物理3D格子ルーバー（奥行22mm）と3素子三角配置LED（橙表示時は赤＋緑混色）
+  - 片持鋼管支柱・コンクリート基礎・アンカーベース・フランジ継手＋六角ボルト・ガセットプレート・防水フレキシブル電線管2本・開閉可能な背面観音開き保守扉と内部電装シャーシ

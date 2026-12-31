@@ -50,6 +50,10 @@ function syncUrlHash() {
       // file:// 等で history.replaceState が制限される環境は無視
     }
   }
+  const open3d = document.getElementById("open3dLink");
+  if (open3d) {
+    open3d.href = `./3d/#${state.modeId}/${state.paintMode}/${state.timeMode}`;
+  }
 }
 
 function syncSegControlUI(id, activeVal) {

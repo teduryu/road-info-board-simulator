@@ -3,6 +3,7 @@
 昭和47年規格の字幕式・電光式から、第3世代の3色LED情報板（NHL5形・縦型SIB・図形情報板・路側BL13形）まで、日本の実在する道路情報表示装置7機種を一次仕様書と実機写真に基づいて再現したブラウザシミュレーターです。
 
 - **ライブデモ（GitHub Pages）**: https://teduryu.github.io/road-info-board-simulator/
+- **第3世代 横型TIB 3Dモデル（Three.js）**: https://teduryu.github.io/road-info-board-simulator/3d/
 - **ドキュメント索引**: [`docs/README.md`](docs/README.md)
 
 ## 収録機種（7機種）

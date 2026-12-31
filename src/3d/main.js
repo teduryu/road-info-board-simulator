@@ -1,0 +1,345 @@
+/**
+ * 第3世代 横型トンネル警報表示板（TIB）Three.js 3Dビューア エントリポイント
+ */
+
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+import { MODES } from "../core/modes.js";
+import { CAMERA_PRESETS } from "./constants.js";
+import { createMaterialLibrary } from "./materials.js";
+import { buildEnvironment } from "./environment.js";
+import { buildHousing } from "./builders/housing.js";
+import { buildLamps } from "./builders/lamps.js";
+import { buildUpperDisplay } from "./builders/upper-display.js";
+import { buildLowerDisplay } from "./builders/lower-display.js";
+import { buildMastAndConduits } from "./builders/mast.js";
+
+const BLINK_HALF_PERIOD_MS = 375; // 80回/分（国交省仕様書 R3.3）
+const ALT_FRAME_PERIOD_MS = 1500; // 1.5秒交互表示
+
+const state = {
+  modeId: "sagyo",
+  frameIdx: 0,
+  blinkMode: "on",
+  lampPhase: true,
+  timeMode: "day",
+  paintMode: "brown",
+  doorsOpen: false,
+  autoRotate: false,
+  activePreset: "threeQuarter",
+};
+
+function getCurrentMode() {
+  return MODES.find((m) => m.id === state.modeId) || MODES[0];
+}
+
+function applyStateFromHash() {
+  const raw = window.location.hash.replace(/^#/, "").trim();
+  if (!raw) return;
+  const parts = raw.split("/");
+  // 2D側(#gen3/sagyo/brown/day)と3D側(#sagyo/brown/day)の両方を受け付ける
+  const offset = parts[0] === "gen3" ? 1 : 0;
+  const modeId = parts[offset];
+  const paintMode = parts[offset + 1];
+  const timeMode = parts[offset + 2];
+  if (modeId && MODES.some((m) => m.id === modeId)) {
+    state.modeId = modeId;
+    state.frameIdx = 0;
+  }
+  if (paintMode === "brown" || paintMode === "gray") state.paintMode = paintMode;
+  if (timeMode === "day" || timeMode === "night") state.timeMode = timeMode;
+}
+
+function syncUrlHash() {
+  const target = `#${state.modeId}/${state.paintMode}/${state.timeMode}`;
+  if (window.location.hash !== target) {
+    try {
+      window.history.replaceState(null, "", target);
+    } catch {
+      // ignore
+    }
+  }
+  const backLink = document.getElementById("backTo2dLink");
+  if (backLink) {
+    backLink.href = `../#gen3/${state.modeId}/${state.paintMode}/${state.timeMode}`;
+  }
+}
+
+function boot() {
+  applyStateFromHash();
+
+  const container = document.getElementById("viewport");
+  const width = container.clientWidth || window.innerWidth;
+  const height = container.clientHeight || window.innerHeight;
+
+  // 1. Renderer & Scene
+  const renderer = new THREE.WebGLRenderer({
+    antialias: true,
+    powerPreference: "high-performance",
+  });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(width, height);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+
+  // 2. Camera & OrbitControls
+  const camera = new THREE.PerspectiveCamera(40, width / height, 0.05, 60);
+  const initPreset = CAMERA_PRESETS.threeQuarter;
+  camera.position.set(...initPreset.pos);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.065;
+  controls.minDistance = 0.35;
+  controls.maxDistance = 12.0;
+  controls.maxPolarAngle = Math.PI * 0.495; // 地面の下へ潜らないよう制限
+  controls.target.set(...initPreset.target);
+  controls.update();
+
+  // 3. Post-processing (Selective UnrealBloomPass for LEDs & incandescent lamps)
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloomPass = new UnrealBloomPass(
+    new THREE.Vector2(width, height),
+    0.42, // strength
+    0.35, // radius
+    1.05  // threshold（1.0超の高輝度LED・白熱灯のみ発光）
+  );
+  composer.addPass(bloomPass);
+  composer.addPass(new OutputPass());
+
+  // 4. Environment & 3D TIB Assembly
+  const env = buildEnvironment(scene, renderer);
+  const { mats, applyPaint } = createMaterialLibrary();
+
+  const tibRoot = new THREE.Group();
+  tibRoot.name = "Gen3_Horizontal_TIB_Assembly";
+
+  const housing = buildHousing(mats);
+  const lamps = buildLamps(mats);
+  const upperDisplay = buildUpperDisplay(mats);
+  const lowerDisplay = buildLowerDisplay(mats);
+  const mast = buildMastAndConduits(mats);
+
+  tibRoot.add(housing.group, lamps.group, upperDisplay.group, lowerDisplay.group, mast.group);
+  scene.add(tibRoot);
+
+  // 5. Camera Smooth Transition
+  let camAnim = null;
+  function moveToPreset(presetKey, instant = false) {
+    const p = CAMERA_PRESETS[presetKey];
+    if (!p) return;
+    state.activePreset = presetKey;
+    document.querySelectorAll("#cameraPresets .preset-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.preset === presetKey);
+    });
+    if (instant) {
+      camAnim = null;
+      camera.position.set(...p.pos);
+      controls.target.set(...p.target);
+      controls.update();
+      return;
+    }
+    camAnim = {
+      startPos: camera.position.clone(),
+      endPos: new THREE.Vector3(...p.pos),
+      startTarget: controls.target.clone(),
+      endTarget: new THREE.Vector3(...p.target),
+      t: 0,
+      duration: 0.65,
+    };
+  }
+
+  controls.addEventListener("start", () => {
+    camAnim = null;
+  });
+
+  // 6. State Synchronization
+  function refreshVisuals() {
+    const mode = getCurrentMode();
+    const isNight = state.timeMode === "night";
+
+    applyPaint(state.paintMode);
+    env.setTimeMode(isNight);
+    bloomPass.strength = isNight ? 0.68 : 0.34;
+    bloomPass.threshold = isNight ? 0.92 : 1.08;
+
+    const frameText = mode.frames[state.frameIdx % mode.frames.length];
+    upperDisplay.setState(mode.color, isNight);
+    lowerDisplay.setFrame(frameText, mode.color, isNight);
+    housing.setDoorsOpen(state.doorsOpen);
+
+    // UI Status Pill & Active Buttons
+    const dot = document.getElementById("statusDot");
+    const statusText = document.getElementById("statusText");
+    if (dot) dot.className = "status-dot" + (mode.color === "red" ? " red" : mode.color === "off" ? " off" : "");
+    if (statusText) statusText.textContent = mode.status;
+
+    document.querySelectorAll(".mode-btn").forEach((btn) => {
+      btn.classList.remove("active-amber", "active-red", "active-off");
+      if (btn.dataset.id === state.modeId) {
+        btn.classList.add(mode.color === "red" ? "active-red" : mode.color === "off" ? "active-off" : "active-amber");
+      }
+    });
+
+    const syncSeg = (id, val) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.querySelectorAll(".seg-btn").forEach((b) => b.classList.toggle("active", b.dataset.val === val));
+    };
+    syncSeg("blinkToggle", state.blinkMode);
+    syncSeg("timeToggle", state.timeMode);
+    syncSeg("paintToggle", state.paintMode);
+    syncSeg("doorToggle", state.doorsOpen ? "open" : "closed");
+
+    syncUrlHash();
+  }
+
+  // 7. Build UI Controls
+  function buildUI() {
+    // Camera Presets
+    const presetBar = document.getElementById("cameraPresets");
+    Object.entries(CAMERA_PRESETS).forEach(([key, preset]) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "preset-btn" + (key === state.activePreset ? " active" : "");
+      btn.dataset.preset = key;
+      btn.textContent = preset.label;
+      btn.addEventListener("click", () => moveToPreset(key));
+      presetBar.appendChild(btn);
+    });
+
+    // Scenario Mode Buttons
+    const groups = {
+      alarm: document.getElementById("alarmBtns"),
+      aux: document.getElementById("auxBtns"),
+      off: document.getElementById("offBtns"),
+    };
+    MODES.forEach((m) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "mode-btn";
+      btn.dataset.id = m.id;
+      btn.textContent = m.label;
+      btn.addEventListener("click", () => {
+        state.modeId = m.id;
+        state.frameIdx = 0;
+        state.lampPhase = true;
+        refreshVisuals();
+      });
+      groups[m.group].appendChild(btn);
+    });
+
+    const wireSeg = (id, cb) => {
+      const wrap = document.getElementById(id);
+      wrap.querySelectorAll(".seg-btn").forEach((btn) => {
+        btn.addEventListener("click", () => cb(btn.dataset.val));
+      });
+    };
+    wireSeg("blinkToggle", (v) => { state.blinkMode = v; state.lampPhase = true; refreshVisuals(); });
+    wireSeg("timeToggle", (v) => { state.timeMode = v; refreshVisuals(); });
+    wireSeg("paintToggle", (v) => { state.paintMode = v; refreshVisuals(); });
+    wireSeg("doorToggle", (v) => {
+      state.doorsOpen = v === "open";
+      if (state.doorsOpen) moveToPreset("rear");
+      refreshVisuals();
+    });
+
+    // Panel Collapse Toggle
+    const toggleBtn = document.getElementById("panelToggleBtn");
+    const panel = document.getElementById("controlPanel");
+    if (toggleBtn && panel) {
+      toggleBtn.addEventListener("click", () => {
+        const collapsed = panel.classList.toggle("collapsed");
+        toggleBtn.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        toggleBtn.textContent = collapsed ? "操作パネルを開く" : "閉じる";
+      });
+    }
+  }
+
+  buildUI();
+  refreshVisuals();
+
+  // 8. Resize Handler
+  window.addEventListener("resize", () => {
+    const w = container.clientWidth || window.innerWidth;
+    const h = container.clientHeight || window.innerHeight;
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+    renderer.setSize(w, h);
+    composer.setSize(w, h);
+  });
+
+  // 9. Animation Loop
+  let lastTime = performance.now();
+  let lastBlinkTs = lastTime;
+  let lastFrameTs = lastTime;
+
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.1, (now - lastTime) / 1000);
+    lastTime = now;
+
+    // 80回/分点滅タイマー
+    if (state.blinkMode === "on" && now - lastBlinkTs >= BLINK_HALF_PERIOD_MS) {
+      lastBlinkTs = now;
+      state.lampPhase = !state.lampPhase;
+    }
+
+    // 1.5秒交互表示タイマー
+    const mode = getCurrentMode();
+    if (mode.frames.length > 1 && now - lastFrameTs >= ALT_FRAME_PERIOD_MS) {
+      lastFrameTs = now;
+      state.frameIdx = (state.frameIdx + 1) % mode.frames.length;
+      lowerDisplay.setFrame(mode.frames[state.frameIdx], mode.color, state.timeMode === "night");
+    }
+
+    // 白熱電球の熱慣性更新
+    const activeOn = state.blinkMode === "solid" ? true : state.lampPhase;
+    lamps.update(dt, {
+      yellowTarget: mode.color === "amber" && activeOn,
+      redTarget: mode.color === "red" && activeOn,
+      isNight: state.timeMode === "night",
+    });
+
+    // 背面保守扉の開閉アニメーション
+    housing.updateDoors(dt);
+
+    // カメラプリセット補間
+    if (camAnim) {
+      camAnim.t += dt / camAnim.duration;
+      const u = Math.min(1, camAnim.t);
+      const ease = 1 - Math.pow(1 - u, 3);
+      camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
+      controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
+      if (u >= 1) camAnim = null;
+    }
+
+    controls.update();
+    composer.render();
+  }
+  requestAnimationFrame(animate);
+
+  // テスト・撮影用フック
+  window.__TIB_3D__ = {
+    setPreset: (key) => moveToPreset(key, true),
+    setMode: (modeId) => { state.modeId = modeId; state.frameIdx = 0; state.lampPhase = true; refreshVisuals(); },
+    setTime: (t) => { state.timeMode = t; refreshVisuals(); },
+    setPaint: (p) => { state.paintMode = p; refreshVisuals(); },
+    setDoors: (open) => { state.doorsOpen = open; housing.setDoorsOpen(open); for (let i = 0; i < 40; i++) housing.updateDoors(0.05); refreshVisuals(); },
+    setBlinkSolid: () => { state.blinkMode = "solid"; state.lampPhase = true; lamps.update(1.0, { yellowTarget: getCurrentMode().color === "amber", redTarget: getCurrentMode().color === "red", isNight: state.timeMode === "night" }); refreshVisuals(); },
+  };
+}
+
+boot();
