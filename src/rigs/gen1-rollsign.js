@@ -1,78 +1,149 @@
 /**
- * 第1世代 字幕式B型 SVGリグ
+ * 第1世代 道路情報表示装置 B型（字幕式・実機準拠）SVGリグ
+ * モデル: 滋賀県大津土木事務所 大津信楽線 B型実機 ＋ 昭和47年建設省道企発第52号 図-1
  */
 export const RIG_SVG = `
 <g id="rig-gen1" style="display:none">
-        <!-- Roadside Galvanized Steel Pole & Mounting Arms -->
-        <g id="gen1-pole">
-          <rect id="gen1MastRect" x="282" y="24" width="46" height="566" fill="url(#mastGradGray)" stroke="#232629" stroke-width="1.6"/>
-          <ellipse cx="305" cy="24" rx="24" ry="5.5" fill="#6b7076" stroke="#232629" stroke-width="1.3"/>
-          <!-- Upper horizontal cantilever arm -->
-          <rect id="gen1ArmUpper" x="328" y="102" width="90" height="22" fill="url(#armGradGray)" stroke="#232629" stroke-width="1.4"/>
-          <rect x="278" y="94" width="54" height="38" rx="2" fill="#5e6369" stroke="#232629" stroke-width="1.4"/>
-          <rect x="332" y="94" width="10" height="38" rx="1.5" fill="#7c828a" stroke="#232629" stroke-width="1.2"/>
-          <!-- Lower horizontal support beam under housing bottom -->
-          <rect id="gen1ArmLower" x="328" y="528" width="568" height="22" fill="url(#armGradGray)" stroke="#232629" stroke-width="1.5"/>
-          <rect x="278" y="518" width="54" height="42" rx="2" fill="#5e6369" stroke="#232629" stroke-width="1.4"/>
-          <rect x="332" y="518" width="10" height="42" rx="1.5" fill="#7c828a" stroke="#232629" stroke-width="1.2"/>
-          <!-- Under-box mounting brackets -->
-          <rect x="462" y="522" width="26" height="12" rx="1.5" fill="#464a50" stroke="#1f2124" stroke-width="1.1"/>
-          <rect x="812" y="522" width="26" height="12" rx="1.5" fill="#464a50" stroke="#1f2124" stroke-width="1.1"/>
+        <!-- Rear Upper Post Tip (visible slightly behind top-right of hood in reference photo) -->
+        <g id="gen1-rear-post">
+          <rect x="768" y="8" width="16" height="26" fill="url(#gen1PostDark)" stroke="#1a1512" stroke-width="1.2"/>
         </g>
 
-        <!-- Exact 1,100 x 1,100mm Housing (Showa 47 Spec Fig. 1, scale 0.42 px/mm -> 462 x 462px at x=419, y=58) -->
+        <!-- Central Ground-Mounted Support Pole & Trapezoidal Gusset Bracket -->
+        <g id="gen1-pole">
+          <!-- Main central cylindrical post -->
+          <rect id="gen1MastRect" x="562" y="542" width="56" height="48" fill="url(#gen1PostDark)" stroke="#1c1816" stroke-width="1.6"/>
+          <!-- Collar ring -->
+          <rect x="556" y="542" width="68" height="8" rx="1.5" fill="#3a2f2a" stroke="#1a1512" stroke-width="1.2"/>
+          <!-- Trapezoidal gusset saddle beneath cabinet -->
+          <polygon id="gen1Gusset" points="518,516 662,516 626,544 554,544" fill="url(#gen1BracketDark)" stroke="#1a1512" stroke-width="1.5"/>
+          <!-- Gusset under-cabinet cast shadow -->
+          <polygon points="522,516 658,516 650,526 530,526" fill="#000000" opacity="0.48"/>
+          <!-- Gusset side stiffener ribs -->
+          <line x1="548" y1="518" x2="564" y2="542" stroke="#1e1714" stroke-width="1.4" opacity="0.65"/>
+          <line x1="632" y1="518" x2="616" y2="542" stroke="#1e1714" stroke-width="1.4" opacity="0.65"/>
+        </g>
+
+        <!-- Main B-Type Steel Cabinet (Centered at cx=590, 448x464px front face) -->
         <g id="gen1-housing" filter="url(#dropShadow)">
           <!-- Outer folded steel shell -->
-          <rect id="gen1Shell" x="411" y="50" width="478" height="478" rx="3" fill="#8a4200" stroke="#1d1f22" stroke-width="2.2"/>
-          <polygon points="413,52 887,52 881,58 419,58" fill="#ffffff" opacity="0.22"/>
-          <polygon points="413,52 419,58 419,520 413,526" fill="#000000" opacity="0.16"/>
-          <polygon points="887,52 881,58 881,520 887,526" fill="#000000" opacity="0.28"/>
-          <polygon points="413,526 419,520 881,520 887,526" fill="#000000" opacity="0.34"/>
-          <!-- Exact 1,100 x 1,100mm Front Face (462 x 462px, Munsell 5YR6/13 ochre default) -->
-          <rect id="gen1Face" x="419" y="58" width="462" height="462" fill="url(#gen1BoxOchre)" stroke="#26201a" stroke-width="1.5"/>
+          <rect id="gen1Shell" x="360" y="48" width="460" height="472" rx="2.5" fill="#3b2c24" stroke="#1a1411" stroke-width="2.0"/>
+          <!-- Subtle steel chamfer edges -->
+          <polygon points="362,50 366,54 366,514 362,518" fill="#ffffff" opacity="0.09"/>
+          <polygon points="818,50 814,54 814,514 818,518" fill="#000000" opacity="0.28"/>
+          <polygon points="362,518 366,514 814,514 818,518" fill="#000000" opacity="0.36"/>
 
-          <!-- Header Row (Fig. 1: y=70..250mm -> y=87.4..163.0, H=75.6px) -->
-          <!-- Left Rectangular Amber Warning Lamp (Fig. 1: 50x180mm -> 21.0x75.6px at x=461.0, y=87.4) -->
+          <!-- Front Painted Steel Face (Default: Weathered Matte Dark Brown / Alternate: Munsell 5YR6/13) -->
+          <rect id="gen1Face" x="366" y="52" width="448" height="464" fill="url(#gen1BoxBrown)" stroke="#241b16" stroke-width="1.4"/>
+
+          <!-- Subtle surface weathering & panel edge sheen -->
+          <rect x="367" y="53" width="446" height="462" fill="url(#gen1FaceWeather)" pointer-events="none"/>
+
+          <!-- Lower-left & lower-right cabinet mounting bolts/rivets -->
+          <g id="gen1-cabinet-rivets" opacity="0.88">
+            <circle cx="375" cy="476" r="2.8" fill="#231c18" stroke="#120e0c" stroke-width="0.8"/>
+            <circle cx="374.4" cy="475.4" r="0.9" fill="#8b786e" opacity="0.55"/>
+            <circle cx="805" cy="476" r="2.8" fill="#231c18" stroke="#120e0c" stroke-width="0.8"/>
+            <circle cx="804.4" cy="475.4" r="0.9" fill="#8b786e" opacity="0.55"/>
+          </g>
+
+          <!-- Top Hood Cast Shadow onto upper face -->
+          <rect x="366" y="52" width="448" height="36" fill="url(#gen1HoodCastShadow)" pointer-events="none"/>
+
+          <!-- Header Row (y=65..147, H=82px) -->
+          <!-- Left Rectangular Amber Warning Lamp (44x82px bezel, 34x72px Fresnel lens) -->
           <g id="gen1-lamp-left">
-            <rect x="459.4" y="85.8" width="24.2" height="78.8" rx="1.5" fill="url(#gen1FrameMatte)" stroke="#16181a" stroke-width="1.4"/>
-            <rect id="gen1LampLeftGlass" x="462.2" y="88.6" width="18.6" height="73.2" rx="1" fill="url(#gen1RectLampLit)"/>
+            <rect x="398" y="65" width="44" height="82" rx="2.5" fill="url(#gen1LampBezel)" stroke="#110f0e" stroke-width="1.5"/>
+            <rect x="400.5" y="67.5" width="39" height="77" rx="1.6" fill="none" stroke="#4d4540" stroke-width="0.8" opacity="0.55"/>
+            <rect id="gen1LampLeftGlass" x="403" y="70" width="34" height="72" rx="1.2" fill="url(#gen1RectLampLit)"/>
             <g clip-path="url(#clip-gen1-lamp-l)">
+              <!-- Off-state internal reflector depth -->
+              <ellipse cx="420" cy="108" rx="12" ry="15" fill="#9c4806" opacity="0.32"/>
+              <!-- Lit incandescent filament & amber glow -->
               <g id="gen1LampLeftGlow">
-                <ellipse cx="471.5" cy="125.2" rx="11" ry="30" fill="url(#filamentGlowYellow)" opacity="0.95"/>
-                <rect x="469.5" y="106" width="4" height="38" rx="2" fill="#fffde2" opacity="0.82"/>
+                <ellipse cx="420" cy="108" rx="16" ry="28" fill="url(#gen1LampBulbCore)" opacity="0.96"/>
+                <circle cx="420" cy="108" r="6.5" fill="#fffbe0" opacity="0.86"/>
               </g>
-              <!-- Vertical & horizontal fluted lens prism ribs -->
-              <path d="M466.5,88.6 V161.8 M471.5,88.6 V161.8 M476.5,88.6 V161.8" stroke="#6a3600" stroke-width="0.65" opacity="0.34"/>
-              <path d="M462.2,100 H480.8 M462.2,112 H480.8 M462.2,125 H480.8 M462.2,138 H480.8 M462.2,150 H480.8" stroke="#ffffff" stroke-width="0.55" opacity="0.22"/>
+              <!-- Prismatic Fresnel vertical & horizontal lens facets -->
+              <path d="M408.5,70 V142 M414.2,70 V142 M420,70 V142 M425.8,70 V142 M431.5,70 V142" stroke="#522100" stroke-width="0.7" opacity="0.34"/>
+              <path d="M403,80 H437 M403,90 H437 M403,100 H437 M403,110 H437 M403,120 H437 M403,130 H437" stroke="#662b00" stroke-width="0.65" opacity="0.30"/>
+              <path d="M403,81 H437 M403,91 H437 M403,101 H437 M403,111 H437 M403,121 H437 M403,131 H437" stroke="#ffe5a3" stroke-width="0.45" opacity="0.22"/>
+              <!-- Top hood shadow across upper lens -->
+              <rect x="403" y="70" width="34" height="16" fill="#000000" opacity="0.34"/>
             </g>
-            <rect x="462.2" y="88.6" width="18.6" height="73.2" rx="1" fill="none" stroke="#18191c" stroke-width="1.1"/>
+            <rect x="403" y="70" width="34" height="72" rx="1.2" fill="none" stroke="#18120e" stroke-width="1.2"/>
+            <!-- Side bezel mounting screws -->
+            <circle cx="400.4" cy="106" r="1.4" fill="#8f867f" stroke="#14110f" stroke-width="0.5"/>
+            <circle cx="439.6" cy="106" r="1.4" fill="#8f867f" stroke="#14110f" stroke-width="0.5"/>
           </g>
 
-          <!-- Center "道路情報" Header Plaque (Fig. 1: 720x180mm -> 302.4x75.6px at x=498.8, y=87.4) -->
-          <!-- Spec 3(1): 4 chars 150x150mm, 40mm spacing -> exact centers 530.3, 610.1, 689.9, 769.7 -->
+          <!-- Center "道路情報" Enamel Header Plaque (268x82px, x=456..724) -->
           <g id="gen1-header-plaque">
-            <rect x="497.0" y="85.8" width="306.0" height="78.8" rx="1.5" fill="url(#gen1FrameMatte)" stroke="#1b1c1f" stroke-width="1.5"/>
-            <rect id="gen1HeaderBg" x="500.2" y="88.8" width="299.6" height="72.8" fill="url(#gen1FilmDayLit)" stroke="#18191c" stroke-width="1.0"/>
+            <rect x="454.5" y="63.5" width="271" height="85" rx="1.5" fill="#1d1815" stroke="#14100e" stroke-width="1.2"/>
+            <rect id="gen1HeaderBg" x="456" y="65" width="268" height="82" rx="1" fill="url(#gen1PlaqueDay)" stroke="#2c2a29" stroke-width="1.0"/>
+            <!-- Top hood cast shadow on plaque -->
+            <rect x="456.5" y="65.5" width="267" height="15" fill="url(#gen1WindowTopShadow)" opacity="0.58" pointer-events="none"/>
             <g id="gen1HeaderText"></g>
-          </g>
-
-          <!-- Right Rectangular Amber Warning Lamp (Fig. 1: 50x180mm -> 21.0x75.6px at x=818.0, y=87.4) -->
-          <g id="gen1-lamp-right">
-            <rect x="816.4" y="85.8" width="24.2" height="78.8" rx="1.5" fill="url(#gen1FrameMatte)" stroke="#16181a" stroke-width="1.4"/>
-            <rect id="gen1LampRightGlass" x="819.2" y="88.6" width="18.6" height="73.2" rx="1" fill="url(#gen1RectLampOff)"/>
-            <g clip-path="url(#clip-gen1-lamp-r)">
-              <g id="gen1LampRightGlow" opacity="0">
-                <ellipse cx="828.5" cy="125.2" rx="11" ry="30" fill="url(#filamentGlowYellow)" opacity="0.95"/>
-                <rect x="826.5" y="106" width="4" height="38" rx="2" fill="#fffde2" opacity="0.82"/>
-              </g>
-              <path d="M823.5,88.6 V161.8 M828.5,88.6 V161.8 M833.5,88.6 V161.8" stroke="#6a3600" stroke-width="0.65" opacity="0.34"/>
-              <path d="M819.2,100 H837.8 M819.2,112 H837.8 M819.2,125 H837.8 M819.2,138 H837.8 M819.2,150 H837.8" stroke="#ffffff" stroke-width="0.55" opacity="0.22"/>
+            <!-- 4 corner silver mounting screws -->
+            <g fill="#b5b8ba" stroke="#36383a" stroke-width="0.65">
+              <circle cx="461.5" cy="70.5" r="2.0"/>
+              <circle cx="718.5" cy="70.5" r="2.0"/>
+              <circle cx="461.5" cy="141.5" r="2.0"/>
+              <circle cx="718.5" cy="141.5" r="2.0"/>
             </g>
-            <rect x="819.2" y="88.6" width="18.6" height="73.2" rx="1" fill="none" stroke="#18191c" stroke-width="1.1"/>
           </g>
 
-          <!-- 3 Stacked Scroll-Film Windows (Fig. 1 exact: 900x200mm -> 378x84px, 50mm -> 21px gaps, dynamically rendered) -->
+          <!-- Right Rectangular Amber Warning Lamp (44x82px bezel, 34x72px Fresnel lens) -->
+          <g id="gen1-lamp-right">
+            <rect x="738" y="65" width="44" height="82" rx="2.5" fill="url(#gen1LampBezel)" stroke="#110f0e" stroke-width="1.5"/>
+            <rect x="740.5" y="67.5" width="39" height="77" rx="1.6" fill="none" stroke="#4d4540" stroke-width="0.8" opacity="0.55"/>
+            <rect id="gen1LampRightGlass" x="743" y="70" width="34" height="72" rx="1.2" fill="url(#gen1RectLampOff)"/>
+            <g clip-path="url(#clip-gen1-lamp-r)">
+              <ellipse cx="760" cy="108" rx="12" ry="15" fill="#9c4806" opacity="0.32"/>
+              <g id="gen1LampRightGlow" opacity="0">
+                <ellipse cx="760" cy="108" rx="16" ry="28" fill="url(#gen1LampBulbCore)" opacity="0.96"/>
+                <circle cx="760" cy="108" r="6.5" fill="#fffbe0" opacity="0.86"/>
+              </g>
+              <path d="M748.5,70 V142 M754.2,70 V142 M760,70 V142 M765.8,70 V142 M771.5,70 V142" stroke="#522100" stroke-width="0.7" opacity="0.34"/>
+              <path d="M743,80 H777 M743,90 H777 M743,100 H777 M743,110 H777 M743,120 H777 M743,130 H777" stroke="#662b00" stroke-width="0.65" opacity="0.30"/>
+              <path d="M743,81 H777 M743,91 H777 M743,101 H777 M743,111 H777 M743,121 H777 M743,131 H777" stroke="#ffe5a3" stroke-width="0.45" opacity="0.22"/>
+              <rect x="743" y="70" width="34" height="16" fill="#000000" opacity="0.34"/>
+            </g>
+            <rect x="743" y="70" width="34" height="72" rx="1.2" fill="none" stroke="#18120e" stroke-width="1.2"/>
+            <circle cx="740.4" cy="106" r="1.4" fill="#8f867f" stroke="#14110f" stroke-width="0.5"/>
+            <circle cx="779.6" cy="106" r="1.4" fill="#8f867f" stroke="#14110f" stroke-width="0.5"/>
+          </g>
+
+          <!-- 3 Stacked Recessed Display Windows (dynamically populated by gen1-rollsign.js) -->
           <g id="gen1FilmWindows"></g>
+
+          <!-- Bottom Centered Road Administrator Nameplate (滋賀県大津土木事務所) -->
+          <g id="gen1-admin-plate">
+            <rect id="gen1AdminPlateBg" x="498" y="479" width="184" height="35" rx="1.5" fill="#3a2d26" stroke="#1a1310" stroke-width="1.2"/>
+            <line x1="499.5" y1="480.5" x2="680.5" y2="480.5" stroke="#856e60" stroke-width="0.8" opacity="0.45"/>
+            <!-- 4 corner rivets -->
+            <g fill="#9e958e" stroke="#1f1916" stroke-width="0.5">
+              <circle cx="503.5" cy="484.5" r="1.5"/>
+              <circle cx="676.5" cy="484.5" r="1.5"/>
+              <circle cx="503.5" cy="508.5" r="1.5"/>
+              <circle cx="676.5" cy="508.5" r="1.5"/>
+            </g>
+            <text x="590" y="493.5" text-anchor="middle" dominant-baseline="central" fill="#e9e7e2" font-family="'M PLUS Rounded 1c','Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif" font-size="11.5" font-weight="700" letter-spacing="0.8">滋賀県大津土木事務所</text>
+            <text x="590" y="506.5" text-anchor="middle" dominant-baseline="central" fill="#dddad4" font-family="'M PLUS Rounded 1c','Hiragino Kaku Gothic ProN',sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.6">TEL 0775-24-2812</text>
+          </g>
+
+          <!-- Protruding Upper Rain/Sun Hood (庇・ひさし) with Tapered Side Cheeks -->
+          <g id="gen1-hood">
+            <!-- Left tapered side cheek -->
+            <polygon id="gen1HoodLeft" points="346,32 366,52 366,204 356,184" fill="url(#gen1HoodCheekBrown)" stroke="#140f0c" stroke-width="1.4"/>
+            <!-- Right tapered side cheek -->
+            <polygon id="gen1HoodRight" points="834,32 814,52 814,204 824,184" fill="url(#gen1HoodCheekBrown)" stroke="#140f0c" stroke-width="1.4"/>
+            <!-- Hood deep underside overhang -->
+            <polygon points="346,32 834,32 814,54 366,54" fill="url(#gen1HoodUnder)" stroke="#120d0b" stroke-width="1.3"/>
+            <!-- Hood front rolled roof lip -->
+            <rect id="gen1HoodLip" x="344" y="28" width="492" height="7" rx="1.2" fill="url(#gen1HoodTopBrown)" stroke="#140f0c" stroke-width="1.3"/>
+            <line x1="346" y1="29.5" x2="834" y2="29.5" stroke="#a69385" stroke-width="0.9" opacity="0.5"/>
+          </g>
         </g>
       </g>
 `;

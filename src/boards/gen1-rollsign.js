@@ -1,9 +1,9 @@
 /**
- * 第1世代 道路情報表示装置 B型（字幕式）
+ * 第1世代 道路情報表示装置 B型（字幕式・実機準拠）
  * 根拠資料: docs/boards/gen1-rollsign.md
- * - 昭和47年9月27日 建設省道企発第52号「道路情報表示装置の規格について」図-1準拠
- * - 1,100×1,100mm筐体（淡かつ色 5YR6/13）、50×180mm橙色注意灯（45回/分交互点滅）
- * - 3段900×200mm乳白巻取幕、写研ナールDB丸ゴシック
+ * - 実機リファレンス: 滋賀県大津土木事務所（大津信楽線）B型字幕式道路情報表示装置
+ * - 規格根拠: 昭和47年9月27日 建設省道企発第52号「道路情報表示装置の規格について」図-1
+ * - 上部庇（側板テーパー付き）・自立中央支柱・角型橙色フレネル注意灯・3段乳白字幕窓
  */
 
 import { el } from "../core/svg.js";
@@ -11,13 +11,13 @@ import { GEN1_NAR_PATHS } from "../data/gen1-nar-paths.js";
 
 /** シナリオ別3段字幕プリセット（上段:規制赤文字 / 中下段:事象・区間黒文字） */
 export const GEN1_PRESETS = {
-  jiko:    ["通行止",       "交通事故", "○○トンネル"],
+  jiko:    ["通行止",       "交通事故", "大津信楽線"],
   kasai:   ["車両通行止",   "災害発生", "○○トンネル"],
   shinnyu: ["車両通行止",   "がけ崩れ", "○○峠"],
   alt:     ["通行止",       "落石",     "３ｋｍ先"],
-  sagyo:   ["片側通行",     "作業中",   "○○附近"],
+  sagyo:   ["通行注意",     "工事中",   "大津信楽線"],
   kata:    ["一方通行",     "工事中",   "三石第一トンネル"],
-  koji:    ["片側交互通行", "工事中",   "○○地内"],
+  koji:    ["片側交互通行", "工事中",   "大津信楽線"],
   kosho:   ["通行注意",     "事故",     "○○附近"],
   toketsu: ["スリップ注意", "凍結",     "○○橋"],
   teiden:  ["徐行",         "路面冠水", "○○方面"],
@@ -26,16 +26,52 @@ export const GEN1_PRESETS = {
 
 const isKanaOrNum = (ch) => /[ぁ-んァ-ヶー０-９0-9ｋｍkm○]/.test(ch);
 
-function drawNarChar(parent, ch, cx, cy, sizePx, fillCol, opacityVal) {
+let currentIsOchre = false;
+
+function drawNarChar(parent, ch, cx, cy, sizePx, fillCol, opacityVal, scaleX = 1.0) {
   const d = GEN1_NAR_PATHS[ch];
-  if (!d) return;
-  const sc = sizePx / 1000;
-  parent.appendChild(el("path", {
-    d,
+  if (d) {
+    const scY = sizePx / 1000;
+    const scX = scY * scaleX;
+    parent.appendChild(el("path", {
+      d,
+      fill: fillCol,
+      opacity: opacityVal,
+      transform: `translate(${cx.toFixed(1)},${cy.toFixed(1)}) scale(${scX.toFixed(5)},${(-scY).toFixed(5)}) translate(-500,-390)`,
+    }));
+    return;
+  }
+
+  // Fallback for characters outside GEN1_NAR_PATHS (e.g. 大津信楽線) using OFL rounded Gothic
+  const t = el("text", {
+    x: "0",
+    y: "0",
+    "text-anchor": "middle",
+    "dominant-baseline": "central",
     fill: fillCol,
     opacity: opacityVal,
-    transform: `translate(${cx.toFixed(1)},${cy.toFixed(1)}) scale(${sc.toFixed(5)},${(-sc).toFixed(5)}) translate(-500,-390)`,
-  }));
+    "font-family": "'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', 'Rounded Mplus 1c', sans-serif",
+    "font-size": (sizePx * 0.91).toFixed(1),
+    "font-weight": "700",
+    transform: `translate(${cx.toFixed(1)},${(cy + sizePx * 0.02).toFixed(1)}) scale(${scaleX.toFixed(4)},1)`,
+  });
+  t.textContent = ch;
+  parent.appendChild(t);
+}
+
+function renderHeaderText(isNight, isOff) {
+  const hdrG = document.getElementById("gen1HeaderText");
+  if (!hdrG) return;
+  hdrG.innerHTML = "";
+  const hdrOp = isNight && isOff ? "0.52" : "0.96";
+  // 実機ブラウン仕様: 鮮やかなコバルトブルー「道路情報」 / 昭和47年規格 5YR6/13仕様: 黒文字
+  const hdrCol = currentIsOchre
+    ? "#181a1c"
+    : (isNight && !isOff ? "#2674e6" : "#1a5ec4");
+  const hdrXs = [492, 557.3, 622.7, 688];
+  ["道", "路", "情", "報"].forEach((ch, i) => {
+    drawNarChar(hdrG, ch, hdrXs[i], 106.5, 68, hdrCol, hdrOp, 0.85);
+  });
 }
 
 export const gen1RollsignBoard = {
@@ -44,20 +80,29 @@ export const gen1RollsignBoard = {
     shortName: "第1世代・字幕式B型",
     tabTag: "第1世代",
     tabTitle: "字幕式 道路情報表示装置（B型）",
-    tabSub: "昭和47年建設省規格 図-1完全準拠 ／ 1100mm角・淡かつ色5YR6/13・50×180注意灯・3段幕",
-    subtitle: "第1世代・道路情報表示装置 B型 字幕式（昭和47年建設省道企発第52号 図-1完全準拠：1,100mm角・淡かつ色5YR6/13・50×180mm橙色注意灯・3段900×200mm乳白幕・写研ナールDB丸ゴシック）",
-    alarmLabel: "規制表示（昭和47年規格B型 参考例：上段赤文字・中下段黒文字）",
-    auxLabel: "補助・工事表示（昭和47年規格B型 参考例・三石第一トンネル実機）",
-    blinkTitle: "注意灯（50×180mm橙色・交互点滅）",
-    paintBrown: "規格 5YR6/13",
-    paintGray: "実機グレー",
+    tabSub: "実機準拠（大津信楽線B型・庇付自立柱・角型橙色灯・3段幕） ／ 昭和47年建設省規格",
+    subtitle: "第1世代・道路情報表示装置 B型 字幕式（実機準拠：上部庇付ダークブラウン筐体・地上操作自立支柱・角型橙色フレネル注意灯・青字「道路情報」銘板・3段乳白字幕窓）",
+    alarmLabel: "規制表示（B型字幕式：上段赤文字・中下段黒文字）",
+    auxLabel: "補助・工事表示（大津信楽線B型実機・昭和47年規格参考例）",
+    blinkTitle: "注意灯（角型橙色フレネル灯・交互点滅）",
+    paintBrown: "実機ブラウン",
+    paintGray: "規格 5YR6/13",
     blinkHalfPeriodMs: 667, // 45回/分 交互点滅
     docPath: "docs/boards/gen1-rollsign.md",
   },
 
-  updatePaint(isGray) {
-    document.getElementById("gen1Face").setAttribute("fill", isGray ? "url(#gen1BoxGray)" : "url(#gen1BoxOchre)");
-    document.getElementById("gen1Shell").setAttribute("fill", isGray ? "#3a3d42" : "#8a4200");
+  updatePaint(isOchre) {
+    currentIsOchre = Boolean(isOchre);
+    document.getElementById("gen1Face").setAttribute("fill", isOchre ? "url(#gen1BoxOchre)" : "url(#gen1BoxBrown)");
+    document.getElementById("gen1Shell").setAttribute("fill", isOchre ? "#8a4200" : "#3b2c24");
+    document.getElementById("gen1HoodLip").setAttribute("fill", isOchre ? "url(#gen1HoodTopOchre)" : "url(#gen1HoodTopBrown)");
+    document.getElementById("gen1HoodLeft").setAttribute("fill", isOchre ? "url(#gen1HoodCheekOchre)" : "url(#gen1HoodCheekBrown)");
+    document.getElementById("gen1HoodRight").setAttribute("fill", isOchre ? "url(#gen1HoodCheekOchre)" : "url(#gen1HoodCheekBrown)");
+    document.getElementById("gen1AdminPlateBg").setAttribute("fill", isOchre ? "#5c3008" : "#3a2d26");
+
+    // Re-sync header text color immediately on paint toggle
+    const isNight = document.getElementById("stageCard")?.classList.contains("night") || false;
+    renderHeaderText(isNight, false);
   },
 
   render(mode, state) {
@@ -67,63 +112,119 @@ export const gen1RollsignBoard = {
       ? (!isOff ? "url(#gen1FilmNightLit)" : "url(#gen1FilmNightOff)")
       : (!isOff ? "url(#gen1FilmDayLit)" : "url(#gen1FilmDayOff)");
 
-    document.getElementById("gen1HeaderBg").setAttribute("fill", filmFill);
+    document.getElementById("gen1HeaderBg").setAttribute(
+      "fill",
+      isNight ? (!isOff ? "url(#gen1PlaqueNightLit)" : "url(#gen1PlaqueNightOff)") : "url(#gen1PlaqueDay)"
+    );
 
-    // 上部銘板「道路情報」（規格3(1): 150×150mm, 間隔40mm）
-    const hdrG = document.getElementById("gen1HeaderText");
-    hdrG.innerHTML = "";
-    const hdrOp = isNight && isOff ? "0.55" : "0.96";
-    const hdrXs = [531.5, 610.5, 689.5, 768.5];
-    ["道", "路", "情", "報"].forEach((ch, i) => {
-      drawNarChar(hdrG, ch, hdrXs[i], 125.2, 58, "#181818", hdrOp);
-    });
+    renderHeaderText(isNight, isOff);
 
-    // 3段巻取窓（図-1: 900×200mm = 378×84px, 間隔50mm = 21px）
+    // 3段巻取・表示窓（実機プロポーション: W=380, H=84, 間隔=24, x=400..780）
     const winContainer = document.getElementById("gen1FilmWindows");
     winContainer.innerHTML = "";
 
-    const wx = 461.0;
-    const ww = 378.0;
+    const wx = 400.0;
+    const ww = 380.0;
     const wh = 84.0;
-    const gap = 21.0;
-    const y0 = 184.0;
+    const gap = 24.0;
+    const y0 = 166.0;
     const rows = GEN1_PRESETS[mode.id] || GEN1_PRESETS.off;
 
     rows.forEach((txtStr, idx) => {
       const wy = y0 + idx * (wh + gap);
       const wg = el("g", { id: `gen1-win-${idx + 1}` });
+
+      // Stamped steel window cutout & dark inner channel
       wg.appendChild(el("rect", {
-        x: (wx - 2.6).toFixed(1), y: (wy - 2.6).toFixed(1),
-        width: (ww + 5.2).toFixed(1), height: (wh + 5.2).toFixed(1), rx: 1.5,
-        fill: "url(#gen1FrameMatte)", stroke: "#18191c", "stroke-width": 1.5,
+        x: (wx - 3.0).toFixed(1), y: (wy - 3.0).toFixed(1),
+        width: (ww + 6.0).toFixed(1), height: (wh + 6.0).toFixed(1), rx: 1.5,
+        fill: "#1a1716", stroke: "#100e0d", "stroke-width": 1.3,
       }));
+      // Subtle lower lip catch-light on steel bezel
+      wg.appendChild(el("line", {
+        x1: (wx - 2.5).toFixed(1), y1: (wy + wh + 3.2).toFixed(1),
+        x2: (wx + ww + 2.5).toFixed(1), y2: (wy + wh + 3.2).toFixed(1),
+        stroke: "#8f7a6c", "stroke-width": 0.9, opacity: 0.42,
+      }));
+
+      // Backlit off-white vinyl/acrylic panel
       wg.appendChild(el("rect", {
         x: wx.toFixed(1), y: wy.toFixed(1), width: ww.toFixed(1), height: wh.toFixed(1),
-        fill: filmFill, stroke: "#141517", "stroke-width": 1.1,
+        fill: filmFill, stroke: "#141517", "stroke-width": 1.0,
       }));
-      wg.appendChild(el("rect", { x: (wx + 1).toFixed(1), y: (wy + 1).toFixed(1), width: (ww - 2).toFixed(1), height: 5.5, fill: "#000000", opacity: isNight ? 0.28 : 0.12 }));
-      wg.appendChild(el("rect", { x: (wx + 1).toFixed(1), y: (wy + wh - 4.5).toFixed(1), width: (ww - 2).toFixed(1), height: 3.5, fill: "#000000", opacity: isNight ? 0.20 : 0.08 }));
+
+      // Subtle vertical vinyl/sheet sheen near left & right edges (matching real photo)
+      wg.appendChild(el("rect", {
+        x: wx.toFixed(1), y: wy.toFixed(1), width: ww.toFixed(1), height: wh.toFixed(1),
+        fill: "url(#gen1SheetSheen)", opacity: isNight ? 0.14 : 0.42,
+      }));
 
       if (!isOff && txtStr) {
         if (isNight) {
-          wg.appendChild(el("rect", { x: (wx + 12).toFixed(1), y: (wy + 22).toFixed(1), width: (ww - 24).toFixed(1), height: 40, rx: 10, fill: "#ffffff", opacity: 0.18 }));
+          wg.appendChild(el("rect", {
+            x: (wx + 12).toFixed(1), y: (wy + 20).toFixed(1),
+            width: (ww - 24).toFixed(1), height: 44, rx: 10,
+            fill: "#ffffff", opacity: 0.18,
+          }));
         }
-        const fillCol = idx === 0 ? "#c8161d" : "#181818";
+        const fillCol = idx === 0 ? "#c6392c" : "#222528";
         const chars = Array.from(txtStr);
         const len = chars.length;
-        const baseKanji = len >= 8 ? 44 : len >= 6 ? 52 : len === 5 ? 60 : 68;
-        const pitch = Math.min((ww - 24) / len, len <= 2 ? 124 : len === 3 ? 100 : len === 4 ? 84 : 68);
+        const baseKanji = len >= 8 ? 44 : len >= 6 ? 52 : len === 5 ? 62 : len === 4 ? 66 : 68;
+        const pitch = Math.min(
+          (ww - 26) / len,
+          len <= 2 ? 132 : len === 3 ? 114 : len === 4 ? 86 : len === 5 ? 70 : 58
+        );
         const startCx = wx + ww / 2 - ((len - 1) * pitch) / 2;
         chars.forEach((ch, ci) => {
-          const fs = isKanaOrNum(ch) ? Math.round(baseKanji * 0.833) : baseKanji;
-          drawNarChar(wg, ch, startCx + ci * pitch, wy + wh * 0.5, fs, fillCol, "0.96");
+          const fs = isKanaOrNum(ch) ? Math.round(baseKanji * 0.84) : baseKanji;
+          drawNarChar(wg, ch, startCx + ci * pitch, wy + wh * 0.51, fs, fillCol, "0.95");
         });
       } else {
         wg.appendChild(el("line", {
-          x1: wx + 6, y1: wy + wh * 0.5, x2: wx + ww - 6, y2: wy + wh * 0.5,
+          x1: wx + 8, y1: wy + wh * 0.5, x2: wx + ww - 8, y2: wy + wh * 0.5,
           stroke: isNight ? "#44484d" : "#b5b3a8", "stroke-width": 0.9, opacity: 0.35,
         }));
       }
+
+      // Deep recessed top shadow + subtle side & bottom inner edge shadows
+      wg.appendChild(el("rect", {
+        x: wx.toFixed(1), y: wy.toFixed(1), width: ww.toFixed(1), height: 11.5,
+        fill: "url(#gen1WindowTopShadow)", opacity: isNight ? 0.55 : 0.78,
+      }));
+      wg.appendChild(el("rect", {
+        x: wx.toFixed(1), y: wy.toFixed(1), width: 4.5, height: wh.toFixed(1),
+        fill: "#000000", opacity: isNight ? 0.24 : 0.16,
+      }));
+      wg.appendChild(el("rect", {
+        x: (wx + ww - 4.5).toFixed(1), y: wy.toFixed(1), width: 4.5, height: wh.toFixed(1),
+        fill: "#000000", opacity: isNight ? 0.22 : 0.14,
+      }));
+
+      // Physical left & right steel retainer clamps/hinge tabs (visible in reference photo)
+      const clampYs = [wy + 11, wy + wh - 23];
+      clampYs.forEach((cy) => {
+        // Left clamp tab
+        wg.appendChild(el("rect", {
+          x: (wx - 6.5).toFixed(1), y: cy.toFixed(1), width: 7.5, height: 12, rx: 1.2,
+          fill: "#1e1a18", stroke: "#0f0d0c", "stroke-width": 0.9,
+        }));
+        // Right clamp tab
+        wg.appendChild(el("rect", {
+          x: (wx + ww - 1.0).toFixed(1), y: cy.toFixed(1), width: 7.5, height: 12, rx: 1.2,
+          fill: "#1e1a18", stroke: "#0f0d0c", "stroke-width": 0.9,
+        }));
+      });
+
+      // Center bottom latch tab under windows 1 & 2 (matching reference photo)
+      if (idx < 2) {
+        wg.appendChild(el("rect", {
+          x: (wx + ww / 2 - 8.5).toFixed(1), y: (wy + wh + 2.5).toFixed(1),
+          width: 17, height: 6.5, rx: 1.2,
+          fill: "#1a1614", stroke: "#0e0c0b", "stroke-width": 0.8,
+        }));
+      }
+
       winContainer.appendChild(wg);
     });
   },

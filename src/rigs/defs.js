@@ -182,12 +182,18 @@ export const SVG_DEFS = `
   <stop offset="100%" stop-color="#cc7214" stop-opacity="0"/>
 </radialGradient>
 
-<!-- Gen 1 B-Type Housing Gradients (Munsell 5YR6/13 ochre-brown & photo gray) -->
-<linearGradient id="gen1BoxGray" x1="0" y1="0" x2="0" y2="1">
-  <stop offset="0%" stop-color="#80858c"/>
-  <stop offset="15%" stop-color="#6c7178"/>
-  <stop offset="85%" stop-color="#5a5f66"/>
-  <stop offset="100%" stop-color="#484c52"/>
+<!-- Gen 1 B-Type Authentic Weathered Dark Brown & Munsell 5YR6/13 Gradients -->
+<linearGradient id="gen1BoxBrown" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0%" stop-color="#685245"/>
+  <stop offset="28%" stop-color="#5a463b"/>
+  <stop offset="74%" stop-color="#4d3b31"/>
+  <stop offset="100%" stop-color="#413128"/>
+</linearGradient>
+<linearGradient id="gen1FaceWeather" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#000000" stop-opacity="0.16"/>
+  <stop offset="12%" stop-color="#ffffff" stop-opacity="0.03"/>
+  <stop offset="55%" stop-color="#000000" stop-opacity="0"/>
+  <stop offset="100%" stop-color="#000000" stop-opacity="0.18"/>
 </linearGradient>
 <!-- Munsell 5YR 6/13 (淡かつ色 / 日塗工旧番236 / #DF7400) -->
 <linearGradient id="gen1BoxOchre" x1="0" y1="0" x2="0" y2="1">
@@ -196,19 +202,104 @@ export const SVG_DEFS = `
   <stop offset="86%" stop-color="#c96500"/>
   <stop offset="100%" stop-color="#ab5200"/>
 </linearGradient>
+<linearGradient id="gen1HoodTopBrown" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#4f3e34"/>
+  <stop offset="55%" stop-color="#342720"/>
+  <stop offset="100%" stop-color="#221915"/>
+</linearGradient>
+<linearGradient id="gen1HoodCheekBrown" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#2b201a"/>
+  <stop offset="45%" stop-color="#3d2e26"/>
+  <stop offset="100%" stop-color="#4f3d33"/>
+</linearGradient>
+<linearGradient id="gen1HoodTopOchre" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#d66d08"/>
+  <stop offset="60%" stop-color="#9c4b00"/>
+  <stop offset="100%" stop-color="#6e3400"/>
+</linearGradient>
+<linearGradient id="gen1HoodCheekOchre" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#7c3b00"/>
+  <stop offset="50%" stop-color="#a85200"/>
+  <stop offset="100%" stop-color="#c26000"/>
+</linearGradient>
+<linearGradient id="gen1HoodUnder" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#17110e"/>
+  <stop offset="65%" stop-color="#261c17"/>
+  <stop offset="100%" stop-color="#100c0a"/>
+</linearGradient>
+<linearGradient id="gen1HoodCastShadow" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#0a0705" stop-opacity="0.72"/>
+  <stop offset="45%" stop-color="#120c09" stop-opacity="0.34"/>
+  <stop offset="100%" stop-color="#120c09" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="gen1PostDark" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0%" stop-color="#2f2723"/>
+  <stop offset="28%" stop-color="#53463f"/>
+  <stop offset="52%" stop-color="#62544c"/>
+  <stop offset="78%" stop-color="#3a302b"/>
+  <stop offset="100%" stop-color="#231c19"/>
+</linearGradient>
+<linearGradient id="gen1BracketDark" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#40332c"/>
+  <stop offset="50%" stop-color="#332822"/>
+  <stop offset="100%" stop-color="#261e1a"/>
+</linearGradient>
+<linearGradient id="gen1LampBezel" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#2b2624"/>
+  <stop offset="45%" stop-color="#1e1a18"/>
+  <stop offset="100%" stop-color="#141110"/>
+</linearGradient>
 <linearGradient id="gen1RectLampLit" x1="0" y1="0" x2="1" y2="0">
-  <stop offset="0%" stop-color="#e87e00"/>
-  <stop offset="28%" stop-color="#ffbe26"/>
-  <stop offset="50%" stop-color="#fff4b8"/>
-  <stop offset="72%" stop-color="#ffbe26"/>
-  <stop offset="100%" stop-color="#d96e00"/>
+  <stop offset="0%" stop-color="#c45100"/>
+  <stop offset="24%" stop-color="#f28c0a"/>
+  <stop offset="50%" stop-color="#ffd452"/>
+  <stop offset="76%" stop-color="#f28c0a"/>
+  <stop offset="100%" stop-color="#b54800"/>
 </linearGradient>
 <linearGradient id="gen1RectLampOff" x1="0" y1="0" x2="1" y2="0">
-  <stop offset="0%" stop-color="#4d2c08"/>
-  <stop offset="35%" stop-color="#7a490f"/>
-  <stop offset="50%" stop-color="#8c5614"/>
-  <stop offset="65%" stop-color="#7a490f"/>
-  <stop offset="100%" stop-color="#452707"/>
+  <stop offset="0%" stop-color="#592204"/>
+  <stop offset="30%" stop-color="#8c3b07"/>
+  <stop offset="50%" stop-color="#a84a0a"/>
+  <stop offset="70%" stop-color="#853706"/>
+  <stop offset="100%" stop-color="#4a1b03"/>
+</linearGradient>
+<radialGradient id="gen1LampBulbCore" cx="50%" cy="50%" r="52%">
+  <stop offset="0%" stop-color="#fffce0" stop-opacity="1"/>
+  <stop offset="34%" stop-color="#ffd24d" stop-opacity="0.92"/>
+  <stop offset="70%" stop-color="#f27a05" stop-opacity="0.48"/>
+  <stop offset="100%" stop-color="#b84200" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="gen1PlaqueDay" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#d5dbde"/>
+  <stop offset="18%" stop-color="#e5eaec"/>
+  <stop offset="60%" stop-color="#ebeff0"/>
+  <stop offset="100%" stop-color="#d9dfe1"/>
+</linearGradient>
+<linearGradient id="gen1PlaqueNightLit" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#cfd8d4"/>
+  <stop offset="25%" stop-color="#e6eee9"/>
+  <stop offset="75%" stop-color="#e2eae6"/>
+  <stop offset="100%" stop-color="#c6d0cc"/>
+</linearGradient>
+<linearGradient id="gen1PlaqueNightOff" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#303436"/>
+  <stop offset="50%" stop-color="#3a3e41"/>
+  <stop offset="100%" stop-color="#2a2d2f"/>
+</linearGradient>
+<linearGradient id="gen1WindowTopShadow" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#0d0b0a" stop-opacity="0.62"/>
+  <stop offset="38%" stop-color="#141210" stop-opacity="0.24"/>
+  <stop offset="100%" stop-color="#141210" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="gen1SheetSheen" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0%" stop-color="#000000" stop-opacity="0.10"/>
+  <stop offset="4%" stop-color="#ffffff" stop-opacity="0.32"/>
+  <stop offset="8%" stop-color="#000000" stop-opacity="0.06"/>
+  <stop offset="16%" stop-color="#ffffff" stop-opacity="0"/>
+  <stop offset="86%" stop-color="#ffffff" stop-opacity="0"/>
+  <stop offset="93%" stop-color="#ffffff" stop-opacity="0.22"/>
+  <stop offset="97%" stop-color="#000000" stop-opacity="0.08"/>
+  <stop offset="100%" stop-color="#000000" stop-opacity="0.14"/>
 </linearGradient>
 <linearGradient id="gen2TrussGray" x1="0" y1="0" x2="0" y2="1">
   <stop offset="0%" stop-color="#9fb0ad"/>
@@ -226,8 +317,8 @@ export const SVG_DEFS = `
   <stop offset="88%" stop-color="#131417"/>
   <stop offset="100%" stop-color="#0d0e10"/>
 </linearGradient>
-<clipPath id="clip-gen1-lamp-l"><rect x="462.2" y="88.6" width="18.6" height="73.2" rx="1"/></clipPath>
-<clipPath id="clip-gen1-lamp-r"><rect x="819.2" y="88.6" width="18.6" height="73.2" rx="1"/></clipPath>
+<clipPath id="clip-gen1-lamp-l"><rect x="403" y="70" width="34" height="72" rx="1.2"/></clipPath>
+<clipPath id="clip-gen1-lamp-r"><rect x="743" y="70" width="34" height="72" rx="1.2"/></clipPath>
 
 <filter id="dropShadow" x="-8%" y="-8%" width="118%" height="122%">
   <feDropShadow dx="0" dy="9" stdDeviation="10" flood-color="#1a1416" flood-opacity="0.24"/>
