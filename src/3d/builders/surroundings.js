@@ -190,30 +190,37 @@ function createTunnelTileTexture() {
 }
 
 function createTunnelNameplateTexture() {
-  const w = 512;
-  const h = 152;
+  // 国道・自動車専用道路 坑口扁額（鋳造ブロンズ地・二重縁取り・明朝体標準書式）
+  const w = 1024;
+  const h = 304;
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");
 
-  // 鋳造ブロンズ暗色地＋二重縁取り
-  ctx.fillStyle = "#1b2025";
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, "#1f252b");
+  grad.addColorStop(0.5, "#171c21");
+  grad.addColorStop(1, "#12161a");
+  ctx.fillStyle = grad;
   ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = "#cfd4da";
-  ctx.lineWidth = 6;
-  ctx.strokeRect(8, 8, w - 16, h - 16);
-  ctx.strokeStyle = "#8a929a";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(16, 16, w - 32, h - 32);
 
-  ctx.fillStyle = "#eef2f6";
+  ctx.strokeStyle = "#d4d9df";
+  ctx.lineWidth = 12;
+  ctx.strokeRect(14, 14, w - 28, h - 28);
+  ctx.strokeStyle = "#8c959f";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(30, 30, w - 60, h - 60);
+
+  ctx.fillStyle = "#f2f5f8";
   ctx.textAlign = "center";
-  ctx.font = "bold 42px sans-serif";
-  ctx.fillText("新 国 見 ト ン ネ ル", w / 2, 70);
-  ctx.fillStyle = "#c8d0d8";
-  ctx.font = "bold 22px monospace";
-  ctx.fillText("延 長  1,240 m   ／   2021年3月竣工", w / 2, 114);
+  ctx.textBaseline = "middle";
+  ctx.font = 'bold 84px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif';
+  ctx.fillText("新 国 見 ト ン ネ ル", w / 2, 126);
+
+  ctx.fillStyle = "#cfd6de";
+  ctx.font = 'bold 40px "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif';
+  ctx.fillText("延 長  1,240 m    ／    2021年3月竣工", w / 2, 224);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -221,28 +228,50 @@ function createTunnelNameplateTexture() {
   return tex;
 }
 
-function createHazardStripeTexture() {
-  const w = 128;
-  const h = 256;
+function createHazardStripeTexture(slopeDownTowardRight = true) {
+  // 坑口障害物標示（ゼブラ反射板）：JIS安全色黄(#f0b800)＋黒の45度交互縞
+  // 物理寸法 0.28m × 1.15m と同一比率（500 px/m）で描き、実空間で正確に45度・車道側下向き（ハの字）にする
+  const w = 140;
+  const h = 575;
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d");
 
-  ctx.fillStyle = "#e6b818";
+  ctx.fillStyle = "#f0b800";
   ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = "#181a1d";
-  for (let y = -w; y < h + w; y += 44) {
+
+  // 縞幅 100mm（垂直ピッチ 100*sqrt(2) ≒ 71px × 2 = 142px）
+  const bandY = 71;
+  const pitchY = bandY * 2;
+  ctx.fillStyle = "#141618";
+  for (let y = -w - pitchY; y < h + w + pitchY; y += pitchY) {
     ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(w, y + w * 0.75);
-    ctx.lineTo(w, y + w * 0.75 + 22);
-    ctx.lineTo(0, y + 22);
+    if (slopeDownTowardRight) {
+      // 左側壁：左上→右下（車道側へ下向き45度）
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y + w);
+      ctx.lineTo(w, y + w + bandY);
+      ctx.lineTo(0, y + bandY);
+    } else {
+      // 右側壁：右上→左下（車道側へ下向き45度）
+      ctx.moveTo(0, y + w);
+      ctx.lineTo(w, y);
+      ctx.lineTo(w, y + bandY);
+      ctx.lineTo(0, y + w + bandY);
+    }
     ctx.closePath();
     ctx.fill();
   }
+
+  // 外周の微細なアルミ額縁影
+  ctx.strokeStyle = "rgba(20,22,24,0.35)";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, w - 4, h - 4);
+
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -385,8 +414,8 @@ export function buildSurroundings(mats) {
   rightInspect.position.set(ROAD_CX + ARCH_RX - 0.38, 0.11, PORTAL_Z - TUNNEL_LEN / 2);
   root.add(leftInspect, rightInspect);
 
-  // 外側白線（150mm）＆ 追越禁止オレンジ中央実線（150mm）
-  const whiteLineMat = new THREE.MeshStandardMaterial({ map: createWeatheredRoadLineTexture("#d8dce0", 8123), roughness: 0.84 });
+  // 区画線 103「車道外側線」（白実線150mm）＆ 規制標示 102「追越しのための右側部分はみ出し通行禁止」（黄実線150mm・JIS K 5665準拠）
+  const whiteLineMat = new THREE.MeshStandardMaterial({ map: createWeatheredRoadLineTexture("#dfe3e7", 8123), roughness: 0.84 });
   [-0.72, 6.28].forEach((lx) => {
     const line = new THREE.Mesh(new THREE.PlaneGeometry(0.15, roadLen), whiteLineMat);
     line.rotation.x = -Math.PI / 2;
@@ -395,7 +424,7 @@ export function buildSurroundings(mats) {
     root.add(line);
   });
 
-  const centerLineMat = new THREE.MeshStandardMaterial({ map: createWeatheredRoadLineTexture("#da8b18", 8231), roughness: 0.80 });
+  const centerLineMat = new THREE.MeshStandardMaterial({ map: createWeatheredRoadLineTexture("#e89b14", 8231), roughness: 0.80 });
   const centerLine = new THREE.Mesh(new THREE.PlaneGeometry(0.15, roadLen), centerLineMat);
   centerLine.rotation.x = -Math.PI / 2;
   centerLine.position.set(ROAD_CX, 0.006, roadCenterZ);
@@ -540,16 +569,24 @@ export function buildSurroundings(mats) {
     portalGroup.add(nb);
   });
 
-  // 左右ゼブラ反射板（坑口視線誘導板・アルミ枠付き）
-  const hazardMat = new THREE.MeshStandardMaterial({
-    map: createHazardStripeTexture(),
+  // 左右ゼブラ反射板（坑口障害物標示：車道側へ下向き45度の「ハの字」・アルミ枠付き）
+  const hazardLeftMat = new THREE.MeshStandardMaterial({
+    map: createHazardStripeTexture(true),
     roughness: 0.34,
     metalness: 0.16,
   });
-  [-ARCH_RX - 0.18, ARCH_RX + 0.18].forEach((hx) => {
+  const hazardRightMat = new THREE.MeshStandardMaterial({
+    map: createHazardStripeTexture(false),
+    roughness: 0.34,
+    metalness: 0.16,
+  });
+  [
+    [-ARCH_RX - 0.18, hazardLeftMat],
+    [ARCH_RX + 0.18, hazardRightMat],
+  ].forEach(([hx, mat]) => {
     const frame = new THREE.Mesh(new THREE.BoxGeometry(0.32, 1.20, 0.035), mats.galvanized);
     frame.position.set(hx, 1.25, 0.15);
-    const hz = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.15, 0.042), hazardMat);
+    const hz = new THREE.Mesh(new THREE.BoxGeometry(0.28, 1.15, 0.042), mat);
     hz.position.set(hx, 1.25, 0.16);
     portalGroup.add(frame, hz);
   });

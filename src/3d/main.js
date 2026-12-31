@@ -484,6 +484,11 @@ function boot() {
       pos: camera.position.toArray(),
       target: camController.controls.target.toArray(),
     }),
+    setCamera: (pos, target) => {
+      camera.position.set(pos[0], pos[1], pos[2]);
+      camController.controls.target.set(target[0], target[1], target[2]);
+      camController.controls.update();
+    },
     getStats: () => ({
       render: {
         calls: renderer.info.render.calls,
