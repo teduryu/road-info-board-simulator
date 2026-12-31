@@ -1,15 +1,17 @@
 /**
- * 第3世代 横型TIB 上段「トンネル内」独立固定箱（6×5ドット・7素子クラスタLED・仕切り板・保守用取っ手）
+ * 第3世代 横型TIB 上段「トンネル内」独立固定箱（6×5ドット・7素子砲弾型LEDクラスタ）
+ * - RoundedBoxGeometryによるR面取り独立ボックス＋U字型保守用取っ手＋仕切り板4枚
+ * - 砲弾型LEDの視野角指向性・消灯時の透明エポキシ反射カップ・素子ごとの微細輝度ムラをシェーダー再現
  */
 
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { UPPER_GLYPHS } from "../../data/glyphs-15x13.js";
 import { DIM, svgToX, svgToY, svgLen } from "../constants.js";
 
 const CHARS = ["ト", "ン", "ネ", "ル", "内"];
 
 function createGrabHandle(xStart, xEnd, yBase, zFront, mat) {
-  const w = xEnd - xStart;
   const cx = (xStart + xEnd) / 2;
   const r = 0.0055;
   const curve = new THREE.CatmullRomCurve3([
@@ -21,11 +23,72 @@ function createGrabHandle(xStart, xEnd, yBase, zFront, mat) {
     new THREE.Vector3(xEnd, yBase + 0.012, zFront + 0.022),
     new THREE.Vector3(xEnd, yBase, zFront - 0.004),
   ]);
-  const geo = new THREE.TubeGeometry(curve, 24, r, 10, false);
-  const mesh = new THREE.Mesh(geo, mat);
+  const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 24, r, 10, false), mat);
   mesh.castShadow = true;
-  void w;
   return mesh;
+}
+
+function createUpperBulletLedMaterial() {
+  return new THREE.ShaderMaterial({
+    toneMapped: false,
+    uniforms: {
+      uColor: { value: new THREE.Color(0x000000) },
+      uLit: { value: 0.0 },
+      uNight: { value: 0.0 },
+    },
+    vertexShader: `
+      attribute float aJitter;
+      varying vec3 vNormalW;
+      varying vec3 vViewDir;
+      varying float vJitter;
+
+      void main() {
+        vJitter = aJitter;
+        vec4 worldPos = modelMatrix * instanceMatrix * vec4(position, 1.0);
+        mat3 normMat = mat3(modelMatrix) * mat3(instanceMatrix);
+        vNormalW = normalize(normMat * normal);
+        vViewDir = normalize(cameraPosition - worldPos.xyz);
+        gl_Position = projectionMatrix * viewMatrix * worldPos;
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      uniform float uLit;
+      uniform float uNight;
+
+      varying vec3 vNormalW;
+      varying vec3 vViewDir;
+      varying float vJitter;
+
+      void main() {
+        vec3 N = normalize(vNormalW);
+        vec3 V = normalize(vViewDir);
+        float ndv = clamp(dot(N, V), 0.0, 1.0);
+        float fresnel = pow(1.0 - ndv, 3.0);
+
+        // 消灯時：透明エポキシ樹脂ドーム＋中央の銀色反射カップの微細光沢
+        float cup = smoothstep(0.68, 0.96, ndv);
+        vec3 offCol = mix(vec3(0.055, 0.052, 0.058), vec3(0.28, 0.29, 0.32), cup * 0.65);
+        offCol += vec3(0.22, 0.24, 0.28) * fresnel * mix(0.8, 0.2, uNight);
+
+        if (uLit < 0.5) {
+          gl_FragColor = vec4(offCol, 1.0);
+          return;
+        }
+
+        // 点灯時：砲弾型LEDの視野角指向性（正面は白飛びコア、斜めは高彩度へ減衰）
+        float beam = mix(0.42, 1.0, pow(ndv, 1.7));
+        float core = pow(ndv, 4.2);
+        float jitterGain = 1.0 + vJitter * 0.14;
+        float nightGain = mix(1.0, 1.32, uNight);
+
+        vec3 base = uColor * beam * jitterGain * nightGain;
+        vec3 hotCore = vec3(2.4, 2.25, 1.85) * core * 0.62 * nightGain;
+        vec3 col = base + hotCore + vec3(0.25) * fresnel * 0.3;
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
 }
 
 export function buildUpperDisplay(mats) {
@@ -45,9 +108,9 @@ export function buildUpperDisplay(mats) {
     upperDivW,
   } = DIM;
 
-  // 1. 独立突出ボックス外枠（前面パネルから +28mm 突出）
+  // 1. 独立突出ボックス外枠（RoundedBoxGeometryでR面取り）
   const boxMesh = new THREE.Mesh(
-    new THREE.BoxGeometry(upperBoxW, upperBoxH, upperBoxDepth),
+    new RoundedBoxGeometry(upperBoxW, upperBoxH, upperBoxDepth, 3, 0.003),
     mats.upperBox
   );
   boxMesh.position.set(upperBoxCenterX, upperBoxCenterY, upperBoxDepth / 2);
@@ -57,26 +120,25 @@ export function buildUpperDisplay(mats) {
 
   // 下部水切りバー
   const bottomBar = new THREE.Mesh(
-    new THREE.BoxGeometry(upperBoxW + 0.026, 0.018, upperBoxDepth + 0.008),
+    new RoundedBoxGeometry(upperBoxW + 0.026, 0.018, upperBoxDepth + 0.008, 2, 0.002),
     mats.darkMetal
   );
   bottomBar.position.set(upperBoxCenterX, svgToY(253.5), upperBoxDepth / 2 + 0.002);
   root.add(bottomBar);
 
-  // 左右U字型 保守用取っ手（SVG座標 426..508, 872..954）
+  // 左右U字型 保守用取っ手
   root.add(createGrabHandle(svgToX(426), svgToX(508), svgToY(254), upperBoxDepth, mats.darkMetal));
   root.add(createGrabHandle(svgToX(872), svgToX(954), svgToY(254), upperBoxDepth, mats.darkMetal));
 
-  // ボックス下端のステンレス丸頭ボルト 3本（458, 690, 922）
-  const boltGeo = new THREE.SphereGeometry(0.009, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55);
-  boltGeo.rotateX(Math.PI / 2);
+  // ボックス下端のステンレス丸頭ボルト 3本
+  const boltGeo = new THREE.SphereGeometry(0.009, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55).rotateX(Math.PI / 2);
   [458, 690, 922].forEach((sx) => {
     const b = new THREE.Mesh(boltGeo, mats.stainless);
     b.position.set(svgToX(sx), svgToY(239), upperBoxDepth + 0.001);
     root.add(b);
   });
 
-  // 2. 凹み表示窓バックプレート（5文字分）
+  // 2. 凹み表示窓バックプレート
   const recessZ = upperBoxDepth + 0.0015;
   const apertureBack = new THREE.Mesh(
     new THREE.BoxGeometry(upperInnerW, upperInnerH, 0.004),
@@ -89,7 +151,7 @@ export function buildUpperDisplay(mats) {
   );
   root.add(apertureBack);
 
-  // 3. 文字間仕切り板 4枚（文字枠を物理的に仕切る）
+  // 3. 文字間仕切り板 4枚
   const charBoxW = (upperInnerW - upperDivW * 4) / 5;
   const pitchX = (charBoxW - svgLen(10)) / 5;
   const pitchY = (upperInnerH - svgLen(10)) / 6;
@@ -98,7 +160,7 @@ export function buildUpperDisplay(mats) {
   for (let i = 0; i < 4; i++) {
     const dx0 = upperInnerX0 + i * (charBoxW + upperDivW) + charBoxW;
     const divPlate = new THREE.Mesh(
-      new THREE.BoxGeometry(upperDivW - 0.003, upperInnerH - 0.004, 0.012),
+      new RoundedBoxGeometry(upperDivW - 0.003, upperInnerH - 0.004, 0.012, 2, 0.0015),
       mats.divider
     );
     divPlate.position.set(
@@ -110,7 +172,7 @@ export function buildUpperDisplay(mats) {
     root.add(divPlate);
   }
 
-  // 4. 6×5固定LEDソケット & 7素子六角クラスタLED（InstancedMeshで一括描画）
+  // 4. 6×5固定LEDソケット & 7素子六角砲弾型LEDクラスタ
   const dotCenters = [];
   CHARS.forEach((ch, i) => {
     const cx0 = upperInnerX0 + i * (charBoxW + upperDivW);
@@ -129,8 +191,7 @@ export function buildUpperDisplay(mats) {
     }
   });
 
-  // 静的角型ソケット（InstancedMesh）
-  const socketGeo = new THREE.BoxGeometry(dotSize, dotSize, 0.008);
+  const socketGeo = new RoundedBoxGeometry(dotSize, dotSize, 0.008, 2, 0.0015);
   const socketInst = new THREE.InstancedMesh(socketGeo, mats.darkMetal, dotCenters.length);
   const dummy = new THREE.Object3D();
   dotCenters.forEach((pt, idx) => {
@@ -142,27 +203,29 @@ export function buildUpperDisplay(mats) {
   socketInst.instanceMatrix.needsUpdate = true;
   root.add(socketInst);
 
-  // 7素子クラスタLEDドーム（中央1＋外周6 = dotCenters.length × 7）
   const ringR = dotSize * 0.255;
-  const rLed = dotSize * 0.165;
+  const rLed = dotSize * 0.168;
   const hexOffsets = [[0, 0]];
   for (let k = 0; k < 6; k++) {
     const ang = ((k * 60 + 30) * Math.PI) / 180;
     hexOffsets.push([ringR * Math.cos(ang), ringR * Math.sin(ang)]);
   }
 
-  const ledGeo = new THREE.SphereGeometry(rLed, 10, 8, 0, Math.PI * 2, 0, Math.PI * 0.65);
+  const ledGeo = new THREE.SphereGeometry(rLed, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.65);
   ledGeo.rotateX(Math.PI / 2);
 
-  const ledMat = new THREE.MeshStandardMaterial({
-    color: 0x3a3234,
-    emissive: new THREE.Color(0x000000),
-    emissiveIntensity: 0.0,
-    roughness: 0.22,
-    metalness: 0.10,
-  });
+  // 素子ごとの決定論的輝度ムラ属性（±8%相当）
+  const totalLeds = dotCenters.length * 7;
+  const jitters = new Float32Array(totalLeds);
+  let seed = 7331;
+  for (let i = 0; i < totalLeds; i++) {
+    seed = (seed * 16807) % 2147483647;
+    jitters[i] = ((seed - 1) / 2147483646) * 2.0 - 1.0;
+  }
+  ledGeo.setAttribute("aJitter", new THREE.InstancedBufferAttribute(jitters, 1));
 
-  const ledInst = new THREE.InstancedMesh(ledGeo, ledMat, dotCenters.length * 7);
+  const ledMat = createUpperBulletLedMaterial();
+  const ledInst = new THREE.InstancedMesh(ledGeo, ledMat, totalLeds);
   let ledIdx = 0;
   dotCenters.forEach((pt) => {
     hexOffsets.forEach(([ox, oy]) => {
@@ -176,18 +239,16 @@ export function buildUpperDisplay(mats) {
   root.add(ledInst);
 
   function setState(colorMode, isNight) {
+    ledMat.uniforms.uNight.value = isNight ? 1.0 : 0.0;
     if (colorMode === "off") {
-      ledMat.color.setHex(0x3a3234);
-      ledMat.emissive.setHex(0x000000);
-      ledMat.emissiveIntensity = 0;
+      ledMat.uniforms.uLit.value = 0.0;
+      ledMat.uniforms.uColor.value.setRGB(0, 0, 0);
     } else if (colorMode === "red") {
-      ledMat.color.setHex(0xff3030);
-      ledMat.emissive.setHex(0xff2222);
-      ledMat.emissiveIntensity = isNight ? 3.2 : 2.1;
+      ledMat.uniforms.uLit.value = 1.0;
+      ledMat.uniforms.uColor.value.setRGB(2.15, 0.16, 0.14);
     } else {
-      ledMat.color.setHex(0xff9c24);
-      ledMat.emissive.setHex(0xff7714);
-      ledMat.emissiveIntensity = isNight ? 3.0 : 2.0;
+      ledMat.uniforms.uLit.value = 1.0;
+      ledMat.uniforms.uColor.value.setRGB(2.25, 0.92, 0.08);
     }
   }
 
