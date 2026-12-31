@@ -25,7 +25,7 @@ export const RIG_SVG = `
 
           <g id="blPlaque">
           <rect x="464" y="80" width="252" height="36" rx="2" fill="#eceee9" stroke="#363432" stroke-width="1.2"/>
-          <text x="590" y="107" text-anchor="middle" fill="#141618" font-family="'Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo',sans-serif" font-weight="800" font-size="25" letter-spacing="12">道路情報</text>
+          <g id="blPlaqueText"></g>
           </g>
 
           <rect x="730" y="79" width="26" height="38" rx="2" fill="#0d0e10" stroke="#45413e" stroke-width="1.1"/>

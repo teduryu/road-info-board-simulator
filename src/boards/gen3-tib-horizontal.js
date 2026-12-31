@@ -6,9 +6,10 @@
  * - 点滅灯を白熱電球式としているのは初期型の実機に合わせたもの。今の仕様書（令和3年3月）は LED式
  */
 
+import { describeLamp, describeText } from "../core/describe.js";
 import { dimUnlitLamp } from "../core/night.js";
 import { ledTone } from "../core/led-luminance.js";
-import { el, addDomedBolt, addHexBolt } from "../core/svg.js";
+import { addDomedBolt, addHexBolt, dotPath, el } from "../core/svg.js";
 import { UPPER_GLYPHS, LOWER_GLYPHS } from "../data/glyphs-15x13.js";
 
 const UPPER_LAYOUT = (() => {
@@ -145,74 +146,92 @@ function updateUpperRowLights(colorMode, state) {
   }
 }
 
-function renderLowerRow(text4, colorMode, state) {
-  const container = document.getElementById("lowerWindowsContainer");
-  container.innerHTML = "";
-
-  const fx = 274;
-  const lwTop = 282;
-  const lwPadX = 22;
-  const lwGap = 28;
-  const lwW = 176;
-  const lwH = 176 * (15 / 13);
+const LOWER = (() => {
+  const w = 176;
+  const h = 176 * (15 / 13);
   const cols = 13;
   const rows = 15;
-  const cw = lwW / cols;
-  const ch = lwH / rows;
+  return { x0: 274 + 22, top: 282, w, h, gap: 28, cols, rows, cw: w / cols, ch: h / rows };
+})();
 
-  const isRed = colorMode === "red";
-  const isOff = colorMode === "off";
-  const glowUrl = isRed ? "url(#lowerGlowRed)" : "url(#lowerGlowAmber)";
-  const isNight = state.timeMode === "night";
-  const tone = ledTone(isRed ? "red" : "amber", isNight);
-  const glowOp  = isNight ? 0.45 : 0.72;
+/** 下段4窓の、点灯した粒だけを入れる <g>。地と格子は init で1度だけ作る */
+let lowerLitLayers = [];
+/** 文字・色・昼夜ごとに描いた点灯の粒。押すたびに作り直さない */
+const lowerLitCache = new Map();
 
-  const chars = Array.from(text4.padEnd(4, " ")).slice(0, 4);
-
-  chars.forEach((charKey, idx) => {
-    const wx = fx + lwPadX + idx * (lwW + lwGap);
-    const bm = LOWER_GLYPHS[charKey] || LOWER_GLYPHS[" "];
-    const wg = el("g", { id: `lower-window-${idx + 1}` });
-    wg.appendChild(el("rect", { x: wx.toFixed(2), y: lwTop.toFixed(2), width: lwW.toFixed(2), height: lwH.toFixed(2), fill: "#0a0b0c" }));
-
-    for (let r = 0; r < rows; r++) {
-      for (let c = 0; c < cols; c++) {
-        const cx = wx + (c + 0.5) * cw;
-        const cy = lwTop + (r + 0.5) * ch;
-        const lit = !isOff && bm[r][c] === "#";
-        if (lit) {
-          wg.appendChild(el("circle", { cx: cx.toFixed(2), cy: cy.toFixed(2), r: (cw * 0.46).toFixed(2), fill: glowUrl, opacity: glowOp }));
-          const dx = cw * 0.22;
-          const dy = ch * 0.13;
-          const rl = cw * 0.135;
-          // 1ドットは3素子。橙は赤素子2つと黄緑素子1つの混色
-          const side = isRed ? tone.main : isNight ? "#b9b52a" : "#a8d826";
-          const lens = (x, y, r, fill) => wg.appendChild(el("circle", { cx: x.toFixed(2), cy: y.toFixed(2), r: r.toFixed(2), fill }));
-          lens(cx - dx, cy + dy * 0.45, rl, tone.main);
-          lens(cx + dx, cy + dy * 0.45, rl, side);
-          lens(cx, cy - dy, rl * 1.08, tone.main);
-          lens(cx, cy, rl * 0.72, tone.core);
-        } else {
-          wg.appendChild(el("circle", { cx: cx.toFixed(2), cy: cy.toFixed(2), r: (cw * 0.16).toFixed(2), fill: "#17191b" }));
-        }
-      }
+const lowerDotCenters = (bm, isLit) => {
+  const out = [];
+  for (let r = 0; r < LOWER.rows; r++) {
+    for (let c = 0; c < LOWER.cols; c++) {
+      if ((bm[r][c] === "#") === isLit) out.push([(c + 0.5) * LOWER.cw, (r + 0.5) * LOWER.ch]);
     }
+  }
+  return out;
+};
 
-    const vLines = [];
-    const hLines = [];
-    const hHl = [];
-    for (let c = 1; c < cols; c++) vLines.push(`M${(wx + c * cw).toFixed(2)},${lwTop.toFixed(2)}V${(lwTop + lwH).toFixed(2)}`);
-    for (let r = 1; r < rows; r++) {
-      hLines.push(`M${wx.toFixed(2)},${(lwTop + r * ch).toFixed(2)}H${(wx + lwW).toFixed(2)}`);
-      hHl.push(`M${wx.toFixed(2)},${(lwTop + r * ch - 0.9).toFixed(2)}H${(wx + lwW).toFixed(2)}`);
-    }
-    wg.appendChild(el("path", { d: vLines.join(" "), stroke: "#141517", "stroke-width": 2.0, fill: "none" }));
-    wg.appendChild(el("path", { d: hLines.join(" "), stroke: "#121315", "stroke-width": 2.2, fill: "none" }));
-    wg.appendChild(el("path", { d: hHl.join(" "), stroke: "#35383c", "stroke-width": 0.65, fill: "none", opacity: 0.65 }));
-    wg.appendChild(el("rect", { x: wx.toFixed(2), y: lwTop.toFixed(2), width: lwW.toFixed(2), height: lwH.toFixed(2), fill: "none", stroke: "#231c1e", "stroke-width": 2.8 }));
-    wg.appendChild(el("path", { d: `M${wx.toFixed(2)},${(lwTop + lwH).toFixed(2)}H${(wx + lwW).toFixed(2)}V${lwTop.toFixed(2)}`, fill: "none", stroke: "#857a7d", "stroke-width": 1.0, opacity: 0.55 }));
+function initLowerRowStructure() {
+  const container = document.getElementById("lowerWindowsContainer");
+  container.replaceChildren();
+  const { x0, top, w, h, gap, cols, rows, cw, ch } = LOWER;
+  const f = (n) => n.toFixed(2);
+  const vLines = Array.from({ length: cols - 1 }, (_, i) => `M${f((i + 1) * cw)},0V${f(h)}`).join("");
+  const hLines = (dy) => Array.from({ length: rows - 1 }, (_, i) => `M0,${f((i + 1) * ch + dy)}H${f(w)}`).join("");
+  const unlit = lowerDotCenters(LOWER_GLYPHS[" "], false).map(([x, y]) => dotPath(x, y, +(cw * 0.16).toFixed(2))).join("");
 
+  lowerLitLayers = [0, 1, 2, 3].map((idx) => {
+    const wg = el("g", { id: `lower-window-${idx + 1}`, transform: `translate(${f(x0 + idx * (w + gap))},${top})` });
+    const lit = el("g");
+    wg.append(
+      el("rect", { width: w, height: f(h), fill: "#0a0b0c" }),
+      el("path", { d: unlit, fill: "#17191b" }),
+      lit,
+      el("path", { d: vLines, stroke: "#141517", "stroke-width": 2.0, fill: "none" }),
+      el("path", { d: hLines(0), stroke: "#121315", "stroke-width": 2.2, fill: "none" }),
+      el("path", { d: hLines(-0.9), stroke: "#35383c", "stroke-width": 0.65, fill: "none", opacity: 0.65 }),
+      el("rect", { width: w, height: f(h), fill: "none", stroke: "#231c1e", "stroke-width": 2.8 }),
+      el("path", { d: `M0,${f(h)}H${w}V0`, fill: "none", stroke: "#857a7d", "stroke-width": 1.0, opacity: 0.55 })
+    );
     container.appendChild(wg);
+    return lit;
+  });
+}
+
+function buildLitDots(ch, colorMode, isNight) {
+  const { cw, ch: rowH } = LOWER;
+  const isRed = colorMode === "red";
+  const tone = ledTone(colorMode, isNight);
+  const g = el("g");
+  const centers = lowerDotCenters(LOWER_GLYPHS[ch], true);
+  const glow = { r: (cw * 0.46).toFixed(2), fill: isRed ? "url(#lowerGlowRed)" : "url(#lowerGlowAmber)", opacity: isNight ? 0.45 : 0.72 };
+  centers.forEach(([x, y]) => g.appendChild(el("circle", { cx: x.toFixed(2), cy: y.toFixed(2), ...glow })));
+  const dx = cw * 0.22;
+  const dy = rowH * 0.13;
+  const rl = cw * 0.135;
+  // 1ドットは3素子。橙は赤素子2つと黄緑素子1つの混色
+  const side = isRed ? tone.main : isNight ? "#b9b52a" : "#a8d826";
+  const lenses = (ox, oy, r, fill) => {
+    const rr = +r.toFixed(2);
+    g.appendChild(el("path", { d: centers.map(([x, y]) => dotPath(x + ox, y + oy, rr)).join(""), fill }));
+  };
+  lenses(-dx, dy * 0.45, rl, tone.main);
+  lenses(dx, dy * 0.45, rl, side);
+  lenses(0, -dy, rl * 1.08, tone.main);
+  lenses(0, 0, rl * 0.72, tone.core);
+  return g;
+}
+
+function renderLowerRow(text4, colorMode, state) {
+  const isNight = state.timeMode === "night";
+  const chars = Array.from(text4.padEnd(4, " ")).slice(0, 4);
+  lowerLitLayers.forEach((layer, idx) => {
+    const ch = chars[idx];
+    if (colorMode === "off" || ch === " " || !LOWER_GLYPHS[ch]) {
+      layer.replaceChildren();
+      return;
+    }
+    const key = `${ch}|${colorMode}|${isNight}`;
+    if (!lowerLitCache.has(key)) lowerLitCache.set(key, buildLitDots(ch, colorMode, isNight));
+    layer.replaceChildren(lowerLitCache.get(key).cloneNode(true));
   });
 }
 
@@ -220,25 +239,42 @@ export const gen3TibHorizontalBoard = {
   id: "gen3",
   meta: {
     shortName: "第3世代・横型TIB",
-    tabTag: "第3世代・TIB",
-    tabTitle: "横型トンネル警報表示板",
-    tabSub: "実機写真トレース ／ 上段6×5固定LED・下段15×13格子4窓・白熱点滅灯",
-    subtitle: "第3世代初期型・横型トンネル警報表示板（実機13文字ドットトレース：上段6×5固定LED／下段15×13格子4窓／白熱電球式点滅灯。今の仕様書ではLED式）",
-    alarmLabel: "警報表示（赤色LED・右 赤ランプ点滅）",
-    auxLabel: "補助表示（橙色LED・左 黄ランプ点滅）",
-    blinkTitle: "点滅灯（国交省規格 80回/分）",
-    paintBrown: "景観ブラウン",
-    paintGray: "標準N7.0",
+    tabTag: "第3世代",
+    tabTitle: "トンネル横型（TIB）",
+    tabSub: "トンネルの手前で警報を出す板",
+    summary: "トンネルの手前に立ち、中の事故や火災、作業を知らせる板です。警報のときは赤い文字と灯、音で車を止めます。",
+    alarmLabel: "警報の表示（赤い文字）",
+    auxLabel: "作業・注意の表示（橙の文字）",
+    blinkTitle: "点滅灯（左が黄、右が赤 80回/分）",
+    paintTitle: "箱と支柱の色",
+    paintBrown: "茶色",
+    paintGray: "標準の灰色",
+    defaultPaint: "gray",
     blinkHalfPeriodMs: 375, // 80回/分
     supportsAltFrames: true,
     hasAlarmFlow: true,
     size: { w: 2100, h: 1100, color: "#4a4042" },
     docPath: "docs/boards/gen3-tib-horizontal.md",
+    specs: [
+      ["外形", "幅2,100×高さ1,100×奥行200mm"],
+      ["上の段", "「トンネル内」の固定文字。1文字6×5粒"],
+      ["下の段", "4文字。1文字15×13粒、間隔30mm"],
+      ["点滅灯", "黄と赤。毎分80回。初期型に合わせた白熱電球（今の仕様書はLED）"],
+      ["警報音", "警報のときだけ鳴り、5分以内に自動で止まる"],
+      ["決めた値", "交互表示の間隔（1.5秒）、警報音の長さ（20秒）"],
+    ],
+    sources: [
+      { label: "国土交通省「道路トンネル非常用設備 機器仕様書」（令和3年3月）", url: "https://www.mlit.go.jp/tec/it/denki/kikisiyou/touitusiyou_08tnhijouyouR0303.pdf" },
+      { label: "名古屋電機工業の公表寸法、実機の写真（字形と形の手本）" },
+    ],
   },
+
+  describe: (mode, state) => `上の段は「トンネル内」${mode.color === "off" ? "が消えています。" : "。"}${describeText([mode.frames.map((t) => t.trim()).join("」と「")])}${describeLamp(mode.color === "red" ? "右の赤い点滅灯" : mode.color === "amber" ? "左の黄色い点滅灯" : "点滅灯", mode.color !== "off", state.blinkMode)}`,
 
   init() {
     // 上段「トンネル内」の仕切り板・ソケット・LEDクラスタを1度だけ構築
     initUpperRowStructure();
+    initLowerRowStructure();
 
     // 黄色点滅灯レンズの縦プリズムリブ
     const ribsG = document.getElementById("yellowRibs");

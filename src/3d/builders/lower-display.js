@@ -8,6 +8,7 @@
 import * as THREE from "three";
 import { LOWER_GLYPHS } from "../../data/glyphs-15x13.js";
 import { DIM } from "../constants.js";
+import { createLedDetail } from "../utils/optimize.js";
 import { LED_COLOR, LED_GLSL, LED_SUBPIXEL_COLORS, ledSignal } from "../led-optics.js";
 
 /**
@@ -67,11 +68,11 @@ function createLowerBulletLedMaterial() {
 
         float lum = max(vColor.r, max(vColor.g, vColor.b));
 
-        // 消灯時：透明エポキシ樹脂ドーム＋中央の銀色反射カップの微細光沢
+        // 消灯時：透明な樹脂ドームの奥に暗いカップが見える。明るくすると、消えた粒が灰色の三角に見える
         if (lum < 0.25) {
           float cup = smoothstep(0.66, 0.96, ndv);
-          vec3 offCol = mix(vec3(0.042, 0.045, 0.050), vec3(0.24, 0.26, 0.29), cup * 0.68);
-          offCol += vec3(0.18, 0.20, 0.24) * fresnel * 0.85;
+          vec3 offCol = mix(vec3(0.020, 0.021, 0.023), vec3(0.072, 0.075, 0.080), cup * 0.6);
+          offCol += vec3(0.05, 0.055, 0.06) * fresnel;
           gl_FragColor = vec4(offCol * ledUnlitAmbient(uNight), 1.0);
           return;
         }
@@ -312,7 +313,6 @@ export function buildLowerDisplay(mats) {
     return { sprite, mat };
   });
 
-  const blackColor = new THREE.Color(0x000000);
   const tmpColor = new THREE.Color();
 
   function setWeathering(enabled) {
@@ -387,5 +387,6 @@ export function buildLowerDisplay(mats) {
     });
   }
 
-  return { group: root, setFrame, setWeathering };
+  const faceCenter = new THREE.Vector3((windowOrigins[0].wx0 + windowOrigins[3].wx0 + lowerWinW) / 2, lowerWinTopY - lowerWinH / 2, 0);
+  return { group: root, setFrame, setWeathering, updateDetail: createLedDetail(ledInst, ledR, faceCenter) };
 }

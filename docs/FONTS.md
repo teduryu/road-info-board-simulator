@@ -32,39 +32,51 @@ python3 scripts/build_spec_led_fonts.py --font-dir /path/to/fonts
 
 丸ゴシックは M PLUS Rounded 1c、角ゴシックは Zen Kaku Gothic New です。入っている書体で結果が変わらないよう、見つからないときは代わりの書体を探さずに止まります。数字（`nx_dig`）と矢印（`↖` `↗`）は書体を使わず図形で描きます。
 
-### 第1世代の幕の文字（`src/data/gen1-curtain-paths.js`）
+## 2. 固定文字の輪郭
 
-字幕式B型の幕の文字は、M PLUS Rounded 1c Bold の輪郭です。`src/boards/gen1-rollsign.js` の `GEN1_PRESETS` に文字を足したら、次で作り直します（追加のライブラリは要りません）。
+幕の文字、銘板、標識、3Dモデルの設備の文字は、どの端末でも同じ形に見えるよう、書体を読み込まず、輪郭のデータで描きます。使う文字だけを取り出しています。
+
+| ファイル | 使っている所 | 元の書体 |
+| :--- | :--- | :--- |
+| `src/data/gen1-curtain-paths.js` | 第1世代のB型、C型、A型字幕式の文字 | M PLUS Rounded 1c Bold |
+| `src/data/gen1-lens-paths.js` | 第1世代 A型透光式の文字 | M PLUS Rounded 1c Light |
+| `src/data/sign-outlines.js` | 2Dの銘板、図形情報板の板面、名神の幕 | Zen Kaku Gothic New Medium / Bold、M PLUS Rounded 1c Bold |
+| `src/data/sign-outlines-3d.js` | 3Dの標識、銘板、坑内の設備 | M PLUS Rounded 1c Bold / ExtraBold、Zen Kaku Gothic New Bold / Black |
+
+どのファイルにどの文字を入れるかは `scripts/sign_outlines.json` に書いてあります。機種のプリセット（`*_PRESETS`）の文字は自動で入ります。それ以外の文字を足すときは、`chars` に加えてから作り直します（追加のライブラリは要りません）。
 
 ```bash
-python3 scripts/build_gen1_curtain_paths.py /path/to/MPLUSRounded1c-Bold.ttf
+# 上の表の書体の TTF を1つのフォルダに置いて渡す
+python3 scripts/build_sign_outlines.py --font-dir /path/to/fonts
 ```
 
-## 2. 書体のライセンス
+書体や文字が足りないときは、代わりを探さずに止まります。
 
-`src/data/gen1-curtain-paths.js` と `src/data/spec-led-fonts.json` は、次の書体から作ったデータです。この2ファイルは MIT License の対象外で、元の書体と同じ SIL Open Font License 1.1 に従います。
+## 3. 書体のライセンス
 
-| 書体 | 使っている所 | ライセンス |
-| :--- | :--- | :--- |
-| M PLUS Rounded 1c | 第1世代の幕、国道NHL5形、路側BL13形 | [`licenses/OFL-MPLUSRounded1c.txt`](../licenses/OFL-MPLUSRounded1c.txt) |
-| Zen Kaku Gothic New | 図形情報板のLED | [`licenses/OFL-ZenKakuGothicNew.txt`](../licenses/OFL-ZenKakuGothicNew.txt) |
+上の4つのファイルと `src/data/spec-led-fonts.json` は、次の書体から作ったデータです。MIT License の対象外で、元の書体と同じ SIL Open Font License 1.1 に従います。
+
+| 書体 | ライセンス |
+| :--- | :--- |
+| M PLUS Rounded 1c | [`licenses/OFL-MPLUSRounded1c.txt`](../licenses/OFL-MPLUSRounded1c.txt) |
+| Zen Kaku Gothic New | [`licenses/OFL-ZenKakuGothicNew.txt`](../licenses/OFL-ZenKakuGothicNew.txt) |
 
 再配布に条件のある書体は、フォントファイルだけでなく、そこから取り出した輪郭やドットのデータも入れません。
 
 - **`GD-高速道路ゴシックJA-OTF`（公団ゴシック）**: 配布元 `readme.txt` にてウェブサイトでの再配布・組込配信には作者への連絡・許諾が必要と定められているため、同梱しません（フォントファイルは `.gitignore` で除外済み）。
 - **商用書体（写研・モリサワ等）**: 同梱しません。
 
-## 3. オプション：ローカル環境での公団ゴシック適用
+## 4. 公団ゴシックを自分の環境で使う
 
-ご自身で入手した `GD-高速道路ゴシックJA-OTF`（`GDhwGoJA-OTF112b2.otf`）を図形情報板の板面固定文字に適用する場合は、以下を実行してください。板面で使用する文字だけを抽出した軽量サブセット `fonts/kodan_geom_clean.woff2`（`.gitignore` 対象）が生成され、未収録グリフ（`殿`・`現`）は自動的にシステムゴシックへフォールバックされます。
+ご自身で入手した `GD-高速道路ゴシックJA-OTF`（`GDhwGoJA-OTF112b2.otf`）を、図形情報板の板面と名神の幕で使う場合は、以下を実行してください。板面で使用する文字だけを抽出した軽量サブセット `fonts/kodan_geom_clean.woff2`（`.gitignore` 対象）が生成され、入っていない文字（`殿`・`現`）は、ほかの書体で出ます。
 
 ```bash
 python3 scripts/setup_local_fonts.py /path/to/GDhwGoJA-OTF112b2.otf
 ```
 
-> **補足**: `src/main.js` の `loadOptionalLocalFonts()` はローカル環境（`localhost` / `127.0.0.1` / `::1`）でのみ `fonts/kodan_geom_clean.woff2` を動的ロードします。GitHub Pages 等の公開ホスト上ではリクエスト自体を発行しないため、ブラウザコンソールに 404 エラーは出ません。
+> **補足**: この書体を探すのは、ローカル環境（`localhost` / `127.0.0.1` / `::1`）だけです（`src/core/sign-text.js` の `detectKodanFont()`）。端末に入っていれば、公開ページでもその書体で出ます。SVGの保存では、いつも輪郭を使います。
 
-## 4. 自作「公団丸ゴシック（Kodan Maru Gothic）」ベクターアウトライン（`src/data/kodan-maru-paths.js`）
+## 5. 自作「公団丸ゴシック（Kodan Maru Gothic）」ベクターアウトライン（`src/data/kodan-maru-paths.js`）
 
 昭和期の道路情報板銘板（「道路情報」など）に見られる、公団ゴシックの幾何学的骨格を丸ゴシック化した書体を 100% 自作の閉曲線 SVG パスとして整備しています（MIT License・外部商用フォント非依存）。
 

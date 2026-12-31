@@ -1,13 +1,14 @@
 /**
  * 第3世代 横型TIB 周辺環境ビルダー（超精細 2車線アプローチ道路・道路付属設備・NATMトンネル坑口・山岳地形）
  * - 3マップPBRアスファルト（わだち艶むら・ひび割れ・補修パッチ・骨材バンプ）＋街渠エプロン＋U字溝グレーチング
- * - surroundings-equipment.js による国交省・道路協会準拠の道路付属設備・トンネル非常用設備・換気照明設備
+ * - equipment/ による国交省・道路協会準拠の道路付属設備・トンネル非常用設備・換気照明設備
  * - 実寸NATM馬蹄形コンクリート坑門・タイル目地腰壁・覆工打継目地・監査歩廊手すり・ケーブルラック
  * - surroundings-terrain.js による連続fBm山岳地形・実体3D法枠・もたれ式擁壁・多層有機樹木群
  */
 
 import * as THREE from "three";
-import { SIGN_FONTS } from "../constants.js";
+import { GONA_700, GONA_900 } from "../../data/sign-outlines-3d.js";
+import { fillSignText } from "../canvas-text.js";
 import {
   PORTAL_Z,
   TUNNEL_LEN,
@@ -30,33 +31,29 @@ import {
   createTunnelLiningPBR,
   buildGroundContactAOs,
 } from "./surroundings-pbr.js";
+import { buildTunnelDepth } from "./tunnel-depth.js";
+import { buildRoadSigns } from "./equipment/road-signs.js";
 import {
-  buildWBeamGuardrailRun,
-  buildRoadSigns,
-  buildStreetLamp,
   buildPortalPushButtonBox,
   buildTunnelHydrantCabinet,
   buildTunnelEmergencyPhone,
   buildTunnelExitGuideSign,
   buildJetFan,
   buildTunnelGalleryAndLighting,
+} from "./equipment/tunnel-equipment.js";
+import {
+  buildWBeamGuardrailRun,
+  buildStreetLamp,
   buildPortalUpperDrainage,
   buildRockfallProtectionFence,
-  buildRoadDecelerationMarkings,
-} from "./surroundings-equipment.js";
+} from "./equipment/roadside.js";
+import { buildRoadDecelerationMarkings } from "./equipment/pavement-markings.js";
+import { makePrng } from "../utils/random.js";
 
 const ROAD_CX = 2.78;     // 中央線X（左外側線 -0.72m 〜 右外側線 +6.28m、車道幅7.0m）
 const ARCH_RX = 4.50;     // トンネル内空半幅（全幅9.0m）
 const ARCH_WALL_H = 2.30; // 側壁立上がり高さ
 const ARCH_RY = 4.30;     // アーチ半径Y（頂部高さ 6.60m）
-
-function makePrng(seedInit) {
-  let s = seedInit;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return (s - 1) / 2147483646;
-  };
-}
 
 function createGratingTexture() {
   const w = 128;
@@ -293,37 +290,35 @@ function createTunnelNameplatePBR() {
   drawEmbossedRect(24, 22, w - 48, h - 44, 5);
 
   // 3. 浮き彫り文字描画ヘルパー（鋳造アルミ研磨面の立体感）
-  const drawCastText = (text, x, y, font, scaleX, faceGradTop, faceGradBot) => {
+  const drawCastText = (text, x, y, face, size, scaleX, faceGradTop, faceGradBot) => {
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(scaleX, 1.0);
-    ctx.font = font;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
     // 下側への鋳造ドロップシャドウ
     ctx.fillStyle = "rgba(8, 10, 9, 0.78)";
-    ctx.fillText(text, 3, 4.5);
+    fillSignText(ctx, face, size, text, 3, 4.5);
     // 上縁のわずかな金属ハイライト
     ctx.fillStyle = "rgba(245, 248, 252, 0.55)";
-    ctx.fillText(text, -1.2, -1.5);
+    fillSignText(ctx, face, size, text, -1.2, -1.5);
     // 表面マットアルミ研磨グラデーション
     const fg = ctx.createLinearGradient(0, -45, 0, 45);
     fg.addColorStop(0, faceGradTop);
     fg.addColorStop(1, faceGradBot);
     ctx.fillStyle = fg;
-    ctx.fillText(text, 0, 0);
+    fillSignText(ctx, face, size, text, 0, 0);
     ctx.restore();
 
     // 対応するバンプマップ（浮き彫り高さ）
     bctx.save();
     bctx.translate(x, y);
     bctx.scale(scaleX, 1.0);
-    bctx.font = font;
     bctx.textAlign = "center";
     bctx.textBaseline = "middle";
     bctx.fillStyle = "#f2f2f2";
-    bctx.fillText(text, 0, 0);
+    fillSignText(bctx, face, size, text, 0, 0);
     bctx.restore();
   };
 
@@ -332,7 +327,8 @@ function createTunnelNameplatePBR() {
     "国 見 ト ン ネ ル",
     w / 2,
     114,
-    `900 84px ${SIGN_FONTS.gona}`,
+    GONA_900,
+    84,
     1.04,
     "#e4e8ec",
     "#c2c8ce"
@@ -343,7 +339,8 @@ function createTunnelNameplatePBR() {
     "延 長  1,240 m",
     w / 2,
     214,
-    `700 42px ${SIGN_FONTS.gona}`,
+    GONA_700,
+    42,
     1.02,
     "#cfd5db",
     "#aeb5bc"
@@ -392,22 +389,18 @@ function createConstructionPlaque1970Texture() {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#d4ceb8";
-  ctx.font = `900 44px ${SIGN_FONTS.gona}`;
-  ctx.fillText("国 見 ト ン ネ ル", w / 2, 78);
+  fillSignText(ctx, GONA_900, 44, "国 見 ト ン ネ ル", w / 2, 78);
 
   ctx.fillStyle = "#bfb8a0";
-  ctx.font = `700 28px ${SIGN_FONTS.gona}`;
-  ctx.fillText("昭和45年3月 竣工", w / 2, 142);
+  fillSignText(ctx, GONA_700, 28, "昭和45年3月 竣工", w / 2, 142);
 
   ctx.textAlign = "left";
-  ctx.font = `700 26px ${SIGN_FONTS.gona}`;
-  ctx.fillText("延　　長　　1,240 m", 86, 206);
-  ctx.fillText("幅　　員　　7.0 m", 86, 252);
+  fillSignText(ctx, GONA_700, 26, "延　　長　　1,240 m", 86, 206);
+  fillSignText(ctx, GONA_700, 26, "幅　　員　　7.0 m", 86, 252);
 
   ctx.textAlign = "center";
   ctx.fillStyle = "#cfc8b0";
-  ctx.font = `700 26px ${SIGN_FONTS.gona}`;
-  ctx.fillText("建 設 省 関 東 地 方 建 設 局", w / 2, 322);
+  fillSignText(ctx, GONA_700, 26, "建 設 省 関 東 地 方 建 設 局", w / 2, 322);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -948,14 +941,6 @@ export function buildSurroundings(mats) {
   rightTile.position.set(ARCH_RX - 0.03, 0.22 + (ARCH_WALL_H - 0.22) / 2, -TUNNEL_LEN / 2);
   portalGroup.add(leftTile, rightTile);
 
-  // トンネル最奥の暗闇エンドキャップ
-  const backCap = new THREE.Mesh(
-    new THREE.PlaneGeometry(ARCH_RX * 2.2, ARCH_WALL_H + ARCH_RY + 0.5),
-    new THREE.MeshBasicMaterial({ color: 0x050608 })
-  );
-  backCap.position.set(0, (ARCH_WALL_H + ARCH_RY) / 2, -TUNNEL_LEN + 0.1);
-  portalGroup.add(backCap);
-
   // 口径φ1,030mm×全長3.6m 大型ジェットファン2基（防振吊り金具＋落下防止ワイヤー付き）
   const fanCasingMat = new THREE.MeshStandardMaterial({ color: 0x4e545c, roughness: 0.45, metalness: 0.65 });
   portalGroup.add(buildJetFan(-1.35, 5.45, -7.2, fanCasingMat, mats.darkMetal, mats.galvanized, mats.stainless));
@@ -975,6 +960,8 @@ export function buildSurroundings(mats) {
     toneMapped: false,
   });
   buildTunnelGalleryAndLighting(portalGroup, ARCH_RX, TUNNEL_LEN, mats, sodiumMat);
+  const tunnelDepth = buildTunnelDepth(liningPts, ARCH_WALL_H, sodiumMat);
+  portalGroup.add(tunnelDepth.group);
 
   const portalSpillLight = new THREE.PointLight(0xff8a18, 2.2, 15.0, 1.75);
   portalSpillLight.position.set(0, 4.6, 1.4);
@@ -1004,6 +991,7 @@ export function buildSurroundings(mats) {
   // =========================================================================
   function setTimeMode(isNight) {
     // 低圧ナトリウムランプ（SOX）：昼間も入口緩和照明が深いオレンジで点灯、夜間は坑口外へ温かく漏れ出す
+    tunnelDepth.setTimeMode(isNight);
     portalSpillLight.intensity = isNight ? 9.5 : 2.2;
     portalSodiumLight.intensity = isNight ? 20.0 : 12.0;
     midSodiumLight.intensity = isNight ? 17.0 : 10.5;

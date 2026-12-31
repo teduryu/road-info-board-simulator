@@ -1,0 +1,22 @@
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
+import { test } from "node:test";
+
+import * as faces from "../src/data/sign-outlines-3d.js";
+
+test("3Dの標識や銘板の文字が、すべて字形データにある", () => {
+  const files = readdirSync("src/3d", { recursive: true }).filter((f) => f.endsWith(".js")).map((f) => `src/3d/${f}`);
+  let checked = 0;
+  for (const file of files) {
+    const code = readFileSync(file, "utf8");
+    for (const [, face, text] of code.matchAll(/((?:NAARU|GONA)_\d+),\s*\d+,\s*"([^"]+)"/g)) {
+      checked++;
+      for (const ch of text) assert.ok(faces[face][ch], `${file}: ${face} に「${ch}」がない（「${text}」）`);
+    }
+  }
+  assert.ok(checked > 20);
+  // 銘板の表は、項目名と値の組で書かれている
+  for (const [, name, value] of readFileSync("src/3d/materials.js", "utf8").matchAll(/\["([^"]+)", "([^"]+)"\]/g)) {
+    for (const ch of name + value) assert.ok(faces.GONA_700[ch], `GONA_700 に「${ch}」がない`);
+  }
+});

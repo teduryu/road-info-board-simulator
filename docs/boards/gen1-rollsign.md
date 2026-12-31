@@ -4,7 +4,7 @@
 
 - **実装モジュール**: `src/boards/gen1-rollsign.js`
 - **SVGリグ**: `src/rigs/gen1-rollsign.js`（`#rig-gen1`）
-- **字形データ**: 上部銘板「道路情報」は自作の公団丸ゴシック `src/data/kodan-maru-paths.js`（他機種へ流用可能）、3段字幕窓は `src/data/gen1-curtain-paths.js`（M PLUS Rounded 1c Bold の輪郭、OFL 1.1）
+- **字形データ**: 下の管理者の銘板は `src/data/sign-outlines.js`、上部銘板「道路情報」は自作の公団丸ゴシック `src/data/kodan-maru-paths.js`（他機種へ流用可能）、3段字幕窓は `src/data/gen1-curtain-paths.js`（M PLUS Rounded 1c Bold の輪郭、OFL 1.1）
 
 ## 仕様・設計根拠
 
@@ -25,7 +25,7 @@
 
 ## 編集ポイント
 - **字幕文面の変更**: `src/boards/gen1-rollsign.js` 先頭の `GEN1_PRESETS`（既定 `sagyo` は実機写真と同じ `["通行注意", "工事中", "大津信楽線"]`）を編集します。
-- **字形追加**: `GEN1_PRESETS` に文字を足したら `scripts/build_gen1_curtain_paths.py` で輪郭データを作り直します（手順: [`../FONTS.md`](../FONTS.md)）。
+- **字形追加**: `GEN1_PRESETS` に文字を足したら `scripts/build_sign_outlines.py` で輪郭データを作り直します（手順: [`../FONTS.md`](../FONTS.md)）。
 - **筐体塗装・注意灯周期**: `updatePaint()` および `meta.blinkHalfPeriodMs`（既定 `667` ms = 45回/分）で調整します。
 
 ## 出典・一次資料

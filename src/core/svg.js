@@ -18,6 +18,11 @@ export function el(tag, attrs) {
   return node;
 }
 
+/** 円を <path> の一部として書く。たくさんの粒を1つの <path> にまとめて、要素の数を減らす */
+export function dotPath(cx, cy, r) {
+  return `M${(cx - r).toFixed(1)},${cy.toFixed(1)}a${r},${r} 0 1,0 ${(r * 2).toFixed(1)},0a${r},${r} 0 1,0 ${(-r * 2).toFixed(1)},0`;
+}
+
 /**
  * 丸頭ボルト（筐体パネル留め具）を追加する
  */
@@ -43,7 +48,7 @@ export function addHexBolt(parent, cx, cy, r = 3.2) {
 }
 
 /**
- * 門型鋼管ワーレントラス梁を生成する（第2世代A型 / NHL5形 / 図形情報板 共通）
+ * 門型鋼管ワーレントラス梁を生成する（門型の支えを持つ機種で共用）
  */
 export function buildTruss(containerId, chordTopId, chordBotId, x0All, x1All, yT, yB, bays, options = {}) {
   const tg = document.getElementById(containerId);

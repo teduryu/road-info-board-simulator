@@ -18,6 +18,8 @@ class TrueTypeFont:
         self.long_loca = self._u16(head + 50) == 1
         self.cmap = self._read_cmap()
 
+        self.h_metrics = self._u16(self.tables["hhea"][0] + 34)
+
     def _u16(self, o):
         return struct.unpack(">H", self.d[o:o + 2])[0]
 
@@ -132,6 +134,14 @@ class TrueTypeFont:
                 contours.append([(a * x + c * y + dx, b * x + d * y + dy, on) for x, y, on in ct])
             if not flags & 0x20:
                 return contours
+
+    def advance(self, ch):
+        """1000 × 1000 の字面での送り幅。収録がなければ None"""
+        gid = self.cmap.get(ord(ch))
+        if not gid:
+            return None
+        o = self.tables["hmtx"][0] + 4 * min(gid, self.h_metrics - 1)
+        return round(self._u16(o) * 1000 / self.units_per_em)
 
     def svg_path(self, ch):
         """1000 × 1000 の字面（上が＋）に合わせた SVG パス。収録がなければ None"""

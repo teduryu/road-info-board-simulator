@@ -9,6 +9,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { UPPER_GLYPHS } from "../../data/glyphs-15x13.js";
 import { DIM, svgToX, svgToY, svgLen } from "../constants.js";
 import { LED_COLOR, LED_GLSL, ledSignal } from "../led-optics.js";
+import { createLedDetail } from "../utils/optimize.js";
 
 const CHARS = ["ト", "ン", "ネ", "ル", "内"];
 
@@ -293,5 +294,6 @@ export function buildUpperDisplay(mats) {
     }
   }
 
-  return { group: root, setState };
+  const faceCenter = new THREE.Vector3(upperBoxCenterX, upperBoxCenterY, 0);
+  return { group: root, setState, updateDetail: createLedDetail(ledInst, rLed, faceCenter) };
 }

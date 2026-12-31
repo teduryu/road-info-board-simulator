@@ -11,14 +11,7 @@ import * as THREE from "three";
 import { createTerrainRockNormalMap, createWeepHoleStainTexture, createConcreteSlabPBR } from "./surroundings-pbr.js";
 import { buildPhotorealFoliage } from "./surroundings-foliage.js";
 import { ROAD_START_Z, WALL_LEN, WALL_TAPER, wallHeightRatio } from "../layout.js";
-
-function makePrng(seedInit) {
-  let s = seedInit;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return (s - 1) / 2147483646;
-  };
-}
+import { makePrng } from "../utils/random.js";
 
 function hash2(ix, iz) {
   const n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
@@ -366,6 +359,22 @@ function buildSlopeCribbing3D(roadCx, portalZ, sideSign, sampleH, concreteMat, s
   return g;
 }
 
+/** 地形と遠くの山並みは、坑口の奥でトンネルと同じ高さを横切る。トンネルの中に入った部分は描かない */
+function cutTunnelOpening(material, roadCx, portalZ) {
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vWorldPos;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\nvWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;");
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vWorldPos;")
+      .replace(
+        "#include <clipping_planes_fragment>",
+        `#include <clipping_planes_fragment>
+        if (vWorldPos.z < ${(portalZ - 2).toFixed(1)} && abs(vWorldPos.x - ${roadCx.toFixed(2)}) < 4.5 && vWorldPos.y < 6.6) discard;`
+      );
+  };
+}
+
 export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) {
   const root = new THREE.Group();
   root.name = "Mountain_Terrain_And_Vegetation";
@@ -455,6 +464,7 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
     roughness: 0.94,
     metalness: 0.0,
   });
+  cutTunnelOpening(terrainMat, roadCx, portalZ);
   const terrainMesh = new THREE.Mesh(geo, terrainMat);
   terrainMesh.castShadow = true;
   terrainMesh.receiveShadow = true;
@@ -502,6 +512,7 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
       metalness: 0.0,
       side: THREE.BackSide,
     });
+    cutTunnelOpening(rMat, roadCx, portalZ);
     const rMesh = new THREE.Mesh(rGeo, rMat);
     rMesh.position.set(roadCx, 0, (portalZ + ROAD_START_Z) / 2);
     return rMesh;

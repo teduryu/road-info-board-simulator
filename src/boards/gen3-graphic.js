@@ -24,7 +24,7 @@ export const GEOM_SCENARIOS = {
   off:     { shintomei: "off",   tomei: "off",   link: "off",   t1: ["", "off"],        t2: ["", "off"],       t3: ["", "off"],        t4: ["", "off"],       closure: false, shutoC1: "off",   shutoC2: "off",   shutoS1: "",     shutoS2: "",     shutoAcc: false },
 };
 
-/** ボタンの言葉（板に出る内容）。塗装の切り替えが板の種類の切り替えを兼ねるため、2組持つ */
+/** ボタンの言葉（板に出る内容）。板の種類ごとに持つ */
 const TOYOTA_LABELS = {
   jiko: "新東名 事故・両線渋滞",
   kasai: "新東名 通行止・東名 渋滞",
@@ -49,27 +49,51 @@ const SHUTOKO_LABELS = {
   toketsu: "C1・C2とも混雑（45分前後）",
   teiden: "C1・C2とも順調",
 };
-const isShutokoBoard = (state) => state.paintMode === "gray";
+const isShutokoBoard = (state) => state.variant === "shutoko";
 
 export const gen3GraphicBoard = {
   id: "gen3-geom",
   meta: {
-    shortName: "第3世代・3色図形板",
-    tabTag: "第3世代・図形",
-    tabTitle: "高速・都市高速 3色LED図形情報板",
-    tabSub: "名古屋電機 豊田JCT実機 ＆ 首都高C1/C2公式 ／ W7000×H6000・路線帯＋所要時間",
-    subtitle: "第3世代・高速/都市高速 3色LED図形情報板（名古屋電機 W7,000×H6,000 豊田JCT実機 ＆ 首都高C1/C2公式：路線帯赤橙緑＋所要時間LED）",
-    alarmLabel: "渋滞・通行止シナリオ（路線帯赤・通行止×・所要時間赤）",
-    auxLabel: "混雑・工事・順調シナリオ（路線帯橙/緑・迂回比較）",
-    blinkTitle: "事故/通行止× 点滅表示",
+    shortName: "第3世代・図形情報板",
+    tabTag: "第3世代",
+    tabTitle: "高速・都市高速 図形",
+    tabSub: "路線図の色で混み具合を示す",
+    summary: "路線図の線を赤や橙に光らせて、どこが混んでいるかを見せる板です。所要時間も数字で出ます。",
+    alarmLabel: "事故・渋滞の表示",
+    auxLabel: "混雑・順調の表示",
+    blinkTitle: "事故の×印",
     hasBlinkLamp: true,
-    paintTitle: "表示形式・路線仕様",
-    paintBrown: "豊田JCT実機",
-    paintGray: "首都高C1/C2",
+    needsLedFonts: true,
+    variantTitle: "板の種類",
+    variants: [
+      { id: "toyota", label: "豊田JCT", legacyPaint: "brown" },
+      { id: "shutoko", label: "首都高 C1・C2", legacyPaint: "gray" },
+    ],
     blinkHalfPeriodMs: 375,
     modeLabels: (state) => (isShutokoBoard(state) ? SHUTOKO_LABELS : TOYOTA_LABELS),
     size: { w: 7000, h: 6000, color: "#0a815f", note: "豊田JCT" },
     docPath: "docs/boards/gen3-graphic.md",
+    specs: [
+      ["外形", "豊田JCTの板は幅7,000×高さ6,000mm"],
+      ["路線の線", "赤が渋滞、橙が混雑、緑が順調。首都高の順調は消灯"],
+      ["所要時間", "豊田JCTは160×48粒の窓が4つ、首都高は280×84粒"],
+      ["推定した所", "首都高の板の寸法、数字の値、×印の点滅の速さ"],
+    ],
+    sources: [
+      { label: "名古屋電機工業「高速道路向け道路情報表示装置」（豊田JCTの実機の写真）", url: "https://www.nagoya-denki.co.jp/products/highway/" },
+      { label: "首都高速道路「図形情報板」", url: "https://www.shutoko.jp/driving/convenience/geometry/" },
+    ],
+  },
+
+  describe(mode, state) {
+    const label = this.meta.modeLabels(state)[mode.id];
+    const name = isShutokoBoard(state) ? "首都高 C1・C2の路線図" : "豊田ジャンクションの先の、新東名と東名の路線図";
+    if (!label) return `${name}。光る部分は消えています。`;
+    const sc = GEOM_SCENARIOS[mode.id];
+    const times = isShutokoBoard(state)
+      ? `空港中央まで、竹橋経由 ${sc.shutoS1}、大橋経由 ${sc.shutoS2}。`
+      : `新東名は浜松いなさまで${sc.t2[0]}、御殿場まで${sc.t1[0]}。東名は三ヶ日まで${sc.t4[0]}、御殿場まで${sc.t3[0]}。`;
+    return `${name}。${label}。${times}`;
   },
 
   init() {

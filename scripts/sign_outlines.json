@@ -1,0 +1,85 @@
+{
+  "outputs": [
+    {
+      "file": "src/data/gen1-curtain-paths.js",
+      "title": "第1世代（B型・C型・A型字幕式）の表示文字に使う丸ゴシックの輪郭",
+      "faces": [
+        {
+          "export": "GEN1_CURTAIN_PATHS",
+          "font": "MPLUSRounded1c-Bold.ttf",
+          "chars": "",
+          "presets": [
+            "src/boards/gen1-rollsign.js",
+            "src/boards/gen1-atype.js"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/data/gen1-lens-paths.js",
+      "title": "第1世代 A型透光式の光る文字に使う、線の細い丸ゴシックの輪郭",
+      "faces": [
+        {
+          "export": "GEN1_LENS_PATHS",
+          "font": "MPLUSRounded1c-Light.ttf",
+          "chars": "",
+          "presets": [
+            "src/boards/gen1-atype.js"
+          ]
+        }
+      ]
+    },
+    {
+      "file": "src/data/sign-outlines.js",
+      "title": "2Dの銘板・標識・反射板に使う固定文字の輪郭",
+      "advance": true,
+      "faces": [
+        {
+          "export": "ZEN_MEDIUM",
+          "font": "ZenKakuGothicNew-Medium.ttf",
+          "chars": " 新東名京御殿場浜松いなさ三ヶ日海環状伊勢湾岸道四市豊田出口関空港中央現在地"
+        },
+        {
+          "export": "ZEN_BOLD",
+          "font": "ZenKakuGothicNew-Bold.ttf",
+          "chars": " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789.-/トンネル内道路情報名神高速",
+          "presets": [
+            "src/boards/gen1-meishin.js"
+          ]
+        },
+        {
+          "export": "MPLUS_BOLD",
+          "font": "MPLUSRounded1c-Bold.ttf",
+          "chars": " 滋賀県大津土木事務所TEL0123456789-"
+        }
+      ]
+    },
+    {
+      "file": "src/data/sign-outlines-3d.js",
+      "title": "3Dモデルの標識・銘板・設備の文字の輪郭",
+      "advance": true,
+      "faces": [
+        {
+          "export": "NAARU_700",
+          "font": "MPLUSRounded1c-Bold.ttf",
+          "chars": " 　0123456789.消火器時の使い方扉を開けノズルを引出すバルブを開いて放水押ボタンで自動通報非常強く押す火災・事故"
+        },
+        {
+          "export": "NAARU_800",
+          "font": "MPLUSRounded1c-ExtraBold.ttf",
+          "chars": " 　0123456789m消火栓押非常時ボタン出口電話トンネル内点灯"
+        },
+        {
+          "export": "GONA_700",
+          "font": "ZenKakuGothicNew-Bold.ttf",
+          "chars": " 　0123456789.,/()×-ABCDEFGHIJKLMNOPQRSTUVWXYZmkmin建設省道路トンネル非常用警報表示板昭和平成年月竣工新延長幅員関東地方局国見機側操作盤置形式横型白熱点滅灯付製造構成上段固定下窓周期回分統一仕様準拠管理者・"
+        },
+        {
+          "export": "GONA_900",
+          "font": "ZenKakuGothicNew-Black.ttf",
+          "chars": " 　国見新トンネル"
+        }
+      ]
+    }
+  ]
+}

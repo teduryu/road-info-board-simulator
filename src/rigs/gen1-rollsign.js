@@ -128,8 +128,7 @@ export const RIG_SVG = `
               <circle cx="503.5" cy="508.5" r="1.5"/>
               <circle cx="676.5" cy="508.5" r="1.5"/>
             </g>
-            <text x="590" y="493.5" text-anchor="middle" dominant-baseline="central" fill="#e9e7e2" font-family="'M PLUS Rounded 1c','Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif" font-size="11.5" font-weight="700" letter-spacing="0.8">滋賀県大津土木事務所</text>
-            <text x="590" y="506.5" text-anchor="middle" dominant-baseline="central" fill="#dddad4" font-family="'M PLUS Rounded 1c','Hiragino Kaku Gothic ProN',sans-serif" font-size="9.5" font-weight="700" letter-spacing="0.6">TEL 0775-24-2812</text>
+            <g id="gen1AdminPlateText"></g>
           </g>
 
           <!-- Protruding Upper Rain/Sun Hood (庇・ひさし) with Tapered Side Cheeks -->

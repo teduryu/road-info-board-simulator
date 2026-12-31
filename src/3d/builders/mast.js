@@ -9,7 +9,9 @@
 
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { DIM, SIGN_FONTS } from "../constants.js";
+import { DIM } from "../constants.js";
+import { GONA_700 } from "../../data/sign-outlines-3d.js";
+import { fillSignText } from "../canvas-text.js";
 
 function createGussetGeometry(lengthX, heightY, thickZ) {
   const shape = new THREE.Shape();
@@ -139,14 +141,11 @@ function createMastLabelTexture() {
   ctx.fillStyle = "#183668";
   ctx.fillRect(8, 8, 240, 34);
   ctx.fillStyle = "#ffffff";
-  ctx.font = `700 20px ${SIGN_FONTS.gona}`;
   ctx.textAlign = "center";
-  ctx.fillText("建設省 関東地方建設局", 128, 32);
+  fillSignText(ctx, GONA_700, 20, "建設省 関東地方建設局", 128, 32);
   ctx.fillStyle = "#11161d";
-  ctx.font = `700 30px ${SIGN_FONTS.specMono}`;
-  ctx.fillText("TIB-03-A", 128, 80);
-  ctx.font = `700 16px ${SIGN_FONTS.specMono}`;
-  ctx.fillText("KP 14.2  H12.3設置", 128, 108);
+  fillSignText(ctx, GONA_700, 30, "TIB-03-A", 128, 80);
+  fillSignText(ctx, GONA_700, 16, "KP 14.2  H12.3設置", 128, 108);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;

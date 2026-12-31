@@ -7,15 +7,14 @@ import { ledTone } from "../../core/led-luminance.js";
 import { createNightLayers } from "../../core/night.js";
 import { el } from "../../core/svg.js";
 import { appendCachedLedImage, stampSpecGlyph } from "../../core/led-matrix.js";
-
-const KODAN = "'KodanGothic','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',sans-serif";
-const HW_EN = "'Arial Narrow','Helvetica Neue',Inter,sans-serif";
+import { createLabels } from "./labels.js";
 
 /**
  * モードB: 首都高速道路公式 図形情報板（C1/C2 全路線網・区間分割渋滞）再現
  */
 export function renderShutoko(mount, mode, sc, blinkOn, isNight) {
   const { body: root, lit } = createNightLayers(mount, isNight);
+  const { jp, en } = createLabels(root);
   // 上段 3色LED所要時間表示部 (280×84ドット相当)
   root.appendChild(el("rect", { x: 370, y: 42, width: 440, height: 146, rx: 6, fill: "#383c42", stroke: "#181a1d", "stroke-width": 1.6 }));
   root.appendChild(el("rect", { x: 380, y: 52, width: 420, height: 126, rx: 2, fill: "url(#ledDotGrid4)" }));
@@ -151,15 +150,11 @@ export function renderShutoko(mount, mode, sc, blinkOn, isNight) {
   const addPentagonShield = (cx, cy, label, bg = "#ffffff", fg = "#087556", stroke = "#087556") => {
     const pts = `${cx - 11},${cy - 10} ${cx + 11},${cy - 10} ${cx + 11},${cy + 3} ${cx},${cy + 12} ${cx - 11},${cy + 3}`;
     root.appendChild(el("polygon", { points: pts, fill: bg, stroke, "stroke-width": 1.4, "stroke-linejoin": "round" }));
-    const t = el("text", { x: cx, y: cy + 3.5, "text-anchor": "middle", fill: fg, "font-family": HW_EN, "font-weight": "700", "font-size": label.length > 1 ? 10.5 : 12 });
-    t.textContent = label;
-    root.appendChild(t);
+    en(cx, cy + 3.5, label, label.length > 1 ? 10.5 : 12, { anchor: "middle", fill: fg });
   };
   const addCircleShield = (cx, cy, label) => {
     root.appendChild(el("circle", { cx, cy, r: 14, fill: "#0a815f", stroke: "#ffffff", "stroke-width": 1.8 }));
-    const t = el("text", { x: cx, y: cy + 4.5, "text-anchor": "middle", fill: "#ffffff", "font-family": HW_EN, "font-weight": "700", "font-size": 12 });
-    t.textContent = label;
-    root.appendChild(t);
+    en(cx, cy + 4.5, label, 12, { anchor: "middle" });
   };
 
   addCircleShield(584, 344, "C1");
@@ -174,11 +169,7 @@ export function renderShutoko(mount, mode, sc, blinkOn, isNight) {
   addPentagonShield(484, 434, "S1", "#0a815f", "#ffffff", "#ffffff");
   addPentagonShield(718, 404, "4",  "#0a815f", "#ffffff", "#ffffff");
 
-  const addTxt = (x, y, s, fs = 15, col = "#ffffff") => {
-    const t = el("text", { x, y, "text-anchor": "middle", fill: col, "font-family": KODAN, "font-weight": "400", "font-size": fs });
-    t.textContent = s;
-    root.appendChild(t);
-  };
+  const addTxt = (x, y, text, size, fill = "#ffffff") => jp(x, y, text, size, { anchor: "middle", fill });
   addTxt(434, 220, "東関東道", 14.5);
   addTxt(756, 226, "空港中央", 14.5);
   addTxt(754, 340, "東名", 15);

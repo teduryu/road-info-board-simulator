@@ -15,14 +15,7 @@ import {
   SIGN_SPEED_Z,
   SIGN_TUNNEL_Z,
 } from "../layout.js";
-
-function makePrng(seedInit) {
-  let s = seedInit;
-  return () => {
-    s = (s * 16807) % 2147483647;
-    return (s - 1) / 2147483646;
-  };
-}
+import { makePrng } from "../utils/random.js";
 
 /**
  * ImageData 上に矩形粒状ノイズを直接書き込む高速ヘルパー（fillRect 大量発行を回避）
@@ -156,7 +149,7 @@ export function createSeamlessAsphaltPBR(repeatLen = 10) {
   const ad = albImg.data;
   const hd = hgtImg.data;
   for (let i = 0; i < ad.length; i += 4) {
-    ad[i] = 48; ad[i + 1] = 50; ad[i + 2] = 54; ad[i + 3] = 255;
+    ad[i] = 56; ad[i + 1] = 54; ad[i + 2] = 51; ad[i + 3] = 255;
     hd[i] = 128; hd[i + 1] = 128; hd[i + 2] = 128; hd[i + 3] = 255;
   }
 
@@ -166,7 +159,7 @@ export function createSeamlessAsphaltPBR(repeatLen = 10) {
     const y = rand() * h;
     const s = 1.0 + rand() * 1.4;
     const v = (28 + rand() * 44) | 0;
-    fillImageDataRect(ad, w, h, x, y, s, s, v, v, v + 2);
+    fillImageDataRect(ad, w, h, x, y, s, s, v + 3, v + 1, v);
     const hv = (82 + rand() * 92) | 0;
     fillImageDataRect(hd, w, h, x, y, s, s, hv, hv, hv);
   }
@@ -176,7 +169,7 @@ export function createSeamlessAsphaltPBR(repeatLen = 10) {
   rctx.fillStyle = "rgb(228,228,228)";
   rctx.fillRect(0, 0, w, h);
 
-  // タイヤ走行帯（わだち）：長手方向シームレスに研磨され低ラフネス化
+  // タイヤ走行帯（わだち）：磨かれて、ほかよりわずかに照る。強くすると空の色を映して青白い筋になる
   [0.18, 0.34, 0.66, 0.82].forEach((u) => {
     const cx = u * w;
     const ag = actx.createLinearGradient(cx - 34, 0, cx + 34, 0);
@@ -187,9 +180,9 @@ export function createSeamlessAsphaltPBR(repeatLen = 10) {
     actx.fillRect(cx - 34, 0, 68, h);
 
     const rg = rctx.createLinearGradient(cx - 32, 0, cx + 32, 0);
-    rg.addColorStop(0.0, "rgba(140,140,140,0.0)");
-    rg.addColorStop(0.5, "rgba(128,128,128,0.72)");
-    rg.addColorStop(1.0, "rgba(140,140,140,0.0)");
+    rg.addColorStop(0.0, "rgba(186,186,186,0.0)");
+    rg.addColorStop(0.5, "rgba(186,186,186,0.72)");
+    rg.addColorStop(1.0, "rgba(186,186,186,0.0)");
     rctx.fillStyle = rg;
     rctx.fillRect(cx - 32, 0, 64, h);
   });

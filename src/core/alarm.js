@@ -23,8 +23,8 @@ const SIREN_HIGH_HZ = 920;
 export function describeAlarmPhase(phase, mode) {
   const short = mode.status.replace("警報表示：トンネル内 ", "");
   if (phase === "reported") return "通報：坑内の赤色表示灯が点滅";
-  if (phase === "alarming") return `警報：${short}（警報音 鳴動中）`;
-  if (phase === "held") return `警報：${short}（消滅まで保持）`;
+  if (phase === "alarming") return `警報：${short}（警報音が鳴る）`;
+  if (phase === "held") return `警報：${short}（消すまで続く）`;
   return null;
 }
 

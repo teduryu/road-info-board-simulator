@@ -5,43 +5,31 @@
  * - 片持ち単柱＋点検用足場・手すり、明グレー箱型筐体、丸型黄・赤警報灯、黒地白抜き「名神高速道路」銘板、2段白幕・黒文字
  */
 
+import { describeLamp, describeText } from "../core/describe.js";
 import { dimUnlitLamp } from "../core/night.js";
+import { drawSignText } from "../core/sign-text.js";
 import { el } from "../core/svg.js";
 
 /** 名神高速道路 2段ロール幕プリセット（上段: 区間・場所 / 下段: 規制・事象、いずれも黒文字） */
 export const GEN1_MEISHIN_PRESETS = {
-  jiko:    ["大垣－関ヶ原",   "事故通行止"],
+  jiko:    ["大垣−関ヶ原",   "事故通行止"],
   kasai:   ["天王山トンネル", "火災進入禁止"],
-  shinnyu: ["関ヶ原－米原",   "大雪通行止"],
-  alt:     ["一宮－岐阜羽島", "事故渋滞"],
+  shinnyu: ["関ヶ原−米原",   "大雪通行止"],
+  alt:     ["一宮−岐阜羽島", "事故渋滞"],
   sagyo:   ["岐阜羽島以東",   "チェーン必要"],
-  kata:    ["一宮－小牧",     "車線規制"],
-  koji:    ["栗東－京都東",   "工事渋滞"],
-  kosho:   ["大津－京都南",   "故障車注意"],
+  kata:    ["一宮−小牧",     "車線規制"],
+  koji:    ["栗東−京都東",   "工事渋滞"],
+  kosho:   ["大津−京都南",   "故障車注意"],
   toketsu: ["関ヶ原付近",     "路面凍結"],
-  teiden:  ["米原－彦根",     "濃霧注意"],
+  teiden:  ["米原−彦根",     "濃霧注意"],
   off:     ["", ""],
 };
 
-const isKanaOrSymbol = (ch) => /[ぁ-んァ-ヶー－\-]/.test(ch);
+const isKanaOrSymbol = (ch) => /[ぁ-んァ-ヶー−]/.test(ch);
 
-const KODAN = "'KodanGothic','GD-高速道路ゴシックJA-OTF','Zen Kaku Gothic New','Hiragino Kaku Gothic ProN','Noto Sans JP','Yu Gothic',sans-serif";
-
-function drawShowaRollChar(parent, ch, cx, cy, sizePx, fillCol, opacityVal, scaleX = 0.92) {
-  const t = el("text", {
-    x: "0",
-    y: "0",
-    "text-anchor": "middle",
-    "dominant-baseline": "central",
-    fill: fillCol,
-    opacity: opacityVal,
-    "font-family": KODAN,
-    "font-size": sizePx.toFixed(1),
-    "font-weight": "700",
-    transform: `translate(${cx.toFixed(1)},${(cy + sizePx * 0.03).toFixed(1)}) scale(${scaleX.toFixed(4)},1)`,
-  });
-  t.textContent = ch;
-  parent.appendChild(t);
+/** 幕と銘板の1文字。公団ゴシックを入れている端末ではその書体、ほかでは Zen Kaku Gothic New の輪郭 */
+function drawRollChar(parent, ch, cx, cy, size, fill, opacity, scaleX = 0.92) {
+  drawSignText(parent, "zenBold", ch, { x: cx, y: cy + size * 0.03, size, fill, opacity, scaleX, anchor: "middle", baseline: "middle", kodan: true });
 }
 
 export const gen1MeishinBoard = {
@@ -49,15 +37,24 @@ export const gen1MeishinBoard = {
   meta: {
     shortName: "第1世代・名神ロール式",
     tabTag: "第1世代・高速",
-    tabTitle: "名神高速道路 ロール式情報板",
-    tabSub: "日本道路公団 昭和期実機 ／ 2段白幕・丸型黄赤灯・黒地「名神高速道路」銘板・点検足場付片持ち柱",
-    subtitle: "第1世代・日本道路公団 名神高速道路 ロール式情報板（片持ち単柱・点検足場手すり・丸型黄赤警報灯・黒地白抜き「名神高速道路」銘板・2段内照ロール幕）",
-    alarmLabel: "緊急・通行止表示（右 赤色丸型警報灯 点滅）",
-    auxLabel: "規制・注意表示（左 黄色丸型警報灯 点滅 ／ 当時写真：岐阜羽島以東・チェーン必要）",
-    blinkTitle: "丸型警報灯（左:黄・右:赤 表示の種類で点灯）",
-    paintBrown: "当時グレー（JH）",
-    paintGray: "景観ブラウン",
+    tabTitle: "名神高速 ロール式",
+    tabSub: "昭和の名神高速道路にあった板",
+    summary: "昭和の名神高速道路にあった、幕を巻く方式の板です。上の段が区間、下の段が規制や注意です。",
+    alarmLabel: "通行止・渋滞の表示",
+    auxLabel: "規制・注意の表示",
+    blinkTitle: "警報灯（左が黄、右が赤）",
+    paintTitle: "箱と支柱の色",
+    paintBrown: "当時の灰色",
+    paintGray: "茶色",
+    defaultPaint: "brown",
     blinkHalfPeriodMs: 600,
+    specs: [
+      ["表示", "2段の白い幕を中から照らす。文字は黒"],
+      ["灯", "丸い警報灯が左右に1つずつ。注意は黄、通行止は赤"],
+      ["書体", "公団ゴシックに近い角ゴシック"],
+      ["推定した所", "寸法の資料がないため、形と大きさは写真の比率から"],
+    ],
+    sources: [{ label: "昭和の名神高速道路の写真（形と色の手本）" }],
     modeLabels: {
       jiko: "事故 通行止",
       kasai: "火災 進入禁止",
@@ -72,6 +69,8 @@ export const gen1MeishinBoard = {
     },
     docPath: "docs/boards/gen1-meishin.md",
   },
+
+  describe: (mode, state) => describeText(GEN1_MEISHIN_PRESETS[mode.id] || GEN1_MEISHIN_PRESETS.off) + describeLamp(mode.color === "red" ? "右の赤い警報灯" : mode.color === "amber" ? "左の黄色い警報灯" : "警報灯", mode.color !== "off", state.blinkMode),
 
   updatePaint(isBrown) {
     document.getElementById("gen1mFace").setAttribute("fill", isBrown ? "url(#gen1mBoxBrown)" : "url(#gen1mBoxGray)");
@@ -95,7 +94,7 @@ export const gen1MeishinBoard = {
     const hdrFill = isNight && !isOff ? "#f7f9f2" : "#eceee8";
     const hdrOp = isNight && isOff ? "0.52" : "0.96";
     hdrChars.forEach((ch, i) => {
-      drawShowaRollChar(hdrG, ch, hdrStart + i * hdrPitch, 112.5, 42, hdrFill, hdrOp, 0.90);
+      drawRollChar(hdrG, ch, hdrStart + i * hdrPitch, 112.5, 42, hdrFill, hdrOp, 0.90);
     });
 
     // 2段ロール幕表示窓（x=464..888, W=424, H=88, 間隔=22）
@@ -152,7 +151,7 @@ export const gen1MeishinBoard = {
         chars.forEach((ch, ci) => {
           const fs = isKanaOrSymbol(ch) ? Math.round(baseSize * 0.88) : baseSize;
           const scX = len >= 6 ? 0.86 : 0.92;
-          drawShowaRollChar(wg, ch, startCx + ci * pitch, wy + wh * 0.50, fs, "#232527", "0.94", scX);
+          drawRollChar(wg, ch, startCx + ci * pitch, wy + wh * 0.50, fs, "#232527", "0.94", scX);
         });
       } else {
         wg.appendChild(el("line", {
