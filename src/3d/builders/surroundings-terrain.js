@@ -114,43 +114,33 @@ function createTerrainDetailTexture() {
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#d8dad4";
-  ctx.fillRect(0, 0, size, size);
+  const img = ctx.createImageData(size, size);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    d[i] = 216; d[i + 1] = 218; d[i + 2] = 212; d[i + 3] = 255;
+  }
   const rand = makePrng(6151);
   for (let i = 0; i < 9000; i++) {
-    const x = rand() * size;
-    const y = rand() * size;
-    const s = 1 + rand() * 3.0;
-    const v = Math.floor(170 + rand() * 75);
-    ctx.fillStyle = `rgb(${v},${v},${v - 3})`;
-    ctx.fillRect(x, y, s, s);
+    const x0 = (rand() * size) | 0;
+    const y0 = (rand() * size) | 0;
+    const sz = (1 + rand() * 3.0) | 0;
+    const v = (170 + rand() * 75) | 0;
+    const y1 = Math.min(size, y0 + sz);
+    const x1 = Math.min(size, x0 + sz);
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        const idx = (y * size + x) * 4;
+        d[idx] = v; d[idx + 1] = v; d[idx + 2] = v - 3;
+      }
+    }
   }
+  ctx.putImageData(img, 0, 0);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(22, 22);
   return tex;
-}
-
-function createOrganicCrownGeometry(radius, height, isConifer, seedBase) {
-  let geo;
-  if (isConifer) {
-    geo = new THREE.ConeGeometry(radius, height, 11, 4);
-  } else {
-    geo = new THREE.IcosahedronGeometry(radius, 2);
-  }
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const vx = pos.getX(i);
-    const vy = pos.getY(i);
-    const vz = pos.getZ(i);
-    const n = fbm(vx * 1.4 + seedBase, vz * 1.4 + vy * 0.9 - seedBase, 3);
-    const scale = isConifer ? 1.0 + n * 0.28 : 1.0 + n * 0.22;
-    pos.setXYZ(i, vx * scale, vy * (isConifer ? 1.0 : 0.88 + n * 0.14), vz * scale);
-  }
-  geo.computeVertexNormals();
-  return geo;
 }
 
 /**
@@ -187,13 +177,16 @@ function buildRetainingWall(xFront, sideSign, zStart, zEnd, portalMat, darkMat, 
 
   // 水抜きパイプ（1.8m間隔・千鳥2段）＋パイプ直下の白華・苔ストリークデカール
   const pipeGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.08, 10).rotateZ(Math.PI / 2);
-  const stainMat = new THREE.MeshBasicMaterial({
-    map: createWeepHoleStainTexture(),
-    transparent: true,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -2,
-  });
+  if (!buildRetainingWall._stainMat) {
+    buildRetainingWall._stainMat = new THREE.MeshBasicMaterial({
+      map: createWeepHoleStainTexture(),
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+    });
+  }
+  const stainMat = buildRetainingWall._stainMat;
   const wallSlopeTilt = Math.atan2(0.32, 3.30);
   const minZ = Math.min(zStart, zEnd);
   const maxZ = Math.max(zStart, zEnd);

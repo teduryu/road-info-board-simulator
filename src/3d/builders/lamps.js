@@ -305,24 +305,33 @@ export function buildLamps(mats) {
   /**
    * 白熱電球の熱慣性（立ち上がり速め・残光やや長め）を反映した毎フレーム更新
    */
+  let lastNight = null;
   function update(dt, { yellowTarget, redTarget, isNight }) {
+    let changed = lastNight !== isNight;
+    lastNight = isNight;
+
     const updateOne = (lamp, target) => {
+      const prev = lamp.level;
       const rate = target > lamp.level ? 24.0 : 12.0;
       lamp.level += (target - lamp.level) * Math.min(1, dt * rate);
       if (Math.abs(target - lamp.level) < 0.004) lamp.level = target;
 
-      const v = lamp.level;
-      lamp.lensMat.uniforms.uLevel.value = v;
-      lamp.lensMat.uniforms.uNight.value = isNight ? 1.0 : 0.0;
-      lamp.filamentMat.opacity = 0.12 + v * 0.88;
-      const haloOp = isNight ? v * 0.44 : 0.0;
-      lamp.halo.visible = haloOp > 0.005;
-      lamp.haloMat.opacity = haloOp;
-      lamp.light.intensity = v * (isNight ? 3.0 : 0.55);
+      if (lamp.level !== prev || changed) {
+        changed = true;
+        const v = lamp.level;
+        lamp.lensMat.uniforms.uLevel.value = v;
+        lamp.lensMat.uniforms.uNight.value = isNight ? 1.0 : 0.0;
+        lamp.filamentMat.opacity = 0.12 + v * 0.88;
+        const haloOp = isNight ? v * 0.44 : 0.0;
+        lamp.halo.visible = haloOp > 0.005;
+        lamp.haloMat.opacity = haloOp;
+        lamp.light.intensity = v * (isNight ? 3.0 : 0.55);
+      }
     };
 
     updateOne(yellow, yellowTarget ? 1 : 0);
     updateOne(red, redTarget ? 1 : 0);
+    return changed;
   }
 
   return { group: root, update };

@@ -444,18 +444,30 @@ function createConcreteTexture() {
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#8a8b86";
-  ctx.fillRect(0, 0, size, size);
-
-  const rand = makePrng(4242);
-  for (let i = 0; i < 5000; i++) {
-    const x = rand() * size;
-    const y = rand() * size;
-    const r = 0.6 + rand() * 2.2;
-    const g = Math.floor(108 + rand() * 58);
-    ctx.fillStyle = `rgba(${g},${g},${g - 3},0.34)`;
-    ctx.fillRect(x, y, r, r);
+  const img = ctx.createImageData(size, size);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    d[i] = 138; d[i + 1] = 139; d[i + 2] = 134; d[i + 3] = 255;
   }
+  const rand = makePrng(4242);
+  const af = 0.34, inv = 1 - af;
+  for (let i = 0; i < 5000; i++) {
+    const x0 = (rand() * size) | 0;
+    const y0 = (rand() * size) | 0;
+    const sz = Math.max(1, (0.6 + rand() * 2.2) | 0);
+    const g = (108 + rand() * 58) | 0;
+    const y1 = Math.min(size, y0 + sz);
+    const x1 = Math.min(size, x0 + sz);
+    for (let y = y0; y < y1; y++) {
+      for (let x = x0; x < x1; x++) {
+        const idx = (y * size + x) * 4;
+        d[idx] = (g * af + d[idx] * inv) | 0;
+        d[idx + 1] = (g * af + d[idx + 1] * inv) | 0;
+        d[idx + 2] = ((g - 3) * af + d[idx + 2] * inv) | 0;
+      }
+    }
+  }
+  ctx.putImageData(img, 0, 0);
 
   const baseStain = ctx.createLinearGradient(0, size * 0.62, 0, size);
   baseStain.addColorStop(0, "rgba(42, 46, 36, 0.0)");

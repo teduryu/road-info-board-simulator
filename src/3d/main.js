@@ -20,6 +20,7 @@ import { buildUpperDisplay } from "./builders/upper-display.js";
 import { buildLowerDisplay } from "./builders/lower-display.js";
 import { buildMastAndConduits } from "./builders/mast.js";
 import { buildSurroundings } from "./builders/surroundings.js";
+import { mergeStaticMeshes, freezeStaticTransforms } from "./utils/optimize.js";
 
 const BLINK_HALF_PERIOD_MS = 375; // 80回/分（国交省仕様書 R3.3）
 const ALT_FRAME_PERIOD_MS = 1500; // 1.5秒交互表示
@@ -81,14 +82,19 @@ function boot() {
   const height = container.clientHeight || window.innerHeight;
 
   // 1. Renderer & Scene
+  // EffectComposer 側の WebGL2 4x MSAA RenderTarget でアンチエイリアスを行うため、
+  // バックバッファ側の重複 MSAA 確保を省いて VRAM とブリット負荷を削減する。
   const renderer = new THREE.WebGLRenderer({
-    antialias: true,
+    antialias: false,
     powerPreference: "high-performance",
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(width, height);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  // 太陽光および主要構造物は静的のため、4Kシャドウマップは初期ベイク＋扉開閉時のみ更新
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.02;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -127,8 +133,9 @@ function boot() {
   composer.setSize(width, height);
   composer.addPass(new RenderPass(scene, camera));
 
+  // ブルームは柔らかい低周波発光のため半解像度で計算し、見た目を維持しつつフラグメント負荷を1/4化
   const bloomPass = new UnrealBloomPass(
-    new THREE.Vector2(width, height),
+    new THREE.Vector2(Math.max(1, Math.floor(width / 2)), Math.max(1, Math.floor(height / 2))),
     0.22, // strength（昼間は控えめ）
     0.26, // radius
     1.25  // threshold（1.25超の高輝度LED・白熱灯コアのみ選択発光、空は発光させない）
@@ -211,6 +218,23 @@ function boot() {
   tibRoot.add(housing.group, lamps.group, upperDisplay.group, lowerDisplay.group, mast.group);
   scene.add(tibRoot, surroundings.group);
 
+  // 静的メッシュを同一マテリアル・シャドウ設定ごとに自動バッチ統合し、行列更新を凍結
+  const dynamicRoots = new Set([...housing.doorPivots, housing.interior, lamps.group]);
+  mergeStaticMeshes(surroundings.group, { label: "Surroundings_Batch" });
+  mergeStaticMeshes(env.groundGroup, { label: "Ground_Batch" });
+  mergeStaticMeshes(tibRoot, { skipObjects: dynamicRoots, label: "TIB_Static_Batch" });
+  mergeStaticMeshes(housing.interior, { label: "Housing_Interior_Batch" });
+  housing.doorPivots.forEach((pivot, idx) => {
+    mergeStaticMeshes(pivot, { label: `Housing_Door_${idx}_Batch` });
+  });
+  freezeStaticTransforms(scene, dynamicRoots);
+
+  // オンデマンド描画フラグ（静止時の無駄なフルフレーム再描画を抑制）
+  let needsRender = true;
+  const markDirty = () => {
+    needsRender = true;
+  };
+
   // 5. Camera Smooth Transition
   let camAnim = null;
   function moveToPreset(presetKey, instant = false) {
@@ -229,6 +253,7 @@ function boot() {
       camera.position.set(...p.pos);
       controls.target.set(...p.target);
       controls.update();
+      markDirty();
       return;
     }
     camAnim = {
@@ -239,11 +264,14 @@ function boot() {
       t: 0,
       duration: 0.65,
     };
+    markDirty();
   }
 
   controls.addEventListener("start", () => {
     camAnim = null;
+    markDirty();
   });
+  controls.addEventListener("change", markDirty);
 
   // 6. State Synchronization
   function refreshVisuals() {
@@ -292,6 +320,7 @@ function boot() {
     syncSeg("doorToggle", state.doorsOpen ? "open" : "closed");
 
     syncUrlHash();
+    markDirty();
   }
 
   // 7. Build UI Controls
@@ -380,7 +409,7 @@ function boot() {
   buildUI();
   refreshVisuals();
 
-  // 8. Resize Handler
+  // 8. Resize & Visibility Handlers
   window.addEventListener("resize", () => {
     const w = container.clientWidth || window.innerWidth;
     const h = container.clientHeight || window.innerHeight;
@@ -388,6 +417,15 @@ function boot() {
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
     composer.setSize(w, h);
+    bloomPass.setSize(Math.max(1, Math.floor(w / 2)), Math.max(1, Math.floor(h / 2)));
+    markDirty();
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      lastTime = performance.now();
+      markDirty();
+    }
   });
 
   // 9. Animation Loop
@@ -397,6 +435,8 @@ function boot() {
 
   function animate(now) {
     requestAnimationFrame(animate);
+    if (document.hidden) return;
+
     const dt = Math.min(0.1, (now - lastTime) / 1000);
     lastTime = now;
 
@@ -412,18 +452,26 @@ function boot() {
       lastFrameTs = now;
       state.frameIdx = (state.frameIdx + 1) % mode.frames.length;
       lowerDisplay.setFrame(mode.frames[state.frameIdx], mode.color, state.timeMode === "night");
+      needsRender = true;
     }
 
-    // 白熱電球の熱慣性更新
+    // 白熱電球の熱慣性更新（輝度変化中のみ再描画）
     const activeOn = state.blinkMode === "solid" ? true : state.lampPhase;
-    lamps.update(dt, {
-      yellowTarget: mode.color === "amber" && activeOn,
-      redTarget: mode.color === "red" && activeOn,
-      isNight: state.timeMode === "night",
-    });
+    if (
+      lamps.update(dt, {
+        yellowTarget: mode.color === "amber" && activeOn,
+        redTarget: mode.color === "red" && activeOn,
+        isNight: state.timeMode === "night",
+      })
+    ) {
+      needsRender = true;
+    }
 
-    // 背面保守扉の開閉アニメーション
-    housing.updateDoors(dt);
+    // 背面保守扉の開閉アニメーション（動作中のみシャドウマップと画面を更新）
+    if (housing.updateDoors(dt)) {
+      renderer.shadowMap.needsUpdate = true;
+      needsRender = true;
+    }
 
     // カメラプリセット補間
     if (camAnim) {
@@ -433,21 +481,56 @@ function boot() {
       camera.position.lerpVectors(camAnim.startPos, camAnim.endPos, ease);
       controls.target.lerpVectors(camAnim.startTarget, camAnim.endTarget, ease);
       if (u >= 1) camAnim = null;
+      needsRender = true;
     }
 
-    controls.update();
-    composer.render();
+    if (controls.update()) {
+      needsRender = true;
+    }
+
+    if (needsRender) {
+      composer.render();
+      needsRender = false;
+    }
   }
   requestAnimationFrame(animate);
 
-  // テスト・撮影用フック
+  // テスト・撮影・診断用フック
   window.__TIB_3D__ = {
     setPreset: (key) => moveToPreset(key, true),
     setMode: (modeId) => { state.modeId = modeId; state.frameIdx = 0; state.lampPhase = true; refreshVisuals(); },
     setTime: (t) => { state.timeMode = t; refreshVisuals(); },
     setPaint: (p) => { state.paintMode = p; refreshVisuals(); },
-    setDoors: (open) => { state.doorsOpen = open; housing.setDoorsOpen(open); for (let i = 0; i < 40; i++) housing.updateDoors(0.05); refreshVisuals(); },
-    setBlinkSolid: () => { state.blinkMode = "solid"; state.lampPhase = true; lamps.update(1.0, { yellowTarget: getCurrentMode().color === "amber", redTarget: getCurrentMode().color === "red", isNight: state.timeMode === "night" }); refreshVisuals(); },
+    setDoors: (open) => {
+      state.doorsOpen = open;
+      housing.setDoorsOpen(open);
+      for (let i = 0; i < 40; i++) housing.updateDoors(0.05);
+      renderer.shadowMap.needsUpdate = true;
+      refreshVisuals();
+    },
+    setBlinkSolid: () => {
+      state.blinkMode = "solid";
+      state.lampPhase = true;
+      lamps.update(1.0, {
+        yellowTarget: getCurrentMode().color === "amber",
+        redTarget: getCurrentMode().color === "red",
+        isNight: state.timeMode === "night",
+      });
+      refreshVisuals();
+    },
+    getStats: () => ({
+      render: {
+        calls: renderer.info.render.calls,
+        triangles: renderer.info.render.triangles,
+        points: renderer.info.render.points,
+        lines: renderer.info.render.lines,
+      },
+      memory: {
+        geometries: renderer.info.memory.geometries,
+        textures: renderer.info.memory.textures,
+      },
+      programs: renderer.info.programs ? renderer.info.programs.length : 0,
+    }),
   };
 }
 
