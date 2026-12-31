@@ -36,9 +36,9 @@ function createHaloTexture(hexColor) {
   const g = Math.round(c.g * 255);
   const b = Math.round(c.b * 255);
   const grad = ctx.createRadialGradient(size / 2, size / 2, 2, size / 2, size / 2, size / 2);
-  grad.addColorStop(0.0, `rgba(${r},${g},${b},0.92)`);
-  grad.addColorStop(0.28, `rgba(${r},${g},${b},0.42)`);
-  grad.addColorStop(0.65, `rgba(${r},${g},${b},0.10)`);
+  grad.addColorStop(0.0, `rgba(${r},${g},${b},0.85)`);
+  grad.addColorStop(0.28, `rgba(${r},${g},${b},0.36)`);
+  grad.addColorStop(0.65, `rgba(${r},${g},${b},0.08)`);
   grad.addColorStop(1.0, `rgba(${r},${g},${b},0.0)`);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
@@ -56,7 +56,7 @@ function createOpticalLensMaterial(isYellow) {
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
-    toneMapped: true,
+    toneMapped: false,
     uniforms: {
       uLevel: { value: 0.0 },
       uNight: { value: 0.0 },
@@ -117,9 +117,9 @@ function createOpticalLensMaterial(isYellow) {
           float ribCaustic = mix(0.62, 1.48, pow(fluteRidge, 1.6));
           opticalPattern = (horizBand * 0.85 + coreHot * 0.95) * ribCaustic;
 
-          glassBase = mix(vec3(0.46, 0.24, 0.015), vec3(0.24, 0.11, 0.006), smoothstep(0.3, 1.0, r));
+          glassBase = mix(vec3(0.48, 0.26, 0.02), vec3(0.24, 0.11, 0.006), smoothstep(0.3, 1.0, r));
           glassBase *= mix(0.85, 1.15, fluteRidge);
-          litColor = mix(vec3(1.9, 0.92, 0.06), vec3(2.8, 2.35, 1.25), clamp(coreHot * 1.15, 0.0, 1.0));
+          litColor = mix(vec3(1.9, 0.95, 0.06), vec3(2.6, 2.25, 1.15), clamp(coreHot * 1.15, 0.0, 1.0));
         } else {
           // 同心円フレネルリング（12段）: 鋸歯状の段差による同心円集光
           float ringCoord = r * 12.0;
@@ -134,29 +134,29 @@ function createOpticalLensMaterial(isYellow) {
           float causticRings = mix(0.58, 1.45, ringSharp) * (0.72 + 0.28 * cos(ringCoord * 6.28318));
           opticalPattern = (radialGlow * 0.82 + coreHot * 1.05) * causticRings;
 
-          glassBase = mix(vec3(0.38, 0.025, 0.035), vec3(0.16, 0.008, 0.015), smoothstep(0.35, 1.0, r));
+          glassBase = mix(vec3(0.42, 0.03, 0.04), vec3(0.16, 0.008, 0.015), smoothstep(0.35, 1.0, r));
           glassBase *= mix(0.82, 1.16, ringSharp);
-          litColor = mix(vec3(2.1, 0.12, 0.14), vec3(2.9, 1.45, 1.25), clamp(coreHot * 1.05, 0.0, 1.0));
+          litColor = mix(vec3(2.1, 0.14, 0.14), vec3(2.8, 1.35, 1.15), clamp(coreHot * 1.05, 0.0, 1.0));
         }
 
         // 環境光・太陽光スペキュラ反射（ガラス表面のクリアコート感）
         vec3 L1 = normalize(vec3(0.45, 0.72, 0.52));
         vec3 H1 = normalize(L1 + V);
-        float spec = pow(max(dot(perturbedN, H1), 0.0), 48.0) * mix(0.95, 0.22, uNight);
-        float skyRefl = fresnel * mix(0.38, 0.10, uNight);
+        float spec = pow(max(dot(perturbedN, H1), 0.0), 48.0) * mix(0.75, 0.22, uNight);
+        float skyRefl = fresnel * mix(0.30, 0.10, uNight);
 
         // 消灯時のガラス透過＋反射、点灯時の白熱光コースティクス合成
-        float nightBoost = mix(1.0, 1.38, uNight);
+        float nightBoost = mix(1.05, 1.38, uNight);
         vec3 ambientTerm = glassBase * mix(1.15, 0.28, uNight);
         vec3 emissionTerm = litColor * opticalPattern * uLevel * nightBoost;
-        vec3 specTerm = vec3(1.0, 0.98, 0.95) * (spec + skyRefl * 0.45);
+        vec3 specTerm = vec3(1.0, 0.98, 0.95) * (spec + skyRefl * 0.40);
 
         // 外周のベゼル影（縁の暗み）
         float edgeDark = 1.0 - smoothstep(0.84, 1.02, r) * 0.55;
         vec3 finalCol = (ambientTerm + emissionTerm) * edgeDark + specTerm;
 
         // 消灯時は内部の放物面反射鏡が透けて見える半透明ガラス、点灯時は明るく発光
-        float alpha = clamp(mix(0.68, 0.92, uLevel) + fresnel * 0.22, 0.0, 0.98);
+        float alpha = clamp(mix(0.72, 0.94, uLevel) + fresnel * 0.20, 0.0, 0.98);
         gl_FragColor = vec4(finalCol, alpha);
       }
     `,
@@ -247,7 +247,7 @@ function buildSingleLamp({ x, y, isYellow, mats }) {
   lens.position.z = -0.012;
   group.add(lens);
 
-  // 6. 大気散乱ソフトハロースプライト（夜間・点滅時に坑口の湿気ハローを演出）
+  // 6. 大気散乱ソフトハロースプライト（夜間点滅時のみ表示）
   const haloMat = new THREE.SpriteMaterial({
     map: createHaloTexture(isYellow ? 0xffae1a : 0xff1e2a),
     transparent: true,
@@ -258,7 +258,8 @@ function buildSingleLamp({ x, y, isYellow, mats }) {
   });
   const halo = new THREE.Sprite(haloMat);
   halo.position.set(0, 0, 0.055);
-  halo.scale.set(0.46, 0.46, 1.0);
+  halo.scale.set(0.42, 0.42, 1.0);
+  halo.visible = false;
   group.add(halo);
 
   // 7. 動的ポイントライト（筐体・バイザー内面への照り返し）
@@ -275,6 +276,7 @@ function buildSingleLamp({ x, y, isYellow, mats }) {
     group,
     lensMat,
     filamentMat,
+    halo,
     haloMat,
     light,
     level: 0,
@@ -313,8 +315,10 @@ export function buildLamps(mats) {
       lamp.lensMat.uniforms.uLevel.value = v;
       lamp.lensMat.uniforms.uNight.value = isNight ? 1.0 : 0.0;
       lamp.filamentMat.opacity = 0.12 + v * 0.88;
-      lamp.haloMat.opacity = v * (isNight ? 0.52 : 0.16);
-      lamp.light.intensity = v * (isNight ? 3.2 : 0.58);
+      const haloOp = isNight ? v * 0.44 : 0.0;
+      lamp.halo.visible = haloOp > 0.005;
+      lamp.haloMat.opacity = haloOp;
+      lamp.light.intensity = v * (isNight ? 3.0 : 0.55);
     };
 
     updateOne(yellow, yellowTarget ? 1 : 0);

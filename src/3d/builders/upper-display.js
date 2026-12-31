@@ -77,13 +77,13 @@ function createUpperBulletLedMaterial() {
         }
 
         // 点灯時：砲弾型LEDの視野角指向性（正面は白飛びコア、斜めは高彩度へ減衰）
-        float beam = mix(0.42, 1.0, pow(ndv, 1.7));
-        float core = pow(ndv, 4.2);
+        float beam = mix(0.48, 1.0, pow(ndv, 1.5));
+        float core = pow(ndv, 4.0);
         float jitterGain = 1.0 + vJitter * 0.14;
-        float nightGain = mix(1.0, 1.32, uNight);
+        float nightGain = mix(1.05, 1.32, uNight);
 
         vec3 base = uColor * beam * jitterGain * nightGain;
-        vec3 hotCore = vec3(2.4, 2.25, 1.85) * core * 0.62 * nightGain;
+        vec3 hotCore = vec3(2.35, 2.20, 1.80) * core * 0.58 * nightGain;
         vec3 col = base + hotCore + vec3(0.25) * fresnel * 0.3;
         gl_FragColor = vec4(col, 1.0);
       }
@@ -244,14 +244,14 @@ export function buildUpperDisplay(mats) {
   ledInst.instanceMatrix.needsUpdate = true;
   root.add(ledInst);
 
-  // 夜間LED盤面周辺の微細な湿気ハロー
+  // 夜間LED盤面周辺の微細な湿気ハロー（昼間は visible = false で完全非表示）
   const haloCanvas = document.createElement("canvas");
   haloCanvas.width = 128;
   haloCanvas.height = 64;
   const hctx = haloCanvas.getContext("2d");
   const hg = hctx.createRadialGradient(64, 32, 4, 64, 32, 62);
-  hg.addColorStop(0, "rgba(255,255,255,0.65)");
-  hg.addColorStop(0.5, "rgba(255,255,255,0.18)");
+  hg.addColorStop(0, "rgba(255,255,255,0.58)");
+  hg.addColorStop(0.5, "rgba(255,255,255,0.16)");
   hg.addColorStop(1, "rgba(255,255,255,0.0)");
   hctx.fillStyle = hg;
   hctx.fillRect(0, 0, 128, 64);
@@ -266,7 +266,8 @@ export function buildUpperDisplay(mats) {
   });
   const upperHalo = new THREE.Sprite(upperHaloMat);
   upperHalo.position.set(upperBoxCenterX, upperBoxCenterY, upperBoxDepth + 0.04);
-  upperHalo.scale.set(upperInnerW * 1.25, upperInnerH * 2.2, 1);
+  upperHalo.scale.set(upperInnerW * 1.2, upperInnerH * 2.0, 1);
+  upperHalo.visible = false;
   root.add(upperHalo);
 
   function setState(colorMode, isNight) {
@@ -274,17 +275,20 @@ export function buildUpperDisplay(mats) {
     if (colorMode === "off") {
       ledMat.uniforms.uLit.value = 0.0;
       ledMat.uniforms.uColor.value.setRGB(0, 0, 0);
+      upperHalo.visible = false;
       upperHaloMat.opacity = 0.0;
     } else if (colorMode === "red") {
       ledMat.uniforms.uLit.value = 1.0;
-      ledMat.uniforms.uColor.value.setRGB(2.15, 0.16, 0.14);
+      ledMat.uniforms.uColor.value.setRGB(2.25, 0.18, 0.14);
+      upperHalo.visible = isNight;
       upperHaloMat.color.setHex(0xff2222);
-      upperHaloMat.opacity = isNight ? 0.22 : 0.0;
+      upperHaloMat.opacity = isNight ? 0.18 : 0.0;
     } else {
       ledMat.uniforms.uLit.value = 1.0;
-      ledMat.uniforms.uColor.value.setRGB(2.25, 0.92, 0.08);
+      ledMat.uniforms.uColor.value.setRGB(2.35, 0.98, 0.10);
+      upperHalo.visible = isNight;
       upperHaloMat.color.setHex(0xff8c14);
-      upperHaloMat.opacity = isNight ? 0.20 : 0.0;
+      upperHaloMat.opacity = isNight ? 0.18 : 0.0;
     }
   }
 

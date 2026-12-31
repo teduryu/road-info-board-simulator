@@ -70,15 +70,15 @@ function createLowerBulletLedMaterial() {
         }
 
         // 点灯時：砲弾型LEDの視野角指向性（正面は白熱コア、斜め視角では彩度高く減衰）
-        float beam = mix(0.36, 1.0, pow(ndv, 1.9));
-        float core = pow(ndv, 4.4);
+        float beam = mix(0.45, 1.0, pow(ndv, 1.6));
+        float core = pow(ndv, 4.0);
         float agingFactor = mix(1.0, vAging, uWeathered);
         float jitterGain = (1.0 + vJitter * 0.13 * uWeathered) * agingFactor;
 
         // 色度のわずかな経年バラつき
         vec3 tintShift = vec3(1.0 + vJitter * 0.04, 1.0 - vJitter * 0.03, 1.0);
         vec3 base = vColor * tintShift * beam * jitterGain;
-        vec3 hotCore = vec3(2.35, 2.20, 1.85) * core * 0.56 * mix(0.95, 1.25, uNight);
+        vec3 hotCore = vec3(2.25, 2.10, 1.75) * core * 0.52 * mix(0.95, 1.25, uNight);
 
         gl_FragColor = vec4(base + hotCore, 1.0);
       }
@@ -92,7 +92,6 @@ function createLowerBulletLedMaterial() {
 function createLouverCavityBounceGeometry(cw, ch, depth) {
   const geo = new THREE.BoxGeometry(cw * 0.90, ch * 0.90, depth * 0.72, 1, 1, 1);
   // 前面(+Z)と背面(-Z)の2グループ（各2三角形）を取り除き、上下左右の4内壁だけ残す
-  const pos = geo.attributes.position;
   const norm = geo.attributes.normal;
   const idx = geo.index;
   const keepIndices = [];
@@ -104,7 +103,6 @@ function createLouverCavityBounceGeometry(cw, ch, depth) {
     }
   }
   geo.setIndex(keepIndices);
-  void pos;
   return geo;
 }
 
@@ -195,7 +193,7 @@ export function buildLowerDisplay(mats) {
   const totalLeds = totalCells * 3;
   const dx = cw * 0.21;
   const dy = ch * 0.14;
-  const ledR = cw * 0.158;
+  const ledR = cw * 0.165;
   const subOffsets = [
     [-dx, -dy * 0.55],
     [dx, -dy * 0.55],
@@ -221,6 +219,7 @@ export function buildLowerDisplay(mats) {
   });
   ledGeo.setAttribute("aAging", new THREE.InstancedBufferAttribute(agings, 1));
 
+  const offColor = new THREE.Color(0x050506);
   const ledMat = createLowerBulletLedMaterial();
   const ledInst = new THREE.InstancedMesh(ledGeo, ledMat, totalLeds);
   let idx = 0;
@@ -231,15 +230,18 @@ export function buildLowerDisplay(mats) {
         const cx = wx0 + (c + 0.5) * cw;
         const cy = wyTop - (r + 0.5) * ch;
         for (let s = 0; s < 3; s++) {
-          dummy.position.set(cx + subOffsets[s][0], cy + subOffsets[s][1], 0.0072);
+          dummy.position.set(cx + subOffsets[s][0], cy + subOffsets[s][1], 0.0075);
           dummy.scale.set(1, 1, 1);
           dummy.updateMatrix();
-          ledInst.setMatrixAt(idx++, dummy.matrix);
+          ledInst.setMatrixAt(idx, dummy.matrix);
+          ledInst.setColorAt(idx, offColor);
+          idx++;
         }
       }
     }
   }
   ledInst.instanceMatrix.needsUpdate = true;
+  if (ledInst.instanceColor) ledInst.instanceColor.needsUpdate = true;
   root.add(ledInst);
 
   // 4. 点灯セルの背面拡散グロー＋格子ルーバー内壁の照り返し（バウンス光）
@@ -271,27 +273,27 @@ export function buildLowerDisplay(mats) {
     const { wx0, wyTop } = windowOrigins[w];
     for (let r = 0; r < lowerRows; r++) {
       for (let c = 0; c < lowerCols; c++) {
-        cellPositions.push([wx0 + (c + 0.5) * cw, wyTop - (r + 0.5) * ch, 0.0068]);
+        cellPositions.push([wx0 + (c + 0.5) * cw, wyTop - (r + 0.5) * ch, 0.0070]);
       }
     }
   }
   root.add(glowInst, bounceInst);
 
-  // 夜間LED4窓の微細な湿気ハロー
+  // 夜間LED4窓の微細な湿気ハロー（昼間は visible = false で完全非表示）
   const lhCanvas = document.createElement("canvas");
   lhCanvas.width = 128;
   lhCanvas.height = 128;
   const lhCtx = lhCanvas.getContext("2d");
   const lhG = lhCtx.createRadialGradient(64, 64, 6, 64, 64, 62);
-  lhG.addColorStop(0, "rgba(255,255,255,0.58)");
-  lhG.addColorStop(0.52, "rgba(255,255,255,0.16)");
+  lhG.addColorStop(0, "rgba(255,255,255,0.52)");
+  lhG.addColorStop(0.52, "rgba(255,255,255,0.14)");
   lhG.addColorStop(1, "rgba(255,255,255,0.0)");
   lhCtx.fillStyle = lhG;
   lhCtx.fillRect(0, 0, 128, 128);
   const lhTex = new THREE.CanvasTexture(lhCanvas);
 
   const windowHalos = windowOrigins.map(({ wx0, wyTop }) => {
-    const sm = new THREE.SpriteMaterial({
+    const mat = new THREE.SpriteMaterial({
       map: lhTex,
       color: 0xff8c14,
       transparent: true,
@@ -300,26 +302,26 @@ export function buildLowerDisplay(mats) {
       depthWrite: false,
       toneMapped: false,
     });
-    const sp = new THREE.Sprite(sm);
-    sp.position.set(wx0 + lowerWinW / 2, wyTop - lowerWinH / 2, louverDepth + 0.045);
-    sp.scale.set(lowerWinW * 1.55, lowerWinH * 1.55, 1);
-    root.add(sp);
-    return sm;
+    const sprite = new THREE.Sprite(mat);
+    sprite.position.set(wx0 + lowerWinW / 2, wyTop - lowerWinH / 2, louverDepth + 0.045);
+    sprite.scale.set(lowerWinW * 1.45, lowerWinH * 1.45, 1);
+    sprite.visible = false;
+    root.add(sprite);
+    return { sprite, mat };
   });
 
-  const offColor = new THREE.Color(0x050506);
   const redSub = [
-    new THREE.Color(1.95, 0.12, 0.12),
-    new THREE.Color(2.25, 0.18, 0.16),
-    new THREE.Color(2.45, 0.28, 0.22),
+    new THREE.Color(2.05, 0.14, 0.12),
+    new THREE.Color(2.35, 0.20, 0.16),
+    new THREE.Color(2.55, 0.30, 0.22),
   ];
   const amberSub = [
-    new THREE.Color(2.35, 0.56, 0.04),
-    new THREE.Color(1.22, 1.88, 0.16),
-    new THREE.Color(2.45, 1.15, 0.10),
+    new THREE.Color(2.45, 0.62, 0.05),
+    new THREE.Color(1.30, 1.95, 0.18),
+    new THREE.Color(2.55, 1.22, 0.12),
   ];
   const glowRed = new THREE.Color(1.45, 0.14, 0.11);
-  const glowAmber = new THREE.Color(1.55, 0.70, 0.06);
+  const glowAmber = new THREE.Color(1.55, 0.72, 0.06);
   const bounceRed = new THREE.Color(0.95, 0.08, 0.06);
   const bounceAmber = new THREE.Color(1.05, 0.48, 0.04);
   const blackColor = new THREE.Color(0x000000);
@@ -333,10 +335,10 @@ export function buildLowerDisplay(mats) {
     const chars = Array.from((text4 || "    ").padEnd(4, " ")).slice(0, 4);
     const isOff = colorMode === "off";
     const isRed = colorMode === "red";
-    const boost = isNight ? 1.28 : 0.94;
+    const boost = isNight ? 1.32 : 1.10;
     ledMat.uniforms.uNight.value = isNight ? 1.0 : 0.0;
-    glowMat.opacity = isNight ? 0.54 : 0.34;
-    bounceMat.opacity = isNight ? 0.34 : 0.18;
+    glowMat.opacity = isNight ? 0.52 : 0.36;
+    bounceMat.opacity = isNight ? 0.34 : 0.20;
 
     let ledIndex = 0;
     let cellIndex = 0;
@@ -386,10 +388,11 @@ export function buildLowerDisplay(mats) {
     glowInst.instanceColor.needsUpdate = true;
     bounceInst.instanceMatrix.needsUpdate = true;
     bounceInst.instanceColor.needsUpdate = true;
-    windowHalos.forEach((hm, w) => {
-      const hasChar = !isOff && chars[w] !== " ";
-      hm.color.setHex(isRed ? 0xff2222 : 0xff8c14);
-      hm.opacity = hasChar && isNight ? 0.24 : 0.0;
+    windowHalos.forEach(({ sprite, mat }, w) => {
+      const show = !isOff && chars[w] !== " " && isNight;
+      sprite.visible = show;
+      mat.color.setHex(isRed ? 0xff2222 : 0xff8c14);
+      mat.opacity = show ? 0.20 : 0.0;
     });
   }
 
