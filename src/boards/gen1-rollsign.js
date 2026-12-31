@@ -8,6 +8,7 @@
 
 import { el } from "../core/svg.js";
 import { GEN1_NAR_PATHS } from "../data/gen1-nar-paths.js";
+import { drawKodanMaruChar } from "../data/kodan-maru-paths.js";
 
 /** シナリオ別3段字幕プリセット（上段:規制赤文字 / 中下段:事象・区間黒文字） */
 export const GEN1_PRESETS = {
@@ -68,9 +69,9 @@ function renderHeaderText(isNight, isOff) {
   const hdrCol = currentIsOchre
     ? "#181a1c"
     : (isNight && !isOff ? "#2674e6" : "#1a5ec4");
-  const hdrXs = [492, 557.3, 622.7, 688];
+  const hdrXs = [493, 557.7, 622.3, 687];
   ["道", "路", "情", "報"].forEach((ch, i) => {
-    drawNarChar(hdrG, ch, hdrXs[i], 106.5, 68, hdrCol, hdrOp, 0.85);
+    drawKodanMaruChar(hdrG, ch, hdrXs[i], 106.0, 74, hdrCol, hdrOp, 0.84);
   });
 }
 
