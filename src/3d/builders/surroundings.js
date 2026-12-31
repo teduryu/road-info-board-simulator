@@ -690,11 +690,15 @@ export function buildSurroundings(mats) {
   });
   buildTunnelGalleryAndLighting(portalGroup, ARCH_RX, TUNNEL_LEN, mats, sodiumMat);
 
+  const portalSpillLight = new THREE.PointLight(0xffa43c, 0.0, 14.0, 1.8);
+  portalSpillLight.position.set(0, 4.6, 1.6);
   const portalSodiumLight = new THREE.PointLight(0xff9c30, 9.0, 17.0, 1.8);
-  portalSodiumLight.position.set(0, 5.2, -2.5);
-  const deepSodiumLight = new THREE.PointLight(0xff9426, 7.0, 18.0, 1.8);
-  deepSodiumLight.position.set(0, 5.2, -12.5);
-  portalGroup.add(portalSodiumLight, deepSodiumLight);
+  portalSodiumLight.position.set(0, 5.2, -2.8);
+  const midSodiumLight = new THREE.PointLight(0xff9426, 7.5, 17.0, 1.8);
+  midSodiumLight.position.set(0, 5.2, -11.5);
+  const deepSodiumLight = new THREE.PointLight(0xff8e20, 6.5, 17.0, 1.8);
+  deepSodiumLight.position.set(0, 5.2, -21.0);
+  portalGroup.add(portalSpillLight, portalSodiumLight, midSodiumLight, deepSodiumLight);
 
   root.add(portalGroup);
 
@@ -713,8 +717,10 @@ export function buildSurroundings(mats) {
   // 6. 昼夜連動更新
   // =========================================================================
   function setTimeMode(isNight) {
+    portalSpillLight.intensity = isNight ? 7.5 : 0.0;
     portalSodiumLight.intensity = isNight ? 18.0 : 9.0;
-    deepSodiumLight.intensity = isNight ? 14.0 : 7.0;
+    midSodiumLight.intensity = isNight ? 15.0 : 7.5;
+    deepSodiumLight.intensity = isNight ? 13.0 : 6.5;
     sodiumMat.color.setRGB(
       isNight ? 2.6 : 2.1,
       isNight ? 1.35 : 1.10,

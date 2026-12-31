@@ -382,37 +382,83 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
     metalness: 0.0,
   });
   const terrainMesh = new THREE.Mesh(geo, terrainMat);
+  terrainMesh.castShadow = true;
   terrainMesh.receiveShadow = true;
   root.add(terrainMesh);
 
   // =========================================================================
-  // 2. 遠景連山シルエット
+  // 2. 全周360° 多層遠景連山リング（中景・遠景2層＋大気遠近法頂点カラー・道路谷部開口）
   // =========================================================================
-  const ridgeMat = new THREE.MeshStandardMaterial({
-    color: 0x3b4d44,
-    roughness: 0.98,
-    metalness: 0.0,
-  });
-  const ridgeGeo = new THREE.PlaneGeometry(170, 34, 64, 6);
-  const rPos = ridgeGeo.attributes.position;
-  for (let i = 0; i < rPos.count; i++) {
-    const rx = rPos.getX(i);
-    const ry = rPos.getY(i);
-    if (ry > 0) {
-      const profile =
-        12.0 +
-        Math.sin(rx * 0.045) * 6.5 +
-        Math.cos(rx * 0.11 + 1.2) * 3.8 +
-        fbm(rx * 0.08, 2.4, 3) * 5.2;
-      rPos.setY(i, (ry / 17.0) * Math.max(4.0, profile));
-    } else {
-      rPos.setY(i, -2.0);
+  const buildPanoramicMountainRing = ({ radius, baseY, minH, maxH, segs, seedOff, baseColHex, peakColHex }) => {
+    const rGeo = new THREE.CylinderGeometry(radius, radius * 1.04, 1.0, segs, 6, true);
+    const rPos = rGeo.attributes.position;
+    const rColors = new Float32Array(rPos.count * 3);
+    const cBase = new THREE.Color(baseColHex);
+    const cPeak = new THREE.Color(peakColHex);
+    const cTmp = new THREE.Color();
+
+    for (let i = 0; i < rPos.count; i++) {
+      const vx = rPos.getX(i);
+      const vy = rPos.getY(i); // -0.5 .. +0.5
+      const vz = rPos.getZ(i);
+      const tY = vy + 0.5; // 0 (bottom) .. 1 (ridge top)
+      const angle = Math.atan2(vx, vz); // 0 = +Z (approach road valley), ±PI = -Z (behind tunnel)
+
+      // 道路手前 (+Z 方向) は谷間として標高を下げ、トンネル奥・左右は高い山並みにする
+      const valleyDip = 1.0 - 0.55 * Math.exp(-((angle * angle) / 0.24));
+      const n1 = fbm(Math.cos(angle) * 2.1 + seedOff, Math.sin(angle) * 2.1 - seedOff, 4) * 0.5 + 0.5;
+      const n2 = Math.sin(angle * 3.0 + seedOff) * 0.16 + Math.cos(angle * 7.0 - seedOff * 0.7) * 0.08;
+      const ridgeH = (minH + (maxH - minH) * Math.max(0.05, Math.min(1.0, n1 + n2))) * valleyDip;
+
+      // 半径方向にもわずかな稜線うねりを付与
+      const radialJitter = 1.0 + (n1 - 0.5) * 0.10 * tY;
+      rPos.setXYZ(i, vx * radialJitter, baseY + tY * ridgeH, vz * radialJitter);
+
+      cTmp.copy(cBase).lerp(cPeak, Math.pow(tY, 0.75));
+      rColors[i * 3] = cTmp.r;
+      rColors[i * 3 + 1] = cTmp.g;
+      rColors[i * 3 + 2] = cTmp.b;
     }
-  }
-  ridgeGeo.computeVertexNormals();
-  const farRidge = new THREE.Mesh(ridgeGeo, ridgeMat);
-  farRidge.position.set(roadCx, 6.0, portalZ - 48.0);
-  root.add(farRidge);
+    rGeo.setAttribute("color", new THREE.BufferAttribute(rColors, 3));
+    rGeo.computeVertexNormals();
+
+    const rMat = new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.98,
+      metalness: 0.0,
+      side: THREE.BackSide,
+    });
+    const rMesh = new THREE.Mesh(rGeo, rMat);
+    rMesh.position.set(roadCx, 0, portalZ + 4.0);
+    return rMesh;
+  };
+
+  // 中景の山並み（深緑〜やや霞んだ針葉樹林帯）
+  root.add(
+    buildPanoramicMountainRing({
+      radius: 58,
+      baseY: -3.0,
+      minH: 15.0,
+      maxH: 30.0,
+      segs: 96,
+      seedOff: 1.8,
+      baseColHex: 0x263524,
+      peakColHex: 0x3b4e42,
+    })
+  );
+  // 遠景の連山（レイリー散乱で青灰に霞む奥山）
+  root.add(
+    buildPanoramicMountainRing({
+      radius: 86,
+      baseY: -4.0,
+      minH: 24.0,
+      maxH: 46.0,
+      segs: 96,
+      seedOff: 5.4,
+      baseColHex: 0x3e5258,
+      peakColHex: 0x6c8294,
+    })
+  );
 
   // =========================================================================
   // 3. 左右もたれ式コンクリート擁壁（坑門面壁 z = portalZ へ隙間なく密着）＋実体3D法枠
@@ -467,7 +513,14 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
     const tierYs = [2.4, 3.7, 4.9, 5.9];
 
     const cTrunks = new THREE.InstancedMesh(cTrunkGeo, trunkMat, coniferSpots.length);
-    const cTiers = tierGeos.map((tg) => new THREE.InstancedMesh(tg, coniferMat, coniferSpots.length));
+    cTrunks.castShadow = true;
+    cTrunks.receiveShadow = true;
+    const cTiers = tierGeos.map((tg) => {
+      const m = new THREE.InstancedMesh(tg, coniferMat, coniferSpots.length);
+      m.castShadow = true;
+      m.receiveShadow = true;
+      return m;
+    });
 
     coniferSpots.forEach((t, i) => {
       dummy.position.set(t.x, t.y + 1.5 * t.sc, t.z);
@@ -502,7 +555,11 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
     const bTrunkGeo = new THREE.CylinderGeometry(0.13, 0.25, 2.5, 7);
     const bCrownGeo = createOrganicCrownGeometry(1.55, 1.55, false, 8.3);
     const bTrunks = new THREE.InstancedMesh(bTrunkGeo, trunkMat, broadSpots.length);
+    bTrunks.castShadow = true;
+    bTrunks.receiveShadow = true;
     const bCrowns = new THREE.InstancedMesh(bCrownGeo, broadMat, broadSpots.length * 3);
+    bCrowns.castShadow = true;
+    bCrowns.receiveShadow = true;
     const offsets = [
       [0, 3.3, 0, 1.05],
       [0.85, 2.75, 0.45, 0.78],
@@ -564,6 +621,8 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
     shrubSpots.push({ x, y, z, sc: 0.48 + rand() * 0.72, rot: rand() * Math.PI * 2 });
   }
   const shrubs = new THREE.InstancedMesh(shrubGeo, shrubMat, shrubSpots.length);
+  shrubs.castShadow = true;
+  shrubs.receiveShadow = true;
   shrubSpots.forEach((s, i) => {
     dummy.position.set(s.x, s.y + 0.12 * s.sc, s.z);
     dummy.rotation.set(0, s.rot, 0);
