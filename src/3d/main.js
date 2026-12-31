@@ -8,6 +8,7 @@ import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 
 import { MODES } from "../core/modes.js";
 import { CAMERA_PRESETS } from "./constants.js";
@@ -96,7 +97,7 @@ function boot() {
   const scene = new THREE.Scene();
 
   // 2. Camera & OrbitControls
-  const camera = new THREE.PerspectiveCamera(40, width / height, 0.05, 140);
+  const camera = new THREE.PerspectiveCamera(40, width / height, 0.05, 240);
   const initPreset = CAMERA_PRESETS.threeQuarter;
   camera.position.set(...initPreset.pos);
 
@@ -134,6 +135,64 @@ function boot() {
   );
   composer.addPass(bloomPass);
   composer.addPass(new OutputPass());
+
+  // カメラ光学仕上げパス（極微な周辺減光・画面端色収差・実写CMOSグレイン・穏やかなS字コントラスト）
+  const photoFinishPass = new ShaderPass({
+    uniforms: {
+      tDiffuse: { value: null },
+      uVignette: { value: 0.15 },
+      uGrain: { value: 0.008 },
+      uChroma: { value: 0.00055 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D tDiffuse;
+      uniform float uVignette;
+      uniform float uGrain;
+      uniform float uChroma;
+      varying vec2 vUv;
+
+      float hash12(vec2 p) {
+        vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+        p3 += dot(p3, p3.yzx + 33.33);
+        return fract((p3.x + p3.y) * p3.z);
+      }
+
+      void main() {
+        vec2 centered = vUv - 0.5;
+        float r2 = dot(centered, centered);
+
+        // 画面端のみに極微細な横方向色収差（中央はゼロで文字・LEDの鮮鋭度を維持）
+        vec2 shift = centered * r2 * uChroma;
+        float cr = texture2D(tDiffuse, vUv + shift).r;
+        float cg = texture2D(tDiffuse, vUv).g;
+        float cb = texture2D(tDiffuse, vUv - shift).b;
+        vec3 col = vec3(cr, cg, cb);
+
+        // 穏やかな写真調S字マイクロコントラスト（暗部を引き締めハイライトを自然にロールオフ）
+        vec3 sCurve = col * col * (3.0 - 2.0 * col);
+        col = mix(col, sCurve, 0.07);
+
+        // 自然なレンズ周辺減光（ヴィネット）
+        float vig = 1.0 - smoothstep(0.32, 1.18, r2 * 2.4) * uVignette;
+        col *= vig;
+
+        // 微細な実写CMOSセンサーグレイン（中間調に軽く乗り、白飛び部では抑える）
+        float luma = dot(col, vec3(0.299, 0.587, 0.114));
+        float g = (hash12(gl_FragCoord.xy) - 0.5) * uGrain * (1.0 - luma * 0.45);
+        col = clamp(col + g, 0.0, 1.0);
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+  composer.addPass(photoFinishPass);
 
   // 4. Environment & 3D TIB Assembly
   const env = buildEnvironment(scene, renderer);
@@ -196,6 +255,8 @@ function boot() {
     bloomPass.strength = isNight ? 0.48 : 0.22;
     bloomPass.radius = isNight ? 0.34 : 0.26;
     bloomPass.threshold = isNight ? 1.05 : 1.25;
+    photoFinishPass.uniforms.uVignette.value = isNight ? 0.22 : 0.15;
+    photoFinishPass.uniforms.uGrain.value = isNight ? 0.014 : 0.008;
 
     const frameText = mode.frames[state.frameIdx % mode.frames.length];
     upperDisplay.setState(mode.color, isNight);

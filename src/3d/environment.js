@@ -1,41 +1,14 @@
 /**
- * 第3世代 横型TIB 3Dシーン環境・屋外SkyベースIBL・ライティング・路肩路面
+ * 第3世代 横型TIB 3Dシーン環境・屋外SkyベースIBL・全域シャドウ・プロシージャル雲スカイドーム
  * - Three.js Sky（レイリー／ミー散乱）＋下半球アスファルト照り返しをPMREM環境マップへ焼き込み
- * - 可視背景スカイドームはブルーム暴走しないLDRレンジの澄んだ晴天青空シェーダーを使用
- * - 昼間（晴天トンネル坑口前）／夜間（暗空＋遠景ナトリウム灯環境反射）を切替
+ * - 可視スカイドームは fBm 巻雲・積雲レイヤー＋太陽光リム散乱付き（Bloom暴走しないLDRレンジ <= 0.90 厳守）
+ * - 夜間も星・薄雲・坑口地平グロー付きナイトスカイドームを表示
+ * - 4096×4096 広域シャドウマップで TIB・坑門・擁壁・標識・ガードレール・樹木群まで全域に影を落とす
  */
 
 import * as THREE from "three";
 import { Sky } from "three/addons/objects/Sky.js";
 import { DIM } from "./constants.js";
-
-function createAsphaltTexture() {
-  const size = 256;
-  const canvas = document.createElement("canvas");
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext("2d");
-  ctx.fillStyle = "#34363a";
-  ctx.fillRect(0, 0, size, size);
-  let seed = 9001;
-  const rand = () => {
-    seed = (seed * 16807) % 2147483647;
-    return (seed - 1) / 2147483646;
-  };
-  for (let i = 0; i < 7000; i++) {
-    const x = rand() * size;
-    const y = rand() * size;
-    const v = Math.floor(34 + rand() * 36);
-    ctx.fillStyle = `rgb(${v},${v},${v + 2})`;
-    ctx.fillRect(x, y, 1.5, 1.5);
-  }
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(42, 42);
-  return tex;
-}
 
 /**
  * コンクリート基礎と路面の接地部用 ソフトコンタクトシャドウテクスチャ
@@ -101,7 +74,6 @@ function bakeOutdoorEnvMap(pmrem, isNight) {
           vec3 horizon = vec3(0.045, 0.055, 0.085);
           vec3 ground = vec3(0.018, 0.020, 0.024);
           vec3 col = y >= 0.0 ? mix(horizon, zenith, pow(y, 0.55)) : mix(horizon * 0.5, ground, pow(-y, 0.4));
-          // トンネル坑口方向（後方斜め）のわずかなナトリウム灯グロー
           float portal = pow(max(dot(vDir, normalize(vec3(-0.4, 0.08, -0.9))), 0.0), 10.0);
           col += vec3(0.32, 0.16, 0.04) * portal;
           gl_FragColor = vec4(col, 1.0);
@@ -116,15 +88,13 @@ function bakeOutdoorEnvMap(pmrem, isNight) {
 }
 
 /**
- * 昼間背景用の澄んだ晴天スカイドーム
- * - HDR 輝度を抑え（最大 0.92 以下）、UnrealBloomPass による空の白飛び・モヤ暴走を完全に防止する
+ * 昼間背景用 プロシージャル雲（積雲＋高層巻雲）＋大気散乱スカイドーム
+ * - HDR 輝度を抑え（最大 0.90 以下）、UnrealBloomPass による空の白飛び・モヤ暴走を完全に防止する
  */
 function createDaySkyDome() {
-  const sunDir = new THREE.Vector3();
-  sunDir.setFromSphericalCoords(1, THREE.MathUtils.degToRad(55), THREE.MathUtils.degToRad(40));
-  sunDir.normalize();
+  const sunDir = new THREE.Vector3(16.0, 26.0, 15.0).normalize();
 
-  const geo = new THREE.SphereGeometry(88, 32, 20);
+  const geo = new THREE.SphereGeometry(124, 40, 24);
   const mat = new THREE.ShaderMaterial({
     side: THREE.BackSide,
     depthWrite: false,
@@ -142,24 +112,86 @@ function createDaySkyDome() {
     fragmentShader: `
       uniform vec3 uSunDir;
       varying vec3 vDir;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(123.34, 456.21));
+        p += dot(p, p + 45.32);
+        return fract(p.x * p.y);
+      }
+
+      float noise2(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        float a = hash21(i);
+        float b = hash21(i + vec2(1.0, 0.0));
+        float c = hash21(i + vec2(0.0, 1.0));
+        float d = hash21(i + vec2(1.0, 1.0));
+        return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+      }
+
+      float fbmCloud(vec2 p) {
+        float v = 0.0;
+        float a = 0.5;
+        mat2 rot = mat2(0.80, -0.60, 0.60, 0.80);
+        for (int i = 0; i < 5; i++) {
+          v += a * noise2(p);
+          p = rot * p * 2.04 + vec2(1.7, 3.2);
+          a *= 0.5;
+        }
+        return v;
+      }
+
       void main() {
         vec3 dir = normalize(vDir);
         float y = dir.y;
-        vec3 zenith  = vec3(0.16, 0.36, 0.68);
+
+        // 澄んだ日本の山間部晴天グラデーション
+        vec3 zenith  = vec3(0.14, 0.34, 0.66);
         vec3 midSky  = vec3(0.34, 0.56, 0.80);
-        vec3 horizon = vec3(0.64, 0.76, 0.86);
-        vec3 ground  = vec3(0.24, 0.27, 0.30);
+        vec3 horizon = vec3(0.68, 0.78, 0.87);
+        vec3 ground  = vec3(0.22, 0.26, 0.24);
 
         vec3 col;
         if (y >= 0.0) {
-          float t1 = smoothstep(0.0, 0.22, y);
-          float t2 = smoothstep(0.18, 0.85, y);
+          float t1 = smoothstep(0.0, 0.20, y);
+          float t2 = smoothstep(0.16, 0.82, y);
           col = mix(horizon, midSky, t1);
           col = mix(col, zenith, t2);
+
+          // 太陽方向のミー散乱グロー
           float sunDot = max(dot(dir, uSunDir), 0.0);
-          col += vec3(0.16, 0.14, 0.10) * pow(sunDot, 12.0);
+          col += vec3(0.18, 0.15, 0.10) * pow(sunDot, 10.0);
+          col += vec3(0.14, 0.13, 0.10) * pow(sunDot, 64.0);
+
+          // プロシージャル雲レイヤー（天球投影）
+          if (y > 0.015) {
+            vec2 skyUV = dir.xz / (y + 0.18);
+            // 高層の薄い巻雲（筋雲）
+            float cirrusN = fbmCloud(skyUV * vec2(0.55, 1.35) + vec2(4.2, -1.8));
+            float cirrus = smoothstep(0.56, 0.82, cirrusN) * 0.32;
+
+            // 中層の立体的な積雲（太陽光側の明るい縁＋下面のわずかな陰影）
+            float cumN = fbmCloud(skyUV * 0.42 + vec2(-2.5, 3.1));
+            float cumDetail = fbmCloud(skyUV * 1.15 + vec2(1.4, -0.9));
+            float cumDensity = smoothstep(0.49, 0.74, cumN * 0.78 + cumDetail * 0.22);
+
+            // 太陽側へのサンプリングで擬似的な雲の厚み陰影
+            vec2 sunStep = uSunDir.xz * 0.14;
+            float cumTowardSun = fbmCloud((skyUV + sunStep) * 0.42 + vec2(-2.5, 3.1));
+            float litFactor = clamp(0.62 + (cumN - cumTowardSun) * 2.2 + pow(sunDot, 4.0) * 0.35, 0.25, 1.0);
+
+            vec3 cloudShadowCol = mix(vec3(0.50, 0.57, 0.66), horizon, 0.35);
+            vec3 cloudLitCol = vec3(0.88, 0.89, 0.90) + vec3(0.06, 0.04, 0.01) * pow(sunDot, 6.0);
+            vec3 cloudCol = mix(cloudShadowCol, cloudLitCol, litFactor);
+
+            // 地平線付近では大気霞に自然に溶け込む
+            float horizonFade = smoothstep(0.02, 0.24, y);
+            col = mix(col, vec3(0.84, 0.87, 0.90), cirrus * horizonFade);
+            col = mix(col, cloudCol, cumDensity * 0.78 * horizonFade);
+          }
         } else {
-          col = mix(horizon * 0.78, ground, smoothstep(0.0, 0.18, -y));
+          col = mix(horizon * 0.76, ground, smoothstep(0.0, 0.18, -y));
         }
 
         // Bloom threshold (1.25) を絶対に超えない安全なレンジにクランプ
@@ -173,6 +205,66 @@ function createDaySkyDome() {
   return mesh;
 }
 
+/**
+ * 夜間背景用 山間部ナイトスカイドーム（微細な星・薄雲・遠景地平線グロー）
+ */
+function createNightSkyDome() {
+  const geo = new THREE.SphereGeometry(124, 36, 20);
+  const mat = new THREE.ShaderMaterial({
+    side: THREE.BackSide,
+    depthWrite: false,
+    fog: false,
+    uniforms: {},
+    vertexShader: `
+      varying vec3 vDir;
+      void main() {
+        vDir = normalize(position);
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying vec3 vDir;
+
+      float hash21(vec2 p) {
+        p = fract(p * vec2(234.34, 435.345));
+        p += dot(p, p + 34.23);
+        return fract(p.x * p.y);
+      }
+
+      void main() {
+        vec3 dir = normalize(vDir);
+        float y = dir.y;
+        vec3 zenith  = vec3(0.012, 0.020, 0.044);
+        vec3 horizon = vec3(0.036, 0.048, 0.076);
+        vec3 ground  = vec3(0.014, 0.016, 0.020);
+        vec3 col = y >= 0.0
+          ? mix(horizon, zenith, pow(clamp(y, 0.0, 1.0), 0.55))
+          : mix(horizon * 0.6, ground, smoothstep(0.0, 0.16, -y));
+
+        // 控えめな星空（天頂付近中心）
+        if (y > 0.08) {
+          vec2 starGrid = floor((dir.xz / (y + 0.35)) * 110.0);
+          float h = hash21(starGrid);
+          if (h > 0.9965) {
+            float b = (h - 0.9965) / 0.0035;
+            col += vec3(0.32, 0.38, 0.48) * b * smoothstep(0.08, 0.35, y);
+          }
+        }
+
+        // トンネル坑口奥の微かなナトリウム灯地平散乱
+        float portalGlow = pow(max(dot(dir, normalize(vec3(0.05, 0.06, -0.99))), 0.0), 8.0);
+        col += vec3(0.09, 0.045, 0.012) * portalGlow;
+
+        gl_FragColor = vec4(col, 1.0);
+      }
+    `,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = "Night_SkyDome";
+  mesh.visible = false;
+  return mesh;
+}
+
 export function buildEnvironment(scene, renderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   pmrem.compileEquirectangularShader();
@@ -180,31 +272,33 @@ export function buildEnvironment(scene, renderer) {
   const dayEnvTex = bakeOutdoorEnvMap(pmrem, false);
   const nightEnvTex = bakeOutdoorEnvMap(pmrem, true);
 
-  // シーン背景用の可視スカイドーム（昼間用・ブルーム暴走防止シェーダー）
-  const skyDome = createDaySkyDome();
-  scene.add(skyDome);
+  // シーン背景用の可視スカイドーム（昼／夜）
+  const daySkyDome = createDaySkyDome();
+  const nightSkyDome = createNightSkyDome();
+  scene.add(daySkyDome, nightSkyDome);
 
-  // ライティング
+  // ライティング（全域カバー 4096×4096 シャドウマップ）
   const hemiLight = new THREE.HemisphereLight(0xd6e8ff, 0x3b3d40, 0.85);
   scene.add(hemiLight);
 
-  const sunLight = new THREE.DirectionalLight(0xfff5e6, 2.2);
-  sunLight.position.set(6.0, 10.5, 6.8);
+  const sunLight = new THREE.DirectionalLight(0xfff5e6, 2.25);
+  sunLight.position.set(16.0, 26.0, 15.0);
+  sunLight.target.position.set(2.5, 2.0, -3.0);
   sunLight.castShadow = true;
-  sunLight.shadow.mapSize.set(2048, 2048);
-  sunLight.shadow.camera.near = 1.0;
-  sunLight.shadow.camera.far = 28.0;
-  sunLight.shadow.camera.left = -4.5;
-  sunLight.shadow.camera.right = 4.5;
-  sunLight.shadow.camera.top = 7.5;
-  sunLight.shadow.camera.bottom = -1.5;
-  sunLight.shadow.bias = -0.0004;
-  sunLight.shadow.normalBias = 0.015;
-  scene.add(sunLight);
+  sunLight.shadow.mapSize.set(4096, 4096);
+  sunLight.shadow.camera.near = 4.0;
+  sunLight.shadow.camera.far = 72.0;
+  sunLight.shadow.camera.left = -26.0;
+  sunLight.shadow.camera.right = 26.0;
+  sunLight.shadow.camera.top = 26.0;
+  sunLight.shadow.camera.bottom = -22.0;
+  sunLight.shadow.bias = -0.00035;
+  sunLight.shadow.normalBias = 0.025;
+  scene.add(sunLight, sunLight.target);
 
   // 背面からのスカイリムライト
   const rimLight = new THREE.DirectionalLight(0x9ec4f0, 0.65);
-  rimLight.position.set(-4.5, 6.8, -5.2);
+  rimLight.position.set(-12.0, 14.0, -14.0);
   scene.add(rimLight);
 
   // 夜間用：トンネル坑口側からの微かなナトリウム灯照り返し
@@ -221,7 +315,7 @@ export function buildEnvironment(scene, renderer) {
     roughness: 0.96,
     metalness: 0.0,
   });
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(160, 160), earthBaseMat);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(210, 210), earthBaseMat);
   ground.rotation.x = -Math.PI / 2;
   ground.receiveShadow = true;
   groundGroup.add(ground);
@@ -239,7 +333,7 @@ export function buildEnvironment(scene, renderer) {
   contactShadow.position.set(DIM.mastX, 0.004, -DIM.housingD * 0.5);
   groundGroup.add(contactShadow);
 
-  // 左側コンクリート縁石（L型歩車道境界ブロック・トンネル内まで連続）
+  // 左側コンクリート縁石（L型歩車道境界ブロック・アプローチ区間のみ）
   const curbMat = new THREE.MeshStandardMaterial({ color: 0x929490, roughness: 0.88 });
   const curb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 37.5), curbMat);
   curb.position.set(-0.96, 0.07, 7.25);
@@ -248,14 +342,14 @@ export function buildEnvironment(scene, renderer) {
 
   scene.add(groundGroup);
 
-  const nightBg = new THREE.Color(0x060a12);
-  const dayFog = new THREE.Fog(0xbfd4e8, 24, 72);
-  const nightFog = new THREE.Fog(0x060a12, 18, 58);
+  const dayFog = new THREE.Fog(0xc0d4e6, 32, 118);
+  const nightFog = new THREE.Fog(0x070c16, 22, 92);
 
   function setTimeMode(isNight) {
     if (isNight) {
-      skyDome.visible = false;
-      scene.background = nightBg;
+      daySkyDome.visible = false;
+      nightSkyDome.visible = true;
+      scene.background = null;
       scene.environment = nightEnvTex;
       scene.environmentIntensity = 0.65;
       scene.fog = nightFog;
@@ -266,10 +360,11 @@ export function buildEnvironment(scene, renderer) {
       sunLight.color.setHex(0x7ca0d8);
       rimLight.intensity = 0.25;
       rimLight.color.setHex(0x4c6b9c);
-      portalGlowLight.intensity = 0.32;
+      portalGlowLight.intensity = 0.34;
       renderer.toneMappingExposure = 1.06;
     } else {
-      skyDome.visible = true;
+      daySkyDome.visible = true;
+      nightSkyDome.visible = false;
       scene.background = null;
       scene.environment = dayEnvTex;
       scene.environmentIntensity = 0.85;
@@ -277,7 +372,7 @@ export function buildEnvironment(scene, renderer) {
       hemiLight.intensity = 0.85;
       hemiLight.color.setHex(0xd6e8ff);
       hemiLight.groundColor.setHex(0x45433f);
-      sunLight.intensity = 2.2;
+      sunLight.intensity = 2.25;
       sunLight.color.setHex(0xfff6e8);
       rimLight.intensity = 0.65;
       rimLight.color.setHex(0xa8ccf4);
