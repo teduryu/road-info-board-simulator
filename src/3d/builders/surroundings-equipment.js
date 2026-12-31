@@ -1,54 +1,66 @@
 /**
- * 道路付属設備・トンネル非常用設備・換気照明設備ビルダー（国交省・日本道路協会・JIS標準仕様準拠）
+ * 道路付属設備・トンネル非常用設備・換気照明設備ビルダー（法令・国交省・日本道路協会・JIS標準仕様準拠）
  * - 防護柵（ガードレール Gr-B-2E：φ114.3mm支柱・4m定尺8本ボルト継手・袖ビーム・φ100mmデリネーター）
- * - 道路標識（規制323「最高速度50」φ600mm＋補助「トンネル内点灯」／警戒211「トンネル」450mm角＋裏面平リブ・Uバンド）
+ * - 道路標識（道路標識令別表第二準拠：規制323「最高速度50」φ600mm＋補助505-A「始まり」／警戒215「その他の危険」450mm角＋補助510「トンネル内点灯」）
  * - 道路照明灯（鋼製テーパーポール TS8B-S準拠：H=8m・φ165→85mm・点検口ハンドホール・アンカーベース・放熱フィンLED灯具）
  * - 路側制御盤（国交省標準 自立型ローカル制御盤 W640×H1400×D400mm・片流れ屋根・ガラリ・平面ハンドル・銘板・電線管）
- * - トンネル非常用設備（消火栓・消火器・押ボタン一体盤 / 非常電話ボックス / 国交省標準 W1200×H400mm 誘導表示板 / 坑口押ボタン）
- * - トンネル換気・照明設備（口径φ1030mm×全長3.6m ジェットファン＋消音器・動翼8枚・安全メッシュ・防振吊り金具・落下防止ワイヤー / ケーブルラック付きトンネル灯具）
+ * - トンネル非常用設備（道路トンネル非常用施設設置基準・JIS Z 8210準拠：消火栓一体盤 / 非常電話116の2 / W1200×H400mm誘導表示板 / 坑口押ボタン）
+ * - 路面標示（標識令別表第六・警察庁『交通規制基準』準拠：規制105「50」橙色、法定外「速度落せ」手前→奥縦1列・縦3倍原則、破線型減速マーク30×45cm）
  */
 
 import * as THREE from "three";
 
 // ============================================================================
-// 1. 標識・設備用 高精細 Canvas テクスチャ群
+// 1. 法令・JIS準拠 標識・設備用 高精細 Canvas テクスチャ群
 // ============================================================================
 
+function drawRoundedRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+/**
+ * 規制標識「最高速度（323）」φ600mm（道路標識令 別表第二準拠）
+ * - 外径600mm、外周白縁10mm、赤環幅60mm（内径460mm）、赤: マンセル7.5R 4/14、青数字: マンセル7.5PB 2.5/10
+ */
 function createSpeed50Texture() {
   const s = 512;
   const c = document.createElement("canvas");
   c.width = s;
   c.height = s;
   const ctx = c.getContext("2d");
+  const mm = s / 600; // 1mm あたりピクセル数
 
-  // 白地（高輝度反射シート）
-  ctx.fillStyle = "#f2f4f7";
+  // 白地（高輝度プリズム再帰反射シート）
+  ctx.fillStyle = "#f4f6f8";
   ctx.beginPath();
-  ctx.arc(s / 2, s / 2, s * 0.49, 0, Math.PI * 2);
+  ctx.arc(s / 2, s / 2, 300 * mm, 0, Math.PI * 2);
   ctx.fill();
 
-  // 赤枠（φ600mm に対し幅 60mm = 半径の20%）
-  ctx.strokeStyle = "#c81e24";
-  ctx.lineWidth = s * 0.102;
+  // 赤環（外径580mm・内径460mm → 中心半径260mm・線幅60mm）
+  ctx.strokeStyle = "#d61f26";
+  ctx.lineWidth = 60 * mm;
   ctx.beginPath();
-  ctx.arc(s / 2, s / 2, s * 0.425, 0, Math.PI * 2);
+  ctx.arc(s / 2, s / 2, 260 * mm, 0, Math.PI * 2);
   ctx.stroke();
 
-  // 外周の細い白縁（実物標識の縁取り）
-  ctx.strokeStyle = "#e8ecf0";
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.arc(s / 2, s / 2, s * 0.484, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // 濃紺数字「50」（国交省標識書体風・やや縦長太字）
-  ctx.fillStyle = "#103278";
-  ctx.font = "bold 236px 'Helvetica Neue', Arial, sans-serif";
+  // 濃青数字「50」（標識令様式：縦長丸ゴシック調・マンセル7.5PB 2.5/10相当）
+  ctx.fillStyle = "#0c3278";
+  ctx.font = "900 248px 'Hiragino Maru Gothic ProN', 'Yu Gothic', 'Arial Rounded MT Bold', sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.save();
-  ctx.translate(s / 2, s / 2 + 10);
-  ctx.scale(0.88, 1.04);
+  ctx.translate(s / 2, s / 2 + 6 * mm);
+  ctx.scale(0.84, 1.06);
   ctx.fillText("50", 0, 0);
   ctx.restore();
 
@@ -58,26 +70,49 @@ function createSpeed50Texture() {
   return tex;
 }
 
-function createAuxSignTexture(line1, line2) {
+/**
+ * 補助標識「始まり（505-A）」（道路標識令 別表第二準拠：W400×H180mm・角R15mm）
+ * 白地・黒角丸縁・赤色右向き矢印＋「ここから」
+ */
+function createAuxBegin505ATexture() {
   const w = 512;
-  const h = 214;
+  const h = 230;
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
   const ctx = c.getContext("2d");
 
-  ctx.fillStyle = "#f2f4f7";
-  ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = "#141a22";
-  ctx.lineWidth = 10;
-  ctx.strokeRect(12, 12, w - 24, h - 24);
+  ctx.clearRect(0, 0, w, h);
+  // 白地（角丸）
+  drawRoundedRectPath(ctx, 2, 2, w - 4, h - 4, 22);
+  ctx.fillStyle = "#f4f6f8";
+  ctx.fill();
 
-  ctx.fillStyle = "#121820";
-  ctx.font = "bold 66px 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif";
+  // 外縁余白＋黒枠（標識令補助標識標準）
+  drawRoundedRectPath(ctx, 16, 16, w - 32, h - 32, 14);
+  ctx.strokeStyle = "#14181e";
+  ctx.lineWidth = 12;
+  ctx.stroke();
+
+  // 上段「ここから」
+  ctx.fillStyle = "#14181e";
+  ctx.font = "bold 56px 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(line1, w / 2, h * 0.34);
-  ctx.fillText(line2, w / 2, h * 0.72);
+  ctx.fillText("ここから", w / 2, 74);
+
+  // 下段 右向き赤矢印（505-A 規制開始矢印：マンセル7.5R 4/14）
+  ctx.fillStyle = "#d61f26";
+  ctx.beginPath();
+  ctx.moveTo(96, 142);
+  ctx.lineTo(324, 142);
+  ctx.lineTo(306, 114);
+  ctx.lineTo(416, 156);
+  ctx.lineTo(306, 198);
+  ctx.lineTo(324, 170);
+  ctx.lineTo(96, 170);
+  ctx.closePath();
+  ctx.fill();
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -85,7 +120,47 @@ function createAuxSignTexture(line1, line2) {
   return tex;
 }
 
-function createWarningTunnelSignTexture() {
+/**
+ * 補助標識「注意事項（510）」（道路標識令 別表第二準拠：W450×H200mm・角R15mm）
+ * 警戒標識「その他の危険（215）」に必須付置する理由表示板
+ */
+function createAuxCaution510Texture(line1, line2) {
+  const w = 512;
+  const h = 228;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+
+  ctx.clearRect(0, 0, w, h);
+  drawRoundedRectPath(ctx, 2, 2, w - 4, h - 4, 20);
+  ctx.fillStyle = "#f4f6f8";
+  ctx.fill();
+
+  drawRoundedRectPath(ctx, 16, 16, w - 32, h - 32, 13);
+  ctx.strokeStyle = "#14181e";
+  ctx.lineWidth = 12;
+  ctx.stroke();
+
+  ctx.fillStyle = "#14181e";
+  ctx.font = "bold 68px 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(line1, w / 2, h * 0.34);
+  ctx.fillText(line2, w / 2, h * 0.70);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/**
+ * 警戒標識「その他の危険（215）」（道路標識令 別表第二準拠）
+ * - 一辺450mm正方形を45°回転（対角636mm）、角R40mm、黄地（JIS安全黄）、外縁余白10mm、黒縁線幅15mm
+ * - 中央に正規プロポーションの黒感嘆符「！」
+ */
+function createWarningOtherDanger215Texture() {
   const s = 512;
   const c = document.createElement("canvas");
   c.width = s;
@@ -93,49 +168,54 @@ function createWarningTunnelSignTexture() {
   const ctx = c.getContext("2d");
   ctx.clearRect(0, 0, s, s);
 
-  // 角丸菱形（450mm正方形を45度回転・角R40mm相当）
-  const drawRoundRect = (hw, r) => {
-    ctx.beginPath();
-    ctx.moveTo(-hw + r, -hw);
-    ctx.lineTo(hw - r, -hw);
-    ctx.quadraticCurveTo(hw, -hw, hw, -hw + r);
-    ctx.lineTo(hw, hw - r);
-    ctx.quadraticCurveTo(hw, hw, hw - r, hw);
-    ctx.lineTo(-hw + r, hw);
-    ctx.quadraticCurveTo(-hw, hw, -hw, hw - r);
-    ctx.lineTo(-hw, -hw + r);
-    ctx.quadraticCurveTo(-hw, -hw, -hw + r, -hw);
-    ctx.closePath();
-  };
+  // 対角636mmがs=512pxに収まるスケール（1mm ≈ 0.78px）
+  const mm = (s * 0.97) / 636.4;
+  const halfSide = 225 * mm;
 
   ctx.save();
   ctx.translate(s / 2, s / 2);
   ctx.rotate(Math.PI / 4);
-  drawRoundRect(174, 24);
-  ctx.fillStyle = "#f2b20c";
+
+  // 黄地（JIS安全黄・マンセル10YR 7/14相当）
+  drawRoundedRectPath(ctx, -halfSide, -halfSide, halfSide * 2, halfSide * 2, 40 * mm);
+  ctx.fillStyle = "#f4b400";
   ctx.fill();
-  drawRoundRect(156, 18);
+
+  // 黒縁線（外縁から10mm内側、線幅15mm → 中心は17.5mm内側）
+  const inset = 17.5 * mm;
+  drawRoundedRectPath(
+    ctx,
+    -halfSide + inset,
+    -halfSide + inset,
+    (halfSide - inset) * 2,
+    (halfSide - inset) * 2,
+    26 * mm
+  );
   ctx.strokeStyle = "#141618";
-  ctx.lineWidth = 18;
+  ctx.lineWidth = 15 * mm;
   ctx.stroke();
   ctx.restore();
 
-  // 垂直正立のトンネル警戒ピクト（211：坑門アーチ＋中央道路奥行きシルエット）
+  // 正立の正規感嘆符「！」（標識令215様式：上部丸頭テーパー棒＋下部正円ドット）
   ctx.fillStyle = "#141618";
+  const cx = s / 2;
+  const topY = s * 0.275;
+  const barBotY = s * 0.575;
+  const topR = 24 * mm;
+  const botR = 14 * mm;
+
   ctx.beginPath();
-  ctx.moveTo(156, 338);
-  ctx.lineTo(156, 234);
-  ctx.arc(256, 234, 100, Math.PI, 0, false);
-  ctx.lineTo(356, 338);
-  ctx.lineTo(314, 338);
-  ctx.lineTo(314, 240);
-  ctx.arc(256, 240, 58, 0, Math.PI, true);
-  ctx.lineTo(198, 338);
+  ctx.arc(cx, topY + topR, topR, Math.PI, 0, false);
+  ctx.lineTo(cx + botR, barBotY);
+  ctx.arc(cx, barBotY, botR, 0, Math.PI, false);
   ctx.closePath();
   ctx.fill();
 
-  // 坑門下部左右の道路張り出しライン
-  ctx.fillRect(142, 326, 228, 16);
+  // 下部ドット
+  const dotR = 21 * mm;
+  ctx.beginPath();
+  ctx.arc(cx, s * 0.695, dotR, 0, Math.PI * 2);
+  ctx.fill();
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -176,8 +256,8 @@ function createControlCabinetFaceTexture() {
   ctx.font = "bold 19px sans-serif";
   ctx.fillText("ロ ー カ ル 制 御 盤", w / 2, 125);
 
-  // 中段 警告ステッカー（黄黒「高圧危険 / 関係者以外立入禁止」）
-  ctx.fillStyle = "#e6b414";
+  // 中段 警告ステッカー（JIS Z 9101安全黄黒「高圧危険」）
+  ctx.fillStyle = "#f0b400";
   ctx.fillRect(104, 168, w - 208, 42);
   ctx.strokeStyle = "#181a1c";
   ctx.lineWidth = 3;
@@ -209,6 +289,10 @@ function createControlCabinetFaceTexture() {
   return tex;
 }
 
+/**
+ * トンネル消火栓・消火器・押ボタン一体盤（道路トンネル非常用施設設置基準・消防法準拠）
+ * 消防赤（マンセル7.5R 4/14相当）＋白帯・ピクト・押ボタン通報装置「P」
+ */
 function createHydrantCabinetTexture() {
   const w = 512;
   const h = 720;
@@ -218,7 +302,7 @@ function createHydrantCabinetTexture() {
   const ctx = c.getContext("2d");
 
   // 消防赤焼付塗装（マンセル 7.5R 4/14 相当）
-  ctx.fillStyle = "#b81d22";
+  ctx.fillStyle = "#c21d23";
   ctx.fillRect(0, 0, w, h);
 
   // 外枠ベゼル
@@ -226,14 +310,14 @@ function createHydrantCabinetTexture() {
   ctx.lineWidth = 10;
   ctx.strokeRect(8, 8, w - 16, h - 16);
 
-  // 上部ヘッダー帯（白文字「消火栓」「消火器」「押ボタン」）
-  ctx.fillStyle = "#961418";
+  // 上部ヘッダー帯（白文字「消火栓」「消火器」）
+  ctx.fillStyle = "#981419";
   ctx.fillRect(16, 18, w - 32, 96);
   ctx.fillStyle = "#f4f6f8";
   ctx.textAlign = "center";
-  ctx.font = "bold 46px sans-serif";
+  ctx.font = "bold 46px 'Hiragino Kaku Gothic ProN', sans-serif";
   ctx.fillText("消 火 栓", w * 0.30, 82);
-  ctx.font = "bold 36px sans-serif";
+  ctx.font = "bold 36px 'Hiragino Kaku Gothic ProN', sans-serif";
   ctx.fillText("消火器", w * 0.78, 80);
 
   // 左右扉分割ライン
@@ -244,20 +328,36 @@ function createHydrantCabinetTexture() {
   ctx.lineTo(w * 0.58, h - 18);
   ctx.stroke();
 
-  // 左側：消火栓ホース扉（操作手順白パネル＋扉枠）
+  // 左側：消火栓ホース扉（操作手順白パネル＋消火栓ピクト）
   ctx.strokeStyle = "#7a1216";
   ctx.lineWidth = 4;
   ctx.strokeRect(28, 130, w * 0.58 - 44, h - 160);
-  ctx.fillStyle = "#f2f4f6";
-  ctx.fillRect(46, 160, w * 0.58 - 80, 150);
-  ctx.fillStyle = "#181a1c";
+  ctx.fillStyle = "#f4f6f8";
+  ctx.fillRect(46, 156, w * 0.58 - 80, 170);
+  ctx.fillStyle = "#c21d23";
+  ctx.fillRect(46, 156, w * 0.58 - 80, 38);
+  ctx.fillStyle = "#f4f6f8";
   ctx.font = "bold 20px sans-serif";
-  ctx.fillText("使い方（火災時）", w * 0.29, 194);
-  ctx.font = "16px sans-serif";
+  ctx.fillText("火災時の使い方", w * 0.29, 182);
+  ctx.fillStyle = "#181a1c";
+  ctx.font = "bold 16px sans-serif";
   ctx.textAlign = "left";
-  ctx.fillText("1. 扉を開けノズルを引出す", 58, 228);
-  ctx.fillText("2. バルブを開いて放水", 58, 256);
-  ctx.fillText("3. 押ボタンで自動通報", 58, 284);
+  ctx.fillText("1. 扉を開けノズルを引出す", 56, 224);
+  ctx.fillText("2. バルブを開いて放水", 56, 256);
+  ctx.fillText("3. 押ボタンで自動通報", 56, 288);
+
+  // 左下：消火栓ホースリール記号（白抜き）
+  ctx.strokeStyle = "rgba(244,246,248,0.85)";
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.arc(w * 0.29, 490, 58, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(w * 0.29, 490, 32, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = "#f4f6f8";
+  ctx.fillRect(w * 0.29 + 34, 434, 44, 14);
 
   // 右上：消火器収納のぞき窓（ABC粉末消火器2本シルエット）
   ctx.fillStyle = "#202428";
@@ -265,7 +365,6 @@ function createHydrantCabinetTexture() {
   ctx.strokeStyle = "#cfd4da";
   ctx.lineWidth = 5;
   ctx.strokeRect(w * 0.62, 140, w * 0.33, 250);
-  // 窓内の消火器2本
   [w * 0.70, w * 0.86].forEach((ex) => {
     ctx.fillStyle = "#d42428";
     ctx.fillRect(ex - 22, 215, 44, 155);
@@ -276,26 +375,28 @@ function createHydrantCabinetTexture() {
   });
 
   // 右下：押ボタン式通報装置（P）区画
-  ctx.fillStyle = "#e8ecef";
+  ctx.fillStyle = "#eef1f4";
   ctx.fillRect(w * 0.62, 425, w * 0.33, 240);
   ctx.strokeStyle = "#1a1c20";
   ctx.lineWidth = 4;
   ctx.strokeRect(w * 0.62, 425, w * 0.33, 240);
-  ctx.fillStyle = "#b81d22";
+  ctx.fillStyle = "#c21d23";
   ctx.textAlign = "center";
   ctx.font = "bold 24px sans-serif";
-  ctx.fillText("非常通報", w * 0.785, 464);
+  ctx.fillText("非常通報", w * 0.785, 462);
   ctx.fillStyle = "#181a1c";
-  ctx.font = "bold 18px sans-serif";
-  ctx.fillText("強く押す", w * 0.785, 494);
-  // 押ボタン円
-  ctx.fillStyle = "#d82026";
+  ctx.font = "bold 17px sans-serif";
+  ctx.fillText("強く押す", w * 0.785, 490);
+  ctx.fillStyle = "#d61f26";
   ctx.beginPath();
   ctx.arc(w * 0.785, 570, 44, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = "#f4f6f8";
-  ctx.lineWidth = 6;
+  ctx.strokeStyle = "#181a1c";
+  ctx.lineWidth = 4;
   ctx.stroke();
+  ctx.fillStyle = "#f4f6f8";
+  ctx.font = "bold 34px sans-serif";
+  ctx.fillText("押", w * 0.785, 582);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -311,29 +412,32 @@ function createPortalPushButtonTexture() {
   c.height = h;
   const ctx = c.getContext("2d");
 
-  ctx.fillStyle = "#c01e24";
+  ctx.fillStyle = "#c21d23";
   ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = "#f2f4f6";
+  ctx.strokeStyle = "#f4f6f8";
   ctx.lineWidth = 8;
   ctx.strokeRect(10, 10, w - 20, h - 20);
 
   ctx.fillStyle = "#f4f6f8";
   ctx.textAlign = "center";
-  ctx.font = "bold 36px sans-serif";
-  ctx.fillText("非常時", w / 2, 74);
-  ctx.font = "bold 34px sans-serif";
-  ctx.fillText("押ボタン", w / 2, 120);
+  ctx.font = "bold 34px 'Hiragino Kaku Gothic ProN', sans-serif";
+  ctx.fillText("非常時", w / 2, 70);
+  ctx.font = "bold 32px 'Hiragino Kaku Gothic ProN', sans-serif";
+  ctx.fillText("押ボタン", w / 2, 114);
 
   // 透明保護カバー＋赤丸ボタン
-  ctx.fillStyle = "#e8ecef";
-  ctx.fillRect(46, 154, w - 92, 166);
-  ctx.fillStyle = "#d81e24";
+  ctx.fillStyle = "#eef1f4";
+  ctx.fillRect(46, 148, w - 92, 170);
+  ctx.fillStyle = "#d61f26";
   ctx.beginPath();
-  ctx.arc(w / 2, 236, 52, 0, Math.PI * 2);
+  ctx.arc(w / 2, 234, 50, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = "#1a1c20";
+  ctx.strokeStyle = "#181a1c";
   ctx.lineWidth = 5;
   ctx.stroke();
+  ctx.fillStyle = "#f4f6f8";
+  ctx.font = "bold 36px sans-serif";
+  ctx.fillText("押", w / 2, 247);
 
   ctx.fillStyle = "#f4f6f8";
   ctx.font = "bold 20px sans-serif";
@@ -344,6 +448,12 @@ function createPortalPushButtonTexture() {
   return tex;
 }
 
+/**
+ * 誘導表示板（道路トンネル非常用施設設置基準 W1200×H400mm・JIS Z 8210準拠）
+ * - JIS安全緑地＋白枠
+ * - JIS Z 8210 正規「非常口」ピクトグラム（開口部＋走る人シルエット）
+ * - JIS規格45°山形矢印＋「出口」「EXIT」＋距離
+ */
 function createExitGuideSignTexture(distanceText, arrowRight = false) {
   const w = 512;
   const h = 172;
@@ -352,47 +462,87 @@ function createExitGuideSignTexture(distanceText, arrowRight = false) {
   c.height = h;
   const ctx = c.getContext("2d");
 
-  // 誘導灯グリーン（JIS安全緑）
-  ctx.fillStyle = "#0e8a48";
+  // JIS安全緑（マンセル 2.5G 4/10 相当）
+  ctx.fillStyle = "#008a45";
   ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = "#eef8f2";
-  ctx.lineWidth = 8;
-  ctx.strokeRect(8, 8, w - 16, h - 16);
-
-  // 非常口ピクト（白地に緑の走る人）
-  const px = arrowRight ? 378 : 26;
-  ctx.fillStyle = "#f2fff6";
-  ctx.fillRect(px, 24, 108, 124);
-  ctx.fillStyle = "#0e8a48";
-  // ドア枠
-  ctx.fillRect(px + 26, 36, 56, 100);
-  // 走る人シルエット（白）
-  ctx.fillStyle = "#f2fff6";
-  ctx.beginPath();
-  ctx.arc(px + 54, 56, 10, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.lineWidth = 10;
   ctx.strokeStyle = "#f2fff6";
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(px + 54, 68);
-  ctx.lineTo(px + 48, 98);
-  ctx.lineTo(px + 34, 124);
-  ctx.moveTo(px + 48, 98);
-  ctx.lineTo(px + 70, 122);
-  ctx.moveTo(px + 34, 82);
-  ctx.lineTo(px + 52, 76);
-  ctx.lineTo(px + 74, 88);
-  ctx.stroke();
+  ctx.lineWidth = 7;
+  ctx.strokeRect(7, 7, w - 14, h - 14);
 
-  // 矢印＋距離文字
-  const tx = arrowRight ? 196 : 316;
+  // JIS Z 8210 非常口ピクト（白矩形内に緑ドア開口＋白の走る人）
+  const px = arrowRight ? 380 : 24;
+  ctx.fillStyle = "#f4fff8";
+  ctx.fillRect(px, 24, 108, 124);
+  ctx.fillStyle = "#008a45";
+  ctx.fillRect(px + 22, 34, 64, 104);
+
+  // 進行方向に合わせて走る人を左右反転
+  ctx.save();
+  ctx.translate(px + 54, 86);
+  if (!arrowRight) ctx.scale(-1, 1);
+  ctx.fillStyle = "#f4fff8";
+  // 頭部
+  ctx.beginPath();
+  ctx.arc(8, -32, 9.5, 0, Math.PI * 2);
+  ctx.fill();
+  // 胴体・腕・脚（JIS Z 8210 幾何シルエット）
+  ctx.strokeStyle = "#f4fff8";
+  ctx.lineWidth = 10;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  // 胴体
+  ctx.moveTo(4, -18);
+  ctx.lineTo(-4, 10);
+  // 前脚（右へ踏み出し）
+  ctx.lineTo(14, 24);
+  ctx.lineTo(12, 46);
+  // 後脚（蹴り出し）
+  ctx.moveTo(-4, 10);
+  ctx.lineTo(-22, 34);
+  ctx.lineTo(-30, 32);
+  // 前腕
+  ctx.moveTo(2, -12);
+  ctx.lineTo(22, -6);
+  ctx.lineTo(30, -14);
+  // 後腕
+  ctx.moveTo(2, -12);
+  ctx.lineTo(-16, -8);
+  ctx.lineTo(-24, 4);
+  ctx.stroke();
+  ctx.restore();
+
+  // JIS Z 8210 正規矢印
+  const arrowCx = arrowRight ? 326 : 184;
+  ctx.save();
+  ctx.translate(arrowCx, 86);
+  if (!arrowRight) ctx.scale(-1, 1);
+  ctx.fillStyle = "#f4fff8";
+  ctx.beginPath();
+  ctx.moveTo(-34, -12);
+  ctx.lineTo(4, -12);
+  ctx.lineTo(-10, -30);
+  ctx.lineTo(10, -30);
+  ctx.lineTo(36, 0);
+  ctx.lineTo(10, 30);
+  ctx.lineTo(-10, 30);
+  ctx.lineTo(4, 12);
+  ctx.lineTo(-34, 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+
+  // テキスト（「出口 / EXIT」＋距離）
+  const tx = arrowRight ? 156 : 356;
   ctx.fillStyle = "#f4fff8";
   ctx.textAlign = "center";
-  ctx.font = "bold 44px sans-serif";
-  ctx.fillText(arrowRight ? "出口  →" : "←  出口", tx, 78);
-  ctx.font = "bold 46px monospace";
-  ctx.fillText(distanceText, tx, 136);
+  ctx.textBaseline = "middle";
+  ctx.font = "bold 40px 'Hiragino Kaku Gothic ProN', sans-serif";
+  ctx.fillText("出口", tx - 38, 62);
+  ctx.font = "bold 22px 'Helvetica Neue', Arial, sans-serif";
+  ctx.fillText("EXIT", tx + 44, 66);
+  ctx.font = "bold 50px 'Helvetica Neue', Arial, monospace";
+  ctx.fillText(distanceText, tx, 124);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -400,29 +550,54 @@ function createExitGuideSignTexture(distanceText, arrowRight = false) {
   return tex;
 }
 
+/**
+ * 非常電話表示灯（案内標識116の2・道路トンネル非常用施設設置基準準拠）
+ * JIS安全緑地＋白枠＋正規受話器ピクトグラム＋「非常電話」「SOS」
+ */
 function createEmergencyPhoneHeaderTexture() {
-  const w = 256;
-  const h = 112;
+  const w = 320;
+  const h = 140;
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
   const ctx = c.getContext("2d");
 
-  ctx.fillStyle = "#0e8a48";
+  ctx.fillStyle = "#008a45";
   ctx.fillRect(0, 0, w, h);
-  ctx.strokeStyle = "#eef8f2";
+  ctx.strokeStyle = "#f2fff6";
   ctx.lineWidth = 6;
-  ctx.strokeRect(6, 6, w - 12, h - 12);
+  ctx.strokeRect(7, 7, w - 14, h - 14);
 
+  // 左側：JIS Z 8210 / 案内標識116の2 受話器ピクトグラム（白抜き）
+  ctx.save();
+  ctx.translate(64, 70);
+  ctx.rotate(-0.62);
+  ctx.fillStyle = "#f4fff8";
+  // 受話器本体カーブ
+  ctx.beginPath();
+  ctx.arc(0, 0, 34, Math.PI * 0.72, Math.PI * 1.28, false);
+  ctx.arc(0, 0, 20, Math.PI * 1.28, Math.PI * 0.72, true);
+  ctx.closePath();
+  ctx.fill();
+  // 上下の送受話部
+  drawRoundedRectPath(ctx, -26, -38, 22, 18, 6);
+  ctx.fill();
+  drawRoundedRectPath(ctx, -26, 20, 22, 18, 6);
+  ctx.fill();
+  ctx.restore();
+
+  // 右側：「非常電話」＋「SOS」
   ctx.fillStyle = "#f4fff8";
   ctx.textAlign = "center";
-  ctx.font = "bold 40px sans-serif";
-  ctx.fillText("非常電話", w / 2, 54);
-  ctx.font = "bold 24px sans-serif";
-  ctx.fillText("SOS  TELEPHONE", w / 2, 92);
+  ctx.textBaseline = "middle";
+  ctx.font = "bold 40px 'Hiragino Kaku Gothic ProN', sans-serif";
+  ctx.fillText("非常電話", 204, 54);
+  ctx.font = "bold 30px 'Helvetica Neue', Arial, sans-serif";
+  ctx.fillText("S O S", 204, 102);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -548,24 +723,46 @@ export function buildWBeamGuardrailRun(xPos, zStart, zEnd, faceDir, railMat, pos
 }
 
 // ============================================================================
-// 3. 道路標識（規制323「最高速度50」＋補助 / 警戒211「トンネル」）
+// 3. 道路標識（道路標識令準拠：規制323「最高速度50」＋補助505-A／警戒215「その他の危険」＋補助510）
 // ============================================================================
+
+function createRoundedPlateGeometry(w, h, r, depth) {
+  const shape = new THREE.Shape();
+  const hw = w / 2;
+  const hh = h / 2;
+  shape.moveTo(-hw + r, -hh);
+  shape.lineTo(hw - r, -hh);
+  shape.quadraticCurveTo(hw, -hh, hw, -hh + r);
+  shape.lineTo(hw, hh - r);
+  shape.quadraticCurveTo(hw, hh, hw - r, hh);
+  shape.lineTo(-hw + r, hh);
+  shape.quadraticCurveTo(-hw, hh, -hw, hh - r);
+  shape.lineTo(-hw, -hh + r);
+  shape.quadraticCurveTo(-hw, -hh, -hw + r, -hh);
+  const geo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: false });
+  geo.translate(0, 0, -depth / 2);
+  return geo;
+}
 
 export function buildRoadSigns(mats) {
   const g = new THREE.Group();
-  const ribGeoShort = new THREE.BoxGeometry(0.46, 0.028, 0.016);
+  const ribGeo46 = new THREE.BoxGeometry(0.46, 0.028, 0.016);
+  const ribGeo34 = new THREE.BoxGeometry(0.34, 0.026, 0.016);
   const clampGeo = new THREE.CylinderGeometry(0.038, 0.038, 0.028, 14);
   const capGeo = new THREE.CylinderGeometry(0.034, 0.034, 0.018, 14);
   const collarGeo = new THREE.CylinderGeometry(0.065, 0.075, 0.04, 14);
 
-  // 標識1：規制標識「最高速度50」(323・φ600mm) ＋ 補助標識「トンネル内点灯」(W600×H250mm)
+  // -------------------------------------------------------------------------
+  // 標識1（左路側・手前）：規制標識「最高速度 50」(323・φ600mm)
+  //                       ＋ 補助標識「始まり」(505-A・W400×H180mm)
+  // -------------------------------------------------------------------------
   const sign1 = new THREE.Group();
-  sign1.position.set(-1.52, 0.14, 6.8);
-  const s1Pole = new THREE.Mesh(new THREE.CylinderGeometry(0.0303, 0.0303, 3.16, 16), mats.galvanized);
-  s1Pole.position.y = 1.58;
+  sign1.position.set(-1.48, 0.14, 6.8);
+  const s1Pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03025, 0.03025, 3.24, 16), mats.galvanized);
+  s1Pole.position.y = 1.62;
   s1Pole.castShadow = true;
   const s1Cap = new THREE.Mesh(capGeo, mats.galvanized);
-  s1Cap.position.y = 3.165;
+  s1Cap.position.y = 3.245;
   const s1Collar = new THREE.Mesh(collarGeo, mats.concrete);
   s1Collar.position.y = 0.02;
 
@@ -573,70 +770,91 @@ export function buildRoadSigns(mats) {
     new THREE.CylinderGeometry(0.30, 0.30, 0.006, 36).rotateX(Math.PI / 2),
     mats.galvanized
   );
-  s1Back.position.set(0, 2.75, 0.046);
+  s1Back.position.set(0, 2.86, 0.046);
   const s1Face = new THREE.Mesh(
     new THREE.CircleGeometry(0.299, 36),
-    new THREE.MeshStandardMaterial({ map: createSpeed50Texture(), roughness: 0.28, metalness: 0.10 })
+    new THREE.MeshStandardMaterial({ map: createSpeed50Texture(), roughness: 0.26, metalness: 0.08 })
   );
-  s1Face.position.set(0, 2.75, 0.050);
+  s1Face.position.set(0, 2.86, 0.050);
 
-  const s1Aux = new THREE.Mesh(
-    new THREE.BoxGeometry(0.60, 0.25, 0.008),
-    [
-      mats.galvanized,
-      mats.galvanized,
-      mats.galvanized,
-      mats.galvanized,
-      new THREE.MeshStandardMaterial({ map: createAuxSignTexture("トンネル内", "点灯"), roughness: 0.32 }),
-      mats.galvanized,
-    ]
+  const s1AuxBack = new THREE.Mesh(createRoundedPlateGeometry(0.40, 0.18, 0.015, 0.006), mats.galvanized);
+  s1AuxBack.position.set(0, 2.42, 0.046);
+  const s1AuxFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.40, 0.18),
+    new THREE.MeshStandardMaterial({
+      map: createAuxBegin505ATexture(),
+      transparent: true,
+      alphaTest: 0.45,
+      roughness: 0.28,
+    })
   );
-  s1Aux.position.set(0, 2.26, 0.046);
+  s1AuxFace.position.set(0, 2.42, 0.050);
 
-  // 裏面アルミ平リブ＋Uバンド取付金具
-  [2.88, 2.62, 2.26].forEach((cy) => {
-    const rib = new THREE.Mesh(ribGeoShort, mats.galvanized);
+  [2.99, 2.73].forEach((cy) => {
+    const rib = new THREE.Mesh(ribGeo46, mats.galvanized);
     rib.position.set(0, cy, 0.036);
     const clamp = new THREE.Mesh(clampGeo, mats.stainless);
     clamp.position.set(0, cy, 0);
     sign1.add(rib, clamp);
   });
-  sign1.add(s1Pole, s1Cap, s1Collar, s1Back, s1Face, s1Aux);
+  const s1AuxRib = new THREE.Mesh(ribGeo34, mats.galvanized);
+  s1AuxRib.position.set(0, 2.42, 0.036);
+  const s1AuxClamp = new THREE.Mesh(clampGeo, mats.stainless);
+  s1AuxClamp.position.set(0, 2.42, 0);
+  sign1.add(s1Pole, s1Cap, s1Collar, s1Back, s1Face, s1AuxBack, s1AuxFace, s1AuxRib, s1AuxClamp);
   g.add(sign1);
 
-  // 標識2：警戒標識「トンネル」(211・450mm×450mm 45°回転)
+  // -------------------------------------------------------------------------
+  // 標識2（左路側・坑口手前）：警戒標識「その他の危険」(215・450mm角 45°回転)
+  //                          ＋ 補助標識「注意事項」(510・W450×H200mm「トンネル内 点灯」)
+  // ※日本の道路標識令に「トンネル」の警戒標識(211は車線数減少)は存在せず、
+  //   法令・設置基準どおり「その他の危険(215)＋補助標識(510)」を左側路肩へ配置。
+  // -------------------------------------------------------------------------
   const sign2 = new THREE.Group();
-  sign2.position.set(7.05, 0.14, -7.2);
-  const s2Pole = new THREE.Mesh(new THREE.CylinderGeometry(0.0303, 0.0303, 2.98, 16), mats.galvanized);
-  s2Pole.position.y = 1.49;
+  sign2.position.set(-1.48, 0.14, -4.8);
+  const s2Pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03025, 0.03025, 3.24, 16), mats.galvanized);
+  s2Pole.position.y = 1.62;
   s2Pole.castShadow = true;
   const s2Cap = new THREE.Mesh(capGeo, mats.galvanized);
-  s2Cap.position.y = 2.985;
+  s2Cap.position.y = 3.245;
   const s2Collar = new THREE.Mesh(collarGeo, mats.concrete);
   s2Collar.position.y = 0.02;
 
-  const s2Back = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.45, 0.006), mats.galvanized);
+  const s2Back = new THREE.Mesh(createRoundedPlateGeometry(0.45, 0.45, 0.04, 0.006), mats.galvanized);
   s2Back.rotation.z = Math.PI / 4;
-  s2Back.position.set(0, 2.60, 0.044);
+  s2Back.position.set(0, 2.84, 0.044);
   const s2Face = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.66, 0.66),
+    new THREE.PlaneGeometry(0.656, 0.656),
     new THREE.MeshStandardMaterial({
-      map: createWarningTunnelSignTexture(),
+      map: createWarningOtherDanger215Texture(),
       transparent: true,
       alphaTest: 0.45,
-      roughness: 0.30,
+      roughness: 0.28,
     })
   );
-  s2Face.position.set(0, 2.60, 0.049);
+  s2Face.position.set(0, 2.84, 0.049);
 
-  [2.72, 2.48].forEach((cy) => {
-    const rib = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.026, 0.016), mats.galvanized);
+  const s2AuxBack = new THREE.Mesh(createRoundedPlateGeometry(0.45, 0.20, 0.015, 0.006), mats.galvanized);
+  s2AuxBack.position.set(0, 2.34, 0.044);
+  const s2AuxFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.45, 0.20),
+    new THREE.MeshStandardMaterial({
+      map: createAuxCaution510Texture("トンネル内", "点灯"),
+      transparent: true,
+      alphaTest: 0.45,
+      roughness: 0.28,
+    })
+  );
+  s2AuxFace.position.set(0, 2.34, 0.049);
+
+  [2.96, 2.72, 2.34].forEach((cy) => {
+    const rib = new THREE.Mesh(ribGeo34, mats.galvanized);
     rib.position.set(0, cy, 0.034);
     const clamp = new THREE.Mesh(clampGeo, mats.stainless);
     clamp.position.set(0, cy, 0);
     sign2.add(rib, clamp);
   });
-  sign2.add(s2Pole, s2Cap, s2Collar, s2Back, s2Face);
+  sign2.add(s2Pole, s2Cap, s2Collar, s2Back, s2Face, s2AuxBack, s2AuxFace);
   g.add(sign2);
 
   return g;
@@ -1312,10 +1530,78 @@ export function buildRockfallProtectionFence(portalW, portalH, mats) {
 }
 
 // ============================================================================
-// 11. 路面標示「速度落とせ」（縦長白文字・タイヤ摩耗付き）＆ 漸減減速ドットライン
+// 11. 路面標示（法定外「速度落せ」手前→奥縦1列・縦3倍原則 / 規制105「50」橙色 / 減速ドットライン）
 // ============================================================================
 
+function applyPavementAbrasion(ctx, w, h, seedInit, count) {
+  ctx.save();
+  ctx.globalCompositeOperation = "destination-out";
+  let seed = seedInit;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return (seed - 1) / 2147483646;
+  };
+  for (let i = 0; i < count; i++) {
+    const px = rnd() * w;
+    const py = rnd() * h;
+    const wheelWear = Math.exp(-((px / w - 0.24) ** 2) / 0.018) + Math.exp(-((px / w - 0.76) ** 2) / 0.018);
+    const alpha = 0.07 + wheelWear * 0.22;
+    ctx.fillStyle = `rgba(0,0,0,${alpha.toFixed(2)})`;
+    ctx.fillRect(px, py, 2 + rnd() * 5, 2 + rnd() * 8);
+  }
+  ctx.restore();
+}
+
+/**
+ * 法定外表示「速度落せ」（警察庁『交通規制基準』・標識令別表第六備考三「縦3倍原則」準拠）
+ * - 進行方向（手前→奥：+Z → -Z）に読む縦1列配置（canvas下端＝手前が「速」、上端＝奥が「せ」）
+ * - 溶融式白色塗料（JIS K 5665）
+ */
 function createSlowDownPavementTexture() {
+  const w = 256;
+  const h = 1024;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, w, h);
+
+  ctx.fillStyle = "rgba(228, 232, 236, 0.92)";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.font = "900 148px 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif";
+
+  // 手前（canvas下部 y=h）から奥（canvas上部 y=0）へ「速」「度」「落」「せ」
+  const chars = [
+    { ch: "せ", y: h * 0.125 },
+    { ch: "落", y: h * 0.375 },
+    { ch: "度", y: h * 0.625 },
+    { ch: "速", y: h * 0.875 },
+  ];
+  for (const { ch, y } of chars) {
+    ctx.save();
+    ctx.translate(w / 2, y);
+    // PlaneGeometry(0.92, 8.6) でキャンバス縦横比(1:4)に対し実寸縦横比 ≈ 1:9.35 なので
+    // 1文字あたり縦2.15m × 横0.78m（縦横比 ≈ 2.75:1）となるよう調整
+    ctx.scale(1.15, 1.32);
+    ctx.fillText(ch, 0, 0);
+    ctx.restore();
+  }
+
+  applyPavementAbrasion(ctx, w, h, 9187, 3400);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/**
+ * 規制標示「最高速度 50（105）」（道路標識令 別表第六準拠）
+ * - 法定色：橙色（JIS K 5665 黄色系 #e89614）
+ * - 縦長2桁数字（標準 縦5.0m級／幅員調和版 縦3.8m × 横1.85m）
+ */
+function createSpeed50PavementTexture() {
   const w = 512;
   const h = 1024;
   const c = document.createElement("canvas");
@@ -1324,47 +1610,37 @@ function createSlowDownPavementTexture() {
   const ctx = c.getContext("2d");
   ctx.clearRect(0, 0, w, h);
 
-  // 溶融式白色路面標示（やや経年したオフホワイト）
-  ctx.fillStyle = "rgba(226, 230, 234, 0.90)";
+  ctx.fillStyle = "rgba(232, 150, 20, 0.92)";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
+  ctx.font = "900 390px 'Hiragino Maru Gothic ProN', 'Yu Gothic', 'Arial Rounded MT Bold', sans-serif";
 
-  // 上段（奥・トンネル側）：「速  度」
   ctx.save();
-  ctx.translate(w / 2, h * 0.25);
-  ctx.scale(1.0, 2.05);
-  ctx.font = "900 185px 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif";
-  ctx.fillText("速 度", 0, 0);
+  ctx.translate(w / 2, h / 2);
+  ctx.scale(0.96, 2.38);
+  ctx.fillText("50", 0, 0);
   ctx.restore();
 
-  // 下段（手前・ドライバー側）：「落 と せ」
-  ctx.save();
-  ctx.translate(w / 2, h * 0.74);
-  ctx.scale(0.86, 2.05);
-  ctx.font = "900 165px 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif";
-  ctx.fillText("落とせ", 0, 0);
-  ctx.restore();
-
-  // タイヤ通過帯の微細な擦れ・舗装骨材抜け（CGのベタ塗り感を消す）
-  ctx.globalCompositeOperation = "destination-out";
-  let seed = 9187;
-  const rnd = () => {
-    seed = (seed * 16807) % 2147483647;
-    return (seed - 1) / 2147483646;
-  };
-  for (let i = 0; i < 4200; i++) {
-    const px = rnd() * w;
-    const py = rnd() * h;
-    // タイヤ走行帯付近（u ≈ 0.26, 0.74）で摩耗を強める
-    const wheelWear = Math.exp(-((px / w - 0.26) ** 2) / 0.015) + Math.exp(-((px / w - 0.74) ** 2) / 0.015);
-    const alpha = 0.08 + wheelWear * 0.24;
-    ctx.fillStyle = `rgba(0,0,0,${alpha.toFixed(2)})`;
-    ctx.fillRect(px, py, 2 + rnd() * 5, 2 + rnd() * 8);
-  }
+  applyPavementAbrasion(ctx, w, h, 9311, 3200);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
+  return tex;
+}
+
+function createDecelDotTexture() {
+  const w = 64;
+  const h = 96;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#dce0e4";
+  ctx.fillRect(0, 0, w, h);
+  applyPavementAbrasion(ctx, w, h, 9419, 180);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
@@ -1374,7 +1650,7 @@ export function buildRoadDecelerationMarkings(roadCx, portalZ) {
 
   const leftLaneCx = roadCx - 1.75; // 1.03m（左進入車線中心）
 
-  // 1. 路面標示「速度 / 落とせ」（TIB手前 z = +5.0m 付近、全長 7.4m × 幅 2.3m）
+  // 1. 法定外表示「速度落せ」（縦1列・手前から奥へ読む配置：幅0.92m × 全長8.6m）
   const textMat = new THREE.MeshStandardMaterial({
     map: createSlowDownPavementTexture(),
     transparent: true,
@@ -1382,32 +1658,49 @@ export function buildRoadDecelerationMarkings(roadCx, portalZ) {
     metalness: 0.02,
     depthWrite: false,
   });
-  const textMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.35, 7.20), textMat);
+  const textMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 8.60), textMat);
   textMesh.rotation.x = -Math.PI / 2;
-  textMesh.position.set(leftLaneCx, 0.008, 4.8);
+  textMesh.position.set(leftLaneCx, 0.008, 3.8);
   textMesh.receiveShadow = true;
   g.add(textMesh);
 
-  // 2. 減速ドットライン（左進入車線の両縁に沿って坑口へ近づくほど間隔が狭まる漸減破線マーク）
+  // 2. 規制標示「最高速度 50（105）」（橙色・標識令別表第六準拠：幅1.85m × 縦3.8m）
+  const speedMat = new THREE.MeshStandardMaterial({
+    map: createSpeed50PavementTexture(),
+    transparent: true,
+    roughness: 0.82,
+    metalness: 0.02,
+    depthWrite: false,
+  });
+  const speedMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 3.80), speedMat);
+  speedMesh.rotation.x = -Math.PI / 2;
+  speedMesh.position.set(leftLaneCx, 0.008, -5.2);
+  speedMesh.receiveShadow = true;
+  g.add(speedMesh);
+
+  // 3. 破線型減速マーク（ドットライン：警察庁『法定外表示等の設置指針』標準 30cm × 45cm・漸減ピッチ）
   const dotMat = new THREE.MeshStandardMaterial({
-    color: 0xd8dce0,
+    map: createDecelDotTexture(),
+    transparent: true,
     roughness: 0.84,
     metalness: 0.02,
+    depthWrite: false,
   });
-  const dotGeo = new THREE.PlaneGeometry(0.28, 0.44);
+  const dotGeo = new THREE.PlaneGeometry(0.30, 0.45);
   dotGeo.rotateX(-Math.PI / 2);
 
   const dotZList = [];
   let z = 22.5;
   while (z >= portalZ + 1.4) {
     dotZList.push(z);
-    // 手前（z=22m）でピッチ 2.1m → 坑口直前（z=-10m）でピッチ 1.15m へ漸減
+    // 手前（z=22.5m）でピッチ 2.1m → 坑口直前（z=-10m）でピッチ 1.15m へ漸減
     const t = Math.max(0, Math.min(1, (22.5 - z) / (22.5 - (portalZ + 1.4))));
     const pitch = 2.10 - t * 0.95;
     z -= pitch;
   }
 
-  const dotXs = [leftLaneCx - 1.38, leftLaneCx + 1.38]; // 左外側線内側 -0.35m / 中央線内側 +2.41m
+  // 外側線(-0.72)および中央線(+2.78)から約18cm内側へ配置
+  const dotXs = [leftLaneCx - 1.35, leftLaneCx + 1.35];
   const dotMesh = new THREE.InstancedMesh(dotGeo, dotMat, dotZList.length * dotXs.length);
   dotMesh.receiveShadow = true;
   const dummy = new THREE.Object3D();
