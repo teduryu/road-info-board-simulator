@@ -104,9 +104,26 @@ async function boot() {
   // 1. Renderer & Scene
   // EffectComposer 側の WebGL2 4x MSAA RenderTarget でアンチエイリアスを行うため、
   // バックバッファ側の重複 MSAA 確保を省いて VRAM とブリット負荷を削減する。
-  const renderer = new THREE.WebGLRenderer({
-    antialias: false,
-    powerPreference: "high-performance",
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      antialias: false,
+      powerPreference: "high-performance",
+    });
+  } catch (err) {
+    console.error(err);
+    window.showFallback("お使いのブラウザか端末で、3D表示（WebGL）が使えないようです。ブラウザの設定を確かめるか、別の端末でお試しください。");
+    return;
+  }
+  // 端末の都合で描画が打ち切られたとき。戻ってくれば続きから描けるので、案内を消す
+  renderer.domElement.addEventListener("webglcontextlost", () => {
+    window.showFallback("端末の負荷などで3Dの描画が止まりました。戻らないときは、読み込み直してください。");
+  });
+  renderer.domElement.addEventListener("webglcontextrestored", () => {
+    document.getElementById("fallback").hidden = true;
+    document.body.classList.remove("no-3d");
+    renderer.shadowMap.needsUpdate = true;
+    markDirty();
   });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.setSize(width, height);
@@ -480,6 +497,7 @@ async function boot() {
     const h = container.clientHeight || window.innerHeight;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    camController.handleResize();
     renderer.setSize(w, h);
     composer.setSize(w, h);
     bloomPass.setSize(Math.max(1, Math.floor(w / 2)), Math.max(1, Math.floor(h / 2)));
@@ -620,4 +638,7 @@ async function boot() {
   };
 }
 
-boot();
+boot().catch((err) => {
+  console.error("3Dモデルの準備に失敗しました:", err);
+  window.showFallback("3Dモデルの準備中に問題が起きました。読み込み直しても出ないときは、2Dの表示をご覧ください。");
+});

@@ -3,6 +3,7 @@
  * 根拠資料: docs/boards/gen3-graphic.md
  */
 
+import { ledTone } from "../../core/led-luminance.js";
 import { el } from "../../core/svg.js";
 import { appendCachedLedImage, stampSpecGlyph } from "../../core/led-matrix.js";
 
@@ -12,12 +13,12 @@ const HW_EN = "'Arial Narrow','Helvetica Neue',Inter,sans-serif";
 /**
  * モードB: 首都高速道路公式 図形情報板（C1/C2 全路線網・区間分割渋滞）再現
  */
-export function renderShutoko(root, mode, sc, blinkOn) {
+export function renderShutoko(root, mode, sc, blinkOn, isNight) {
   // 上段 3色LED所要時間表示部 (280×84ドット相当)
   root.appendChild(el("rect", { x: 370, y: 42, width: 440, height: 146, rx: 6, fill: "#383c42", stroke: "#181a1d", "stroke-width": 1.6 }));
   root.appendChild(el("rect", { x: 380, y: 52, width: 420, height: 126, rx: 2, fill: "url(#ledDotGrid4)" }));
   if (sc.shutoS1) {
-    const sKey = `geom_sh_${mode.id}`;
+    const sKey = `geom_sh_${mode.id}_${isNight}`;
     appendCachedLedImage(root, sKey, 380, 52, 420, 126, 280, 84, 3, (ctx, px) => {
       const lines = [
         [["空港中央 まで", "amber"]],
@@ -42,7 +43,7 @@ export function renderShutoko(root, mode, sc, blinkOn) {
             curX += 10 + gap;
           } else {
             const fk = /[0-9Ckm]/.test(ch) ? "sh_dig" : "sh_kji";
-            stampSpecGlyph(ctx, fk, ch, curX, rowY, px, col);
+            stampSpecGlyph(ctx, fk, ch, curX, rowY, px, col, isNight);
             curX += widthOf(ch) + gap;
           }
         });
@@ -87,10 +88,9 @@ export function renderShutoko(root, mode, sc, blinkOn) {
   // 区間分割LED渋滞・混雑帯（実機どおり順調区間は消灯黒、混雑は橙、渋滞は赤）
   const drawShutoSeg = (d, colKey) => {
     if (!colKey || colKey === "off" || colKey === "green") return;
-    const cMain = colKey === "red" ? "#ff2c1c" : "#ffaa14";
-    const cCore = colKey === "red" ? "#ffc8be" : "#fff0b5";
-    root.appendChild(el("path", { d, fill: "none", stroke: cMain, "stroke-width": 7.6, "stroke-linejoin": "round", "stroke-linecap": "butt", filter: "url(#ledGlowSoft)" }));
-    root.appendChild(el("path", { d, fill: "none", stroke: cCore, "stroke-width": 2.0, "stroke-linejoin": "round", "stroke-linecap": "butt", opacity: "0.45" }));
+    const tone = ledTone(colKey, isNight);
+    root.appendChild(el("path", { d, fill: "none", stroke: tone.main, "stroke-width": 7.6, "stroke-linejoin": "round", "stroke-linecap": "butt", filter: "url(#ledGlowSoft)" }));
+    root.appendChild(el("path", { d, fill: "none", stroke: tone.core, "stroke-width": 2.0, "stroke-linejoin": "round", "stroke-linecap": "butt", opacity: "0.45" }));
   };
   const segR5Lower  = "M584,454 L584,412";
   const segR5Upper  = "M584,412 L584,380";
@@ -120,10 +120,11 @@ export function renderShutoko(root, mode, sc, blinkOn) {
 
   // 事故×マーカー
   if (sc.shutoAcc) {
+    const red = ledTone("red", isNight).main;
     const blinkG = el("g", { id: "geomBlinkLayer", opacity: blinkOn ? "1" : "0" });
     const drawX = (cx, cy, s = 5.5) => {
-      blinkG.appendChild(el("line", { x1: cx - s, y1: cy - s, x2: cx + s, y2: cy + s, stroke: "#ff2a1c", "stroke-width": 3.0, "stroke-linecap": "round" }));
-      blinkG.appendChild(el("line", { x1: cx + s, y1: cy - s, x2: cx - s, y2: cy + s, stroke: "#ff2a1c", "stroke-width": 3.0, "stroke-linecap": "round" }));
+      blinkG.appendChild(el("line", { x1: cx - s, y1: cy - s, x2: cx + s, y2: cy + s, stroke: red, "stroke-width": 3.0, "stroke-linecap": "round" }));
+      blinkG.appendChild(el("line", { x1: cx + s, y1: cy - s, x2: cx - s, y2: cy + s, stroke: red, "stroke-width": 3.0, "stroke-linecap": "round" }));
     };
     drawX(624, 336, 5.5);
     drawX(512, 241, 4.2);

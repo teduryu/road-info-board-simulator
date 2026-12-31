@@ -37,6 +37,18 @@ export const gen2IncandescentBoard = {
     hasBlinkLamp: false,
     paintBrown: "景観ブラウン",
     paintGray: "標準トラス灰",
+    modeLabels: {
+      jiko: "事故 通行止",
+      kasai: "災害発生 車両通行止",
+      shinnyu: "がけ崩れ 通行止",
+      alt: "交通事故 う回路",
+      sagyo: "工事中 片側",
+      kata: "工事中 片側通行",
+      koji: "除雪中 チェーン必要",
+      kosho: "事故多発 スピード注意",
+      toketsu: "路面凍結 スリップ注意",
+      teiden: "濃霧 徐行",
+    },
     docPath: "docs/boards/gen2-incandescent.md",
   },
 

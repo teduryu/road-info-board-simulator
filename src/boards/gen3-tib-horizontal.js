@@ -5,6 +5,7 @@
  * - 上段「トンネル内」6×5固定LED、下段15×13ドット×4窓、赤/黄白熱電球式点滅灯（80回/分）
  */
 
+import { ledTone } from "../core/led-luminance.js";
 import { el, addDomedBolt, addHexBolt } from "../core/svg.js";
 import { UPPER_GLYPHS, LOWER_GLYPHS } from "../data/glyphs-15x13.js";
 
@@ -109,7 +110,7 @@ function initUpperRowStructure() {
 
 function updateUpperRowPaint(isGray) {
   const plateFill = isGray ? "url(#dividerPlateGray)" : "url(#dividerPlateBrown)";
-  const cellBg = isGray ? "#2d3036" : "#534a4d";
+  const cellBg = isGray ? "#1d1e20" : "#534a4d";
   upperCellBgs.forEach((n) => n.setAttribute("fill", cellBg));
   upperDivPlates.forEach((n) => n.setAttribute("fill", plateFill));
 }
@@ -117,11 +118,12 @@ function updateUpperRowPaint(isGray) {
 function updateUpperRowLights(colorMode, state) {
   const isLit = colorMode !== "off";
   const isRed = colorMode === "red";
-  const ledOuter = isLit ? (isRed ? "#ff2222" : "#ff5e12") : "#383032";
-  const ledInner = isRed ? "#ff9988" : "#ffca66";
-  const ledCore  = isRed ? "#ffe5e5" : "#fff6d6";
+  const tone = ledTone(isRed ? "red" : "amber", state.timeMode === "night");
+  const ledOuter = isLit ? tone.main : "#383032";
+  const ledInner = tone.main;
+  const ledCore  = tone.core;
   const glowUrl  = isRed ? "url(#upperGlowRed)" : "url(#upperGlowAmber)";
-  const glowOp   = isLit ? String(state.timeMode === "night" ? 0.88 : 0.68) : "0";
+  const glowOp   = isLit ? String(state.timeMode === "night" ? 0.42 : 0.68) : "0";
   const outerSockFill = isLit ? "#3a231c" : "#252122";
   const innerSockFill = isLit ? "#291610" : "#1c191a";
 
@@ -159,7 +161,9 @@ function renderLowerRow(text4, colorMode, state) {
   const isRed = colorMode === "red";
   const isOff = colorMode === "off";
   const glowUrl = isRed ? "url(#lowerGlowRed)" : "url(#lowerGlowAmber)";
-  const glowOp  = state.timeMode === "night" ? 0.92 : 0.72;
+  const isNight = state.timeMode === "night";
+  const tone = ledTone(isRed ? "red" : "amber", isNight);
+  const glowOp  = isNight ? 0.45 : 0.72;
 
   const chars = Array.from(text4.padEnd(4, " ")).slice(0, 4);
 
@@ -179,17 +183,13 @@ function renderLowerRow(text4, colorMode, state) {
           const dx = cw * 0.22;
           const dy = ch * 0.13;
           const rl = cw * 0.135;
-          if (isRed) {
-            wg.appendChild(el("circle", { cx: (cx - dx).toFixed(2), cy: (cy + dy * 0.45).toFixed(2), r: rl.toFixed(2), fill: "#e61717" }));
-            wg.appendChild(el("circle", { cx: (cx + dx).toFixed(2), cy: (cy + dy * 0.45).toFixed(2), r: rl.toFixed(2), fill: "#ff2a2a" }));
-            wg.appendChild(el("circle", { cx: cx.toFixed(2), cy: (cy - dy).toFixed(2), r: (rl * 1.08).toFixed(2), fill: "#ff4d4d" }));
-            wg.appendChild(el("circle", { cx: cx.toFixed(2), cy: cy.toFixed(2), r: (rl * 0.72).toFixed(2), fill: "#ffd6d6" }));
-          } else {
-            wg.appendChild(el("circle", { cx: (cx - dx).toFixed(2), cy: (cy + dy * 0.45).toFixed(2), r: rl.toFixed(2), fill: "#ff6e00" }));
-            wg.appendChild(el("circle", { cx: (cx + dx).toFixed(2), cy: (cy + dy * 0.45).toFixed(2), r: rl.toFixed(2), fill: "#a8d826" }));
-            wg.appendChild(el("circle", { cx: cx.toFixed(2), cy: (cy - dy).toFixed(2), r: (rl * 1.08).toFixed(2), fill: "#ffaa14" }));
-            wg.appendChild(el("circle", { cx: cx.toFixed(2), cy: cy.toFixed(2), r: (rl * 0.72).toFixed(2), fill: "#fff3c2" }));
-          }
+          // 1ドットは3素子。橙は赤素子2つと黄緑素子1つの混色
+          const side = isRed ? tone.main : isNight ? "#b9b52a" : "#a8d826";
+          const lens = (x, y, r, fill) => wg.appendChild(el("circle", { cx: x.toFixed(2), cy: y.toFixed(2), r: r.toFixed(2), fill }));
+          lens(cx - dx, cy + dy * 0.45, rl, tone.main);
+          lens(cx + dx, cy + dy * 0.45, rl, side);
+          lens(cx, cy - dy, rl * 1.08, tone.main);
+          lens(cx, cy, rl * 0.72, tone.core);
         } else {
           wg.appendChild(el("circle", { cx: cx.toFixed(2), cy: cy.toFixed(2), r: (cw * 0.16).toFixed(2), fill: "#17191b" }));
         }
@@ -239,15 +239,18 @@ export const gen3TibHorizontalBoard = {
     // 黄色点滅灯レンズの縦プリズムリブ
     const ribsG = document.getElementById("yellowRibs");
     const paths = [];
-    for (let x = 352 - 53.5; x < 352 + 53.5; x += 3.2) {
-      paths.push(`M${x.toFixed(1)},133V243`);
+    for (let x = 352 - 59.5; x < 352 + 59.5; x += 3.2) {
+      paths.push(`M${x.toFixed(1)},127V249`);
     }
     ribsG.appendChild(el("path", { d: paths.join(" "), stroke: "#4a2600", "stroke-width": 0.95, opacity: 0.24, fill: "none" }));
     ribsG.appendChild(el("path", { d: paths.join(" "), transform: "translate(1.2,0)", stroke: "#fff0b8", "stroke-width": 0.55, opacity: 0.14, fill: "none" }));
 
     // フランジ六角ボルト・筐体丸頭ボルト
     const fb = document.getElementById("flangeBolts");
-    [157, 175, 201, 219, 377, 394, 417, 433].forEach((y) => addHexBolt(fb, 138, y, 3.2));
+    [109.5, 560.4].forEach((armY) => {
+      [-36, 36].forEach((dy) => addHexBolt(fb, -95, armY + dy, 5));
+      [-260, -150].forEach((x) => [-18, 18].forEach((dy) => addHexBolt(fb, x, armY + dy, 5)));
+    });
 
     const ubBolts = document.getElementById("upperBoxBolts");
     [458, 690, 922].forEach((x) => addDomedBolt(ubBolts, x, 239, 4.3));
@@ -261,12 +264,13 @@ export const gen3TibHorizontalBoard = {
     document.getElementById("mastRect").setAttribute("fill", isGray ? "url(#mastGradGray)" : "url(#mastGradBrown)");
     document.getElementById("armUpper").setAttribute("fill", isGray ? "url(#armGradGray)" : "url(#armGradBrown)");
     document.getElementById("armLower").setAttribute("fill", isGray ? "url(#armGradGray)" : "url(#armGradBrown)");
-    document.getElementById("armChipsUpper").setAttribute("opacity", isGray ? "0.2" : "1");
-    document.getElementById("armChipsLower").setAttribute("opacity", isGray ? "0.2" : "0.78");
+    document.getElementById("armLowerCap").setAttribute("fill", isGray ? "#9a9da0" : "#4f4547");
+    document.querySelectorAll("#rig-gen3 .tib-steel").forEach((n) => n.setAttribute("fill", isGray ? "#9da0a3" : "#403739"));
     document.getElementById("housingFaceRect").setAttribute("fill", isGray ? "url(#housingFaceGray)" : "url(#housingFaceBrown)");
     document.getElementById("upperBoxRect").setAttribute("fill", isGray ? "url(#upperBoxFaceGray)" : "url(#upperBoxFaceBrown)");
-    document.getElementById("housingShell").setAttribute("fill", isGray ? "#8c9299" : "#473d3f");
-    document.getElementById("visorBottom").setAttribute("fill", isGray ? "#9aa0a8" : "#655a5d");
+    document.getElementById("housingShell").setAttribute("fill", isGray ? "#adadad" : "#453b3d");
+    document.getElementById("visorSideL").setAttribute("fill", isGray ? "#18191b" : "#2a2325");
+    document.getElementById("visorSideR").setAttribute("fill", isGray ? "#131415" : "#221c1e");
     updateUpperRowPaint(isGray);
   },
 

@@ -40,7 +40,7 @@ export const SVG_DEFS = `
   <stop offset="100%" stop-color="#776f72"/>
 </linearGradient>
 
-<!-- Standard Gray (マンセルN7.0 + 黒色半艶前面) palette -->
+<!-- Standard Gray (外面 マンセルN7.0 + 前面 黒色半艶) palette。前面の色は 3Dモデルの PAINT_PALETTES.gray と同じ -->
 <linearGradient id="mastGradGray" x1="0" y1="0" x2="1" y2="0">
   <stop offset="0%" stop-color="#5c6066"/>
   <stop offset="26%" stop-color="#a2a7ad"/>
@@ -55,18 +55,18 @@ export const SVG_DEFS = `
   <stop offset="100%" stop-color="#474b52"/>
 </linearGradient>
 <linearGradient id="housingFaceGray" x1="0" y1="0" x2="0" y2="1">
-  <stop offset="0%" stop-color="#2c2f34"/>
-  <stop offset="18%" stop-color="#3a3d42"/>
-  <stop offset="75%" stop-color="#33363b"/>
-  <stop offset="100%" stop-color="#25282c"/>
+  <stop offset="0%" stop-color="#17181a"/>
+  <stop offset="18%" stop-color="#232427"/>
+  <stop offset="75%" stop-color="#1b1c1e"/>
+  <stop offset="100%" stop-color="#151618"/>
 </linearGradient>
 <linearGradient id="upperBoxFaceGray" x1="0" y1="0" x2="0" y2="1">
-  <stop offset="0%" stop-color="#44484f"/>
-  <stop offset="100%" stop-color="#31343a"/>
+  <stop offset="0%" stop-color="#2b2c2f"/>
+  <stop offset="100%" stop-color="#1e1f21"/>
 </linearGradient>
 <linearGradient id="dividerPlateGray" x1="0" y1="0" x2="0" y2="1">
-  <stop offset="0%" stop-color="#52565e"/>
-  <stop offset="100%" stop-color="#3f434a"/>
+  <stop offset="0%" stop-color="#2a2b2e"/>
+  <stop offset="100%" stop-color="#1b1c1e"/>
 </linearGradient>
 
 <linearGradient id="visorInner" x1="0" y1="0" x2="0" y2="1">
@@ -443,8 +443,8 @@ export const SVG_DEFS = `
 <filter id="dropShadow" x="-8%" y="-8%" width="118%" height="122%">
   <feDropShadow dx="0" dy="9" stdDeviation="10" flood-color="#1a1416" flood-opacity="0.24"/>
 </filter>
-<clipPath id="clip-lamp-yellow"><circle cx="352" cy="188" r="55"/></clipPath>
-<clipPath id="clip-lamp-red"><circle cx="1028" cy="188" r="55"/></clipPath>
+<clipPath id="clip-lamp-yellow"><circle cx="352" cy="188" r="61"/></clipPath>
+<clipPath id="clip-lamp-red"><circle cx="1028" cy="188" r="61"/></clipPath>
 <!-- Gen 3 Expansion: NHL5 / SIB / Graphic / BL13 Gradients & LED Dot Masks -->
 <linearGradient id="nhlBodyBrown" x1="0" y1="0" x2="0" y2="1">
   <stop offset="0%" stop-color="#5d4b46"/>

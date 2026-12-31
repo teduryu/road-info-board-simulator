@@ -38,4 +38,4 @@ GitHub Codespaces では `.devcontainer/devcontainer.json` により Python 3.12
 
 ## ライセンス
 
-ソースコードおよび自作SVG・ドキュメントは [MIT License](LICENSE) の下で公開しています。第三者フォントの取り扱いについては [`docs/FONTS.md`](docs/FONTS.md) を参照してください。
+ソースコードおよび自作SVG・ドキュメントは [MIT License](LICENSE) の下で公開しています。書体から作った `src/data/gen1-curtain-paths.js` と `src/data/spec-led-fonts.json` は、元の書体と同じ SIL Open Font License 1.1（[`licenses/`](licenses/)）に従います。第三者フォントの取り扱いについては [`docs/FONTS.md`](docs/FONTS.md) を参照してください。

@@ -133,6 +133,7 @@ export const DRIVER = {
   x: 1.4,
   eyeY: 1.2,
   fov: 24,
+  minHfov: 18,
   speedKmh: 50, // この区間の最高速度
   startZ: 120,
   stopZ: PORTAL_Z + 20, // 警報が出ているときに止まる位置（坑口の20m手前）
@@ -140,27 +141,34 @@ export const DRIVER = {
   decel: 3.0, // m/s²（ふつうのブレーキよりやや強め）
 };
 
+// 縦持ちのスマホなど幅の狭い画面では、横が切れないように引いて見せる
+// - fit: { x, width }: x を中心に width[m] が入る距離まで下がる
+// - minHfov: 横の画角[度]がこれを下回らないよう、画角のほうを広げる（運転者の目線は立つ場所を変えられないため）
 export const CAMERA_PRESETS = {
   threeQuarter: {
     label: "斜め正面",
     pos: [1.95, 5.35, 3.75],
     target: [-0.42, 5.12, -0.05],
+    fit: { x: 0, width: 2.45 },
   },
   front: {
     label: "正面",
     pos: [-0.40, 5.18, 3.85],
     target: [-0.40, 5.18, 0.0],
+    fit: { x: 0, width: 2.45 },
   },
   driver: {
     label: "運転者の目線",
     pos: [DRIVER.x, DRIVER.eyeY, 50.0],
     target: [0.9, 3.0, 0.0],
     fov: DRIVER.fov,
+    minHfov: DRIVER.minHfov,
   },
   rear: {
     label: "背面保守扉",
     pos: [-1.35, 5.55, -3.35],
     target: [-0.25, 5.10, -0.25],
+    fit: { x: 0, width: 2.5 },
   },
   louver: {
     label: "ルーバー接写",
@@ -181,6 +189,7 @@ export const CAMERA_PRESETS = {
     label: "支柱全体",
     pos: [2.25, 3.15, 7.90],
     target: [-0.60, 3.05, -0.15],
+    fit: { x: -0.4, width: 3.9 },
   },
   panel: {
     label: "機側操作盤",

@@ -4,13 +4,6 @@
 
 export const SVG_NS = "http://www.w3.org/2000/svg";
 
-/** 3色LED表示装置（赤・橙・緑）の標準発光色 */
-export const LED3_COLORS = {
-  red: "#ff3a26",
-  amber: "#ff9a18",
-  green: "#4be374",
-};
-
 /**
  * SVG要素を生成し属性を付与する
  * @param {string} tag

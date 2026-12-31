@@ -74,9 +74,6 @@ html, body {
   border-radius: 12px;
   padding: 8px;
 }
-@media (max-width: 720px) {
-  .gen-bar { grid-template-columns: 1fr; }
-}
 .gen-btn {
   appearance: none;
   text-align: left;
@@ -326,4 +323,37 @@ html, body {
 .view-3d-link:hover {
   background: rgba(245, 158, 11, 0.28);
   border-color: var(--accent-amber);
+}
+
+/*
+ * スマホ: 表示板を最初の画面に入れる
+ * 機種の切り替えは横に流れる1段の帯にし、並びを「題 → 機種 → 表示板 → 状態 → 操作 → 説明」に変える
+ */
+@media (max-width: 720px) {
+  .app-shell { padding: 12px; gap: 10px; }
+  .topbar, .title-group { display: contents; }
+  .title-group h1 { order: 0; font-size: 0.95rem; text-wrap: balance; }
+  .gen-bar { order: 1; }
+  .stage-card { order: 2; }
+  .topbar-right { order: 3; justify-content: space-between; }
+  .controls-grid { order: 4; }
+  .title-group p { order: 5; margin: 0; }
+
+  .gen-bar {
+    position: relative;
+    display: flex;
+    gap: 6px;
+    padding: 6px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .gen-bar::-webkit-scrollbar { display: none; }
+  .gen-btn { flex: 0 0 auto; min-height: 44px; justify-content: center; padding: 6px 11px; }
+  .gen-btn-title { white-space: nowrap; }
+  .gen-btn-sub { display: none; }
+}
+/* 縦持ちでは、下のボタンを押すときも表示板が見えるよう画面の上に留める */
+@media (max-width: 720px) and (orientation: portrait) {
+  .stage-card { position: sticky; top: 0; z-index: 5; }
 }

@@ -3,9 +3,13 @@
  */
 
 import { MODES } from "./core/modes.js";
+import { createCycle } from "./core/cycle.js";
 import { loadSpecLedFonts } from "./core/led-matrix.js";
 import { mountSvgDefs, mountAllRigs } from "./rigs/index.js";
 import { BOARD_LIST, BOARDS_BY_ID } from "./boards/index.js";
+
+/** 交互表示の1画面の長さの既定値。仕様書は交互表示ができることだけを定め、秒数はない */
+const DEFAULT_ALT_FRAME_PERIOD_MS = 1500;
 
 const state = {
   gen: "gen3",
@@ -23,6 +27,17 @@ function getCurrentBoard() {
 
 function getCurrentMode() {
   return MODES.find((m) => m.id === state.modeId) || MODES[0];
+}
+
+/** ボタンや状態表示に出す言葉。機種ごとの言葉があれば、板に出る内容に合わせたそちらを使う */
+function getModeLabel(board, mode) {
+  const { modeLabels } = board.meta;
+  const labels = typeof modeLabels === "function" ? modeLabels(state) : modeLabels;
+  return (labels && labels[mode.id]) || mode.label;
+}
+
+function getStatusText(board, mode) {
+  return board.meta.modeLabels ? getModeLabel(board, mode) : mode.status;
 }
 
 /**
@@ -124,7 +139,7 @@ function renderAll() {
 
   const svgTitle = document.getElementById("svgTitle");
   if (svgTitle) {
-    svgTitle.textContent = `${meta.shortName}（${mode.status}）`;
+    svgTitle.textContent = `${meta.shortName}（${getStatusText(board, mode)}）`;
   }
 
   const hasBlink = meta.hasBlinkLamp !== false;
@@ -151,9 +166,10 @@ function renderAll() {
 
   const dot = document.getElementById("statusDot");
   dot.className = "status-dot" + (mode.color === "red" ? " red" : mode.color === "off" ? " off" : "");
-  document.getElementById("statusText").textContent = `${meta.shortName}｜${mode.status}`;
+  document.getElementById("statusText").textContent = `${meta.shortName}｜${getStatusText(board, mode)}`;
 
   document.querySelectorAll(".mode-btn").forEach((btn) => {
+    btn.textContent = getModeLabel(board, MODES.find((m) => m.id === btn.dataset.id));
     btn.classList.remove("active-amber", "active-red", "active-off");
     if (btn.dataset.id === state.modeId) {
       btn.classList.add(mode.color === "red" ? "active-red" : mode.color === "off" ? "active-off" : "active-amber");
@@ -170,6 +186,21 @@ function showToast(msg, duration = 2200) {
   t.classList.add("show");
   clearTimeout(showToast._tid);
   showToast._tid = setTimeout(() => t.classList.remove("show"), duration);
+}
+
+/** スマホでは機種の切り替えが横に流れる帯になる。選んだ機種が帯の外に隠れないよう中央へ寄せる */
+function revealActiveBoardTab() {
+  const bar = document.getElementById("genSelector");
+  const btn = bar.querySelector(".gen-btn.active");
+  if (!btn || bar.scrollWidth <= bar.clientWidth) return;
+  bar.scrollTo({ left: btn.offsetLeft - (bar.clientWidth - btn.offsetWidth) / 2, behavior: "smooth" });
+}
+
+function selectBoard(boardId) {
+  state.gen = boardId;
+  restartCycles();
+  renderAll();
+  revealActiveBoardTab();
 }
 
 /**
@@ -204,10 +235,7 @@ function buildGenSelector() {
     btn.appendChild(titleSpan);
     btn.appendChild(subSpan);
 
-    btn.addEventListener("click", () => {
-      state.gen = b.id;
-      renderAll();
-    });
+    btn.addEventListener("click", () => selectBoard(b.id));
 
     btn.addEventListener("keydown", (e) => {
       const idx = buttons.indexOf(btn);
@@ -224,9 +252,8 @@ function buildGenSelector() {
       if (nextIdx !== -1) {
         e.preventDefault();
         const targetBtn = buttons[nextIdx];
-        state.gen = targetBtn.dataset.gen;
-        renderAll();
-        targetBtn.focus();
+        selectBoard(targetBtn.dataset.gen);
+        targetBtn.focus({ preventScroll: true });
       }
     });
 
@@ -246,11 +273,9 @@ function buildButtons() {
     btn.type = "button";
     btn.className = "mode-btn";
     btn.dataset.id = m.id;
-    btn.textContent = m.label;
     btn.addEventListener("click", () => {
       state.modeId = m.id;
-      state.frameIdx = 0;
-      state.lampPhase = true;
+      restartCycles();
       renderAll();
     });
     groups[m.group].appendChild(btn);
@@ -291,34 +316,40 @@ function wireSvgExport() {
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast(`SVGを書き出しました（${board.meta.shortName}・${mode.label}）`);
+    showToast(`SVGを書き出しました（${board.meta.shortName}・${getModeLabel(board, mode)}）`);
   });
 }
 
-function startTimers() {
-  let lastBlinkTs = performance.now();
-  setInterval(() => {
-    if (state.blinkMode !== "on") return;
-    const board = getCurrentBoard();
-    if (board.meta.hasBlinkLamp === false) return;
-    const now = performance.now();
-    const halfPeriod = board.meta.blinkHalfPeriodMs ?? 375;
-    if (now - lastBlinkTs >= halfPeriod) {
-      lastBlinkTs = now;
-      state.lampPhase = !state.lampPhase;
-      updateLamps();
-    }
-  }, 60);
+const blinkCycle = createCycle(() => {
+  const { meta } = getCurrentBoard();
+  return state.blinkMode === "on" && meta.hasBlinkLamp !== false ? meta.blinkHalfPeriodMs ?? 375 : 0;
+}, (step) => {
+  state.lampPhase = step % 2 === 0;
+  updateLamps();
+});
 
-  setInterval(() => {
-    const board = getCurrentBoard();
-    if (!board.meta.supportsAltFrames || typeof board.renderFrame !== "function") return;
-    const mode = getCurrentMode();
-    if (mode.frames.length > 1) {
-      state.frameIdx = (state.frameIdx + 1) % mode.frames.length;
-      board.renderFrame(mode, state);
-    }
-  }, 1500);
+/** いまの機種が交互表示で切り替える画面の数。交互表示のない機種は1 */
+function getFrameCount(board, mode) {
+  if (typeof board.frameCount === "function") return board.frameCount(mode);
+  return board.meta.supportsAltFrames ? mode.frames.length : 1;
+}
+
+const frameCycle = createCycle(() => {
+  const board = getCurrentBoard();
+  return getFrameCount(board, getCurrentMode()) > 1 ? board.meta.altFramePeriodMs ?? DEFAULT_ALT_FRAME_PERIOD_MS : 0;
+}, (step) => {
+  const board = getCurrentBoard();
+  const mode = getCurrentMode();
+  state.frameIdx = step % getFrameCount(board, mode);
+  board.renderFrame(mode, state);
+});
+
+/** 機種、表示、点滅の設定を切り替えた瞬間を起点に、点滅と交互表示を数え直す */
+function restartCycles() {
+  state.lampPhase = true;
+  state.frameIdx = 0;
+  blinkCycle.restart();
+  frameCycle.restart();
 }
 
 async function boot() {
@@ -332,19 +363,22 @@ async function boot() {
   buildGenSelector();
   buildButtons();
 
-  wireSegControl("blinkToggle", (v) => { state.blinkMode = v; state.lampPhase = true; updateLamps(); });
+  wireSegControl("blinkToggle", (v) => { state.blinkMode = v; restartCycles(); updateLamps(); });
   wireSegControl("timeToggle", (v) => { state.timeMode = v; renderAll(); });
   wireSegControl("paintToggle", (v) => { state.paintMode = v; renderAll(); });
   wireSvgExport();
 
   window.addEventListener("hashchange", () => {
     applyStateFromHash();
+    restartCycles();
     renderAll();
+    revealActiveBoardTab();
   });
 
   await Promise.all([loadSpecLedFonts(), loadOptionalLocalFonts()]);
+  restartCycles();
   renderAll();
-  startTimers();
+  revealActiveBoardTab();
 }
 
 boot().catch((err) => {

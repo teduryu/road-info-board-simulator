@@ -15,6 +15,8 @@
 │   ├── main.js                 # エントリポイント（動的タブ生成・URLハッシュ同期・WAI-ARIAキーボード操作・状態管理・SVG書き出し）
 │   ├── core/
 │   │   ├── svg.js              # SVG要素生成・ボルト・門型トラス共通ヘルパー
+│   │   ├── cycle.js            # 点滅・交互表示の時計（起点からの経過時間で数え、毎分の回数がずれない）
+│   │   ├── led-luminance.js    # LEDの昼夜の輝度（仕様値）と、2Dで描く色。3D の led-optics.js も同じ値を使う
 │   │   ├── led-matrix.js       # spec-led-fonts.json の読込・LED Canvas描画キャッシュ
 │   │   └── modes.js            # 全機種共通の11シナリオ定義（MODES）
 │   ├── rigs/                   # 共通SVG <defs> と標識ごとのSVGリグ定義
@@ -29,7 +31,7 @@
 │   │   └── gen3-bl13.js
 │   ├── data/
 │   │   ├── glyphs-15x13.js     # TIB/SIB共通 15×13ドット字形（UPPER_GLYPHS / LOWER_GLYPHS）
-│   │   ├── gen1-nar-paths.js   # 第1世代字幕用 ナールDBアウトラインパス
+│   │   ├── gen1-curtain-paths.js # 第1世代字幕用 丸ゴシックの輪郭（M PLUS Rounded 1c・OFL）
 │   │   ├── gen2-bulb-glyphs.js # 第2世代電光式用 15×13文字・15×21ルートマーク
 │   │   └── spec-led-fonts.json # NHL5/BL13/図形情報板用 事前生成1bitドットフォント
 │   └── boards/                 # 標識ごとの独立ロジックモジュール
@@ -44,6 +46,7 @@
 │       │   ├── toyota-jct.js   # NEXCO 豊田JCT 2km手前 実機描画
 │       │   └── shutoko.js      # 首都高 C1/C2公式 全路線網描画
 │       └── gen3-bl13.js
+├── licenses/                   # 元にした書体のライセンス（SIL Open Font License 1.1）
 ├── docs/                       # 仕様・設計・出典ドキュメント
 └── scripts/                    # ドットフォント生成・ローカルフォント導入スクリプト
 ```
@@ -55,11 +58,12 @@
 | プロパティ / メソッド | 必須 | 役割 |
 | :--- | :---: | :--- |
 | `id` | 必須 | 機種ID（`src/rigs/` の `#rig-<id>` およびURLハッシュと一致） |
-| `meta` | 必須 | タブ表示用（`tabTag` / `tabTitle` / `tabSub`）・UI説明文・セクションラベル・塗装/仕様切替タイトル（`paintTitle`）・切替ボタン名・点滅灯有無（`hasBlinkLamp`）・点滅半周期（`blinkHalfPeriodMs`）・交互表示対応（`supportsAltFrames`）・出典パス（`docPath`） |
+| `meta` | 必須 | タブ表示用（`tabTag` / `tabTitle` / `tabSub`）・UI説明文・セクションラベル・塗装/仕様切替タイトル（`paintTitle`）・切替ボタン名・点滅灯有無（`hasBlinkLamp`）・点滅半周期（`blinkHalfPeriodMs`）・交互表示対応（`supportsAltFrames`、1画面の長さ `altFramePeriodMs`）・ボタンの言葉（`modeLabels`。板に出る内容に合わせる）・出典パス（`docPath`） |
 | `init()` | 任意 | 起動時1回限りの静的SVG部品（ボルト・レンズリブ・門型トラス・固定LEDソケット等）の構築 |
 | `updatePaint(isGray)` | 任意 | 表示中機種の筐体・支柱塗装バリアント切替 |
 | `render(mode, state)` | 必須 | 現在のシナリオ `mode` と状態 `state` に応じた盤面描画 |
-| `renderFrame(mode, state)` | 任意 | 交互表示（1.5秒周期）でフレームのみを再描画する軽量フック |
+| `frameCount(mode)` | 任意 | 交互表示の画面の数。省くと `supportsAltFrames` の機種だけ `mode.frames` の数 |
+| `renderFrame(mode, state)` | 任意 | 交互表示（既定1.5秒周期）でフレームのみを再描画する軽量フック |
 | `updateLamps(mode, state)` | 任意 | 点滅灯・事故`×`マーク等の位相更新（DOM再構築を伴わない軽量更新） |
 
 ## URLハッシュ共有とキーボード操作

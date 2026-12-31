@@ -60,12 +60,38 @@ export function createCameraController({
     TWO: THREE.TOUCH.DOLLY_PAN,
   };
 
-  const initP = presets[initialPreset] || Object.values(presets)[0];
-  camera.position.set(...initP.pos);
-  controls.target.set(...initP.target);
-  camera.fov = initP.fov || DEFAULT_FOV;
+  /** 横の画角が minHfov を下回らない縦の画角 */
+  function widenFov(fov, minHfov = 0) {
+    const need = Math.atan(Math.tan(THREE.MathUtils.degToRad(minHfov / 2)) / camera.aspect) * 2;
+    return Math.max(fov, THREE.MathUtils.radToDeg(need));
+  }
+
+  /** いまの画面の縦横比に合わせた、視点の位置・注視点・画角 */
+  function framePreset(p) {
+    const fov = widenFov(p.fov || DEFAULT_FOV, p.minHfov);
+    const pos = new THREE.Vector3(...p.pos);
+    const target = new THREE.Vector3(...p.target);
+    if (p.fit) {
+      const offset = pos.clone().sub(target);
+      const visibleW = 2 * offset.length() * Math.tan(THREE.MathUtils.degToRad(fov / 2)) * camera.aspect;
+      const scale = p.fit.width / visibleW;
+      if (scale > 1) {
+        target.x = p.fit.x;
+        pos.copy(target).addScaledVector(offset, scale);
+      }
+    }
+    return { pos, target, fov };
+  }
+
+  const initP = framePreset(presets[initialPreset] || Object.values(presets)[0]);
+  camera.position.copy(initP.pos);
+  controls.target.copy(initP.target);
+  camera.fov = initP.fov;
   camera.updateProjectionMatrix();
   controls.update();
+
+  // 選んだ視点のまま動かしていない間だけ、その名前を持つ（画面の向きが変わったときに合わせ直すため）
+  let heldPreset = initialPreset;
 
   const setFov = (fov) => {
     if (Math.abs(camera.fov - fov) < 1e-3) return;
@@ -89,6 +115,10 @@ export function createCameraController({
     if (onDirty) onDirty();
   };
 
+  const releasePreset = () => {
+    heldPreset = null;
+  };
+
   function startTransition(endPos, endTarget, duration = 0.55, endFov = camera.fov) {
     stopDrive();
     camAnim = {
@@ -109,22 +139,23 @@ export function createCameraController({
     if (!p) return;
     if (onPresetChange) onPresetChange(presetKey);
     stopDrive();
+    heldPreset = presetKey;
+    const framed = framePreset(p);
     if (instant) {
       camAnim = null;
-      setFov(p.fov || DEFAULT_FOV);
-      camera.position.set(...p.pos);
-      controls.target.set(...p.target);
+      setFov(framed.fov);
+      camera.position.copy(framed.pos);
+      controls.target.copy(framed.target);
       controls.update();
       notifyDirty();
       return;
     }
-    const endPos = new THREE.Vector3(...p.pos);
     startTransition(
-      endPos,
-      new THREE.Vector3(...p.target),
+      framed.pos,
+      framed.target,
       // 坑口と表示板のように離れた視点どうしは、少し長くかけて移る
-      THREE.MathUtils.clamp(camera.position.distanceTo(endPos) / 55, 0.58, 1.6),
-      p.fov || DEFAULT_FOV
+      THREE.MathUtils.clamp(camera.position.distanceTo(framed.pos) / 55, 0.58, 1.6),
+      framed.fov
     );
   }
 
@@ -163,6 +194,7 @@ export function createCameraController({
 
   controls.addEventListener("start", () => {
     camAnim = null;
+    releasePreset();
     stopDrive();
     notifyDirty();
   });
@@ -209,6 +241,7 @@ export function createCameraController({
       nextPos.y = Math.max(GROUND_MIN_Y, nextPos.y);
 
       spawnFocusRipple(e.clientX, e.clientY);
+      releasePreset();
       startTransition(nextPos, hitPoint, 0.48);
     } else {
       moveToPreset(initialPreset, false);
@@ -249,6 +282,7 @@ export function createCameraController({
       e.preventDefault();
       camAnim = null;
       stopDrive();
+      releasePreset();
       heldKeys.add(e.code);
       notifyDirty();
     }
@@ -272,12 +306,13 @@ export function createCameraController({
   }
 
   /** 運転者の目線で startZ から走る。shouldStop() が真になれば stopZ、ならなければ endZ で止まる */
-  function startDrive({ x, eyeY, startZ, stopZ, endZ, speedKmh, decel, fov, shouldStop, onEnd }) {
+  function startDrive({ x, eyeY, startZ, stopZ, endZ, speedKmh, decel, fov, minHfov, shouldStop, onEnd }) {
     camAnim = null;
     stopDrive();
+    releasePreset();
     const cruise = speedKmh / 3.6;
-    drive = { x, eyeY, z: startZ, stopZ, endZ, cruise, speed: cruise, decel, shouldStop, mustStop: false, onEnd };
-    setFov(fov || DEFAULT_FOV);
+    drive = { x, eyeY, z: startZ, stopZ, endZ, cruise, speed: cruise, decel, fov: fov || DEFAULT_FOV, minHfov, shouldStop, mustStop: false, onEnd };
+    setFov(widenFov(drive.fov, minHfov));
     placeDriver(startZ);
     controls.update();
     notifyDirty();
@@ -376,6 +411,11 @@ export function createCameraController({
     startDrive,
     stopDrive,
     getDrive: () => (drive ? { z: drive.z, speed: drive.speed } : null),
+    /** 画面の大きさや向きが変わったとき、縦横比に合わせ直す */
+    handleResize() {
+      if (drive) setFov(widenFov(drive.fov, drive.minHfov));
+      else if (heldPreset) moveToPreset(heldPreset, true);
+    },
     setFocusObjects(objs) {
       focusObjects = objs || [];
     },

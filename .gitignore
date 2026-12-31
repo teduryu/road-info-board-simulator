@@ -12,3 +12,6 @@ __pycache__/
 *.pyc
 .DS_Store
 shots/
+
+# LED字形の確認用画像
+scripts/out_led_fonts/
