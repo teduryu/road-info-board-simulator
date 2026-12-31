@@ -15,6 +15,8 @@
 │   ├── main.js                 # エントリポイント（動的タブ生成・URLハッシュ同期・WAI-ARIAキーボード操作・状態管理・SVG書き出し）
 │   ├── core/
 │   │   ├── svg.js              # SVG要素生成・ボルト・門型トラス共通ヘルパー
+│   │   ├── alarm.js            # 警報の一連の動き（通報 → 表示と警報音 → 自動停止 → 消滅）。2D・3D共用
+│   │   ├── night.js            # 夜に、光っていない部品だけを暗くする
 │   │   ├── cycle.js            # 点滅・交互表示の時計（起点からの経過時間で数え、毎分の回数がずれない）
 │   │   ├── led-luminance.js    # LEDの昼夜の輝度（仕様値）と、2Dで描く色。3D の led-optics.js も同じ値を使う
 │   │   ├── led-matrix.js       # spec-led-fonts.json の読込・LED Canvas描画キャッシュ
@@ -58,7 +60,7 @@
 | プロパティ / メソッド | 必須 | 役割 |
 | :--- | :---: | :--- |
 | `id` | 必須 | 機種ID（`src/rigs/` の `#rig-<id>` およびURLハッシュと一致） |
-| `meta` | 必須 | タブ表示用（`tabTag` / `tabTitle` / `tabSub`）・UI説明文・セクションラベル・塗装/仕様切替タイトル（`paintTitle`）・切替ボタン名・点滅灯有無（`hasBlinkLamp`）・点滅半周期（`blinkHalfPeriodMs`）・交互表示対応（`supportsAltFrames`、1画面の長さ `altFramePeriodMs`）・ボタンの言葉（`modeLabels`。板に出る内容に合わせる）・出典パス（`docPath`） |
+| `meta` | 必須 | タブ表示用（`tabTag` / `tabTitle` / `tabSub`）・UI説明文・セクションラベル・塗装/仕様切替タイトル（`paintTitle`）・切替ボタン名・点滅灯有無（`hasBlinkLamp`）・点滅半周期（`blinkHalfPeriodMs`）・交互表示対応（`supportsAltFrames`、1画面の長さ `altFramePeriodMs`）・警報の流れ（`hasAlarmFlow`）・大きさの比較図に使う外形（`size`、mm）・ボタンの言葉（`modeLabels`。板に出る内容に合わせる）・出典パス（`docPath`） |
 | `init()` | 任意 | 起動時1回限りの静的SVG部品（ボルト・レンズリブ・門型トラス・固定LEDソケット等）の構築 |
 | `updatePaint(isGray)` | 任意 | 表示中機種の筐体・支柱塗装バリアント切替 |
 | `render(mode, state)` | 必須 | 現在のシナリオ `mode` と状態 `state` に応じた盤面描画 |
@@ -88,6 +90,7 @@
 ### 2. 新しい標識（第8機種以降）を追加する
 `index.html` を編集する必要はありません。
 
+1. `src/core/night.js` の `RIG_PARTS` に、光る部品のセレクターを足す（夜に暗くしない部分）。
 1. `src/rigs/<new-id>.js` に `<g id="rig-<new-id>" style="display:none">...</g>` をエクスポートし、`src/rigs/index.js` の `RIG_SVGS` に登録する。
 2. `src/boards/<new-id>.js` を作成し、`meta.tabTag` / `tabTitle` / `tabSub` を含む共通インターフェースに沿ってエクスポートし、`src/boards/index.js` の `BOARD_LIST` に追加する。
 3. `docs/boards/<new-id>.md` を作成し、`docs/SPECIFICATIONS.md`・`docs/README.md`・`README.md` の一覧へ追記する。

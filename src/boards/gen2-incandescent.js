@@ -49,6 +49,7 @@ export const gen2IncandescentBoard = {
       toketsu: "路面凍結 スリップ注意",
       teiden: "濃霧 徐行",
     },
+    size: { w: 8000, h: 850, color: "#17181b" },
     docPath: "docs/boards/gen2-incandescent.md",
   },
 

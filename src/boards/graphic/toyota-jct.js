@@ -4,6 +4,7 @@
  */
 
 import { ledTone } from "../../core/led-luminance.js";
+import { createNightLayers } from "../../core/night.js";
 import { el } from "../../core/svg.js";
 import { appendCachedLedImage, stampSpecGlyph } from "../../core/led-matrix.js";
 
@@ -13,7 +14,8 @@ const HW_EN = "'Arial Narrow','Helvetica Neue',Inter,sans-serif";
 /**
  * モードA: 名古屋電機工業 豊田JCT 2km手前 実機写真（01-01-11.jpg）再現
  */
-export function renderToyotaJct(root, sc, blinkOn, isNight) {
+export function renderToyotaJct(mount, sc, blinkOn, isNight) {
+  const { body: root, lit } = createNightLayers(mount, isNight);
   // 盤面 W7,000×H6,000 → 490×420px (x=345..835, y=54..474)
   root.appendChild(el("rect", { x: 343, y: 52, width: 494, height: 424, rx: 12, fill: "#054f3a", stroke: "#033829", "stroke-width": 1.4 }));
   root.appendChild(el("rect", { x: 345, y: 54, width: 490, height: 420, rx: 10, fill: "url(#geomGreenGrad)", stroke: "#28a682", "stroke-width": 1.0 }));
@@ -91,8 +93,8 @@ export function renderToyotaJct(root, sc, blinkOn, isNight) {
   const drawLedBand = (d, colKey) => {
     if (!colKey || colKey === "off") return;
     const tone = ledTone(colKey, isNight);
-    routeG.appendChild(el("path", { d, fill: "none", stroke: tone.main, "stroke-width": 8.4, "stroke-linejoin": "round", "stroke-linecap": "butt", filter: "url(#ledGlowSoft)" }));
-    routeG.appendChild(el("path", { d, fill: "none", stroke: tone.core, "stroke-width": 2.4, "stroke-linejoin": "round", "stroke-linecap": "butt", opacity: "0.55" }));
+    lit.appendChild(el("path", { d, fill: "none", stroke: tone.main, "stroke-width": 8.4, "stroke-linejoin": "round", "stroke-linecap": "butt", filter: "url(#ledGlowSoft)" }));
+    lit.appendChild(el("path", { d, fill: "none", stroke: tone.core, "stroke-width": 2.4, "stroke-linejoin": "round", "stroke-linecap": "butt", opacity: "0.55" }));
   };
   drawLedBand(shinLower, sc.t2 ? sc.t2[1] : sc.shintomei);
   drawLedBand(shinUpper, sc.t1 ? sc.t1[1] : sc.shintomei);
@@ -100,8 +102,8 @@ export function renderToyotaJct(root, sc, blinkOn, isNight) {
   drawLedBand(tomeiUpper, sc.t3 ? sc.t3[1] : sc.tomei);
 
   // LEDユニット継目ライン
-  routeG.appendChild(el("path", { d: shinPath, fill: "none", stroke: "rgba(0,0,0,0.22)", "stroke-width": 8.6, "stroke-dasharray": "1 11", "stroke-linejoin": "round" }));
-  routeG.appendChild(el("path", { d: tomeiPath, fill: "none", stroke: "rgba(0,0,0,0.22)", "stroke-width": 8.6, "stroke-dasharray": "1 11" }));
+  lit.appendChild(el("path", { d: shinPath, fill: "none", stroke: "rgba(0,0,0,0.22)", "stroke-width": 8.6, "stroke-dasharray": "1 11", "stroke-linejoin": "round" }));
+  lit.appendChild(el("path", { d: tomeiPath, fill: "none", stroke: "rgba(0,0,0,0.22)", "stroke-width": 8.6, "stroke-dasharray": "1 11" }));
 
   if (sc.closure) {
     const red = ledTone("red", isNight).main;
@@ -109,7 +111,7 @@ export function renderToyotaJct(root, sc, blinkOn, isNight) {
     blinkG.appendChild(el("circle", { cx: 514, cy: 240, r: 13, fill: "#181c20", stroke: red, "stroke-width": 2.2 }));
     blinkG.appendChild(el("line", { x1: 506, y1: 232, x2: 522, y2: 248, stroke: red, "stroke-width": 3.8, "stroke-linecap": "round" }));
     blinkG.appendChild(el("line", { x1: 522, y1: 232, x2: 506, y2: 248, stroke: red, "stroke-width": 3.8, "stroke-linecap": "round" }));
-    routeG.appendChild(blinkG);
+    lit.appendChild(blinkG);
   }
   root.appendChild(routeG);
 
@@ -138,7 +140,7 @@ export function renderToyotaJct(root, sc, blinkOn, isNight) {
     if (valTuple[0]) {
       const [text, colKey] = valTuple;
       const cKey = `geom_nx_${text}_${colKey}_${isNight}`;
-      appendCachedLedImage(root, cKey, x + 2, y + 2, 108, 30, 160, 48, 3, (ctx, px) => {
+      appendCachedLedImage(lit, cKey, x + 2, y + 2, 108, 30, 160, 48, 3, (ctx, px) => {
         const chars = Array.from(text);
         const isKanjiOnly = chars.every((ch) => ch !== "分" && !/[0-9]/.test(ch));
         const specs = chars.map((ch) => {

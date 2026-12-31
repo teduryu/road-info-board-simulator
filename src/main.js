@@ -3,7 +3,9 @@
  */
 
 import { MODES } from "./core/modes.js";
+import { createAlarmController, describeAlarmPhase } from "./core/alarm.js";
 import { createCycle } from "./core/cycle.js";
+import { applyNight, markUnlitParts } from "./core/night.js";
 import { loadSpecLedFonts } from "./core/led-matrix.js";
 import { mountSvgDefs, mountAllRigs } from "./rigs/index.js";
 import { BOARD_LIST, BOARDS_BY_ID } from "./boards/index.js";
@@ -29,6 +31,16 @@ function getCurrentMode() {
   return MODES.find((m) => m.id === state.modeId) || MODES[0];
 }
 
+/** その機種で選べるシナリオか。自分の文面を持つ機種には、トンネル用のシナリオを出さない */
+function isModeAvailable(board, mode) {
+  return !(mode.tunnelOnly && board.meta.modeLabels);
+}
+
+/** 選んでいた機種にしかないシナリオのまま、ほかの機種へ移らないようにする */
+function ensureModeAvailable() {
+  if (!isModeAvailable(getCurrentBoard(), getCurrentMode())) state.modeId = "sagyo";
+}
+
 /** ボタンや状態表示に出す言葉。機種ごとの言葉があれば、板に出る内容に合わせたそちらを使う */
 function getModeLabel(board, mode) {
   const { modeLabels } = board.meta;
@@ -37,6 +49,8 @@ function getModeLabel(board, mode) {
 }
 
 function getStatusText(board, mode) {
+  const alarmText = board.meta.hasAlarmFlow && describeAlarmPhase(alarm.getPhase(), mode);
+  if (alarmText) return alarmText;
   return board.meta.modeLabels ? getModeLabel(board, mode) : mode.status;
 }
 
@@ -109,6 +123,7 @@ function updateThemeAndPaint(board) {
   if (typeof board.updatePaint === "function") {
     board.updatePaint(isGray);
   }
+  applyNight(board.id, isNight);
 }
 
 function updateLamps() {
@@ -168,8 +183,17 @@ function renderAll() {
   dot.className = "status-dot" + (mode.color === "red" ? " red" : mode.color === "off" ? " off" : "");
   document.getElementById("statusText").textContent = `${meta.shortName}｜${getStatusText(board, mode)}`;
 
-  document.querySelectorAll(".mode-btn").forEach((btn) => {
-    btn.textContent = getModeLabel(board, MODES.find((m) => m.id === btn.dataset.id));
+  document.getElementById("alarmFlow").hidden = !meta.hasAlarmFlow;
+  document.getElementById("soundRow").hidden = !meta.hasAlarmFlow;
+  document.querySelectorAll(".size-item").forEach((n) => {
+    n.classList.toggle("active", n.dataset.gen === state.gen);
+    n.setAttribute("aria-pressed", n.dataset.gen === state.gen ? "true" : "false");
+  });
+
+  document.querySelectorAll(".mode-btn[data-id]").forEach((btn) => {
+    const btnMode = MODES.find((m) => m.id === btn.dataset.id);
+    btn.textContent = getModeLabel(board, btnMode);
+    btn.hidden = !isModeAvailable(board, btnMode);
     btn.classList.remove("active-amber", "active-red", "active-off");
     if (btn.dataset.id === state.modeId) {
       btn.classList.add(mode.color === "red" ? "active-red" : mode.color === "off" ? "active-off" : "active-amber");
@@ -197,7 +221,9 @@ function revealActiveBoardTab() {
 }
 
 function selectBoard(boardId) {
+  if (boardId !== state.gen) alarm.clear();
   state.gen = boardId;
+  ensureModeAvailable();
   restartCycles();
   renderAll();
   revealActiveBoardTab();
@@ -276,6 +302,8 @@ function buildButtons() {
     btn.addEventListener("click", () => {
       state.modeId = m.id;
       restartCycles();
+      if (getCurrentBoard().meta.hasAlarmFlow && m.color === "red") alarm.raise();
+      else alarm.clear();
       renderAll();
     });
     groups[m.group].appendChild(btn);
@@ -352,24 +380,95 @@ function restartCycles() {
   frameCycle.restart();
 }
 
+/** 警報の一連の動き（トンネル用の表示板だけ）。坑内の表示灯は2Dには描かれないため、状態の文字で伝える */
+const SPEAKER_DISTANCE_M = 10;
+let alarmTimer = null;
+const alarm = createAlarmController({
+  showMode: (modeId) => {
+    state.modeId = modeId;
+    restartCycles();
+  },
+  setTunnelLamps: () => {},
+  onPhase: (phase) => {
+    clearInterval(alarmTimer);
+    if (phase === "reported" || phase === "alarming") {
+      let last = performance.now();
+      alarmTimer = setInterval(() => {
+        const now = performance.now();
+        const dt = (now - last) / 1000;
+        last = now;
+        if (!document.hidden) alarm.update(Math.min(1.5, dt), SPEAKER_DISTANCE_M);
+      }, 100);
+    }
+    renderAll();
+  },
+});
+
+function wireAlarmFlow() {
+  document.getElementById("reportBtn").addEventListener("click", () => {
+    // すでに警報が出ていたら、消してから通報をやり直す
+    if (getCurrentMode().color === "red") {
+      state.modeId = "off";
+      restartCycles();
+    }
+    alarm.report();
+  });
+  wireSegControl("soundToggle", (v) => alarm.setSound(v === "on"));
+  document.addEventListener("visibilitychange", () => alarm.setSuspended(document.hidden));
+}
+
+/** 各機種の箱を同じ縮尺で並べる（幅と高さはCSSの --w / --h に mm で渡す） */
+function buildSizeChart() {
+  const row = document.getElementById("sizeChart");
+  BOARD_LIST.forEach((b) => {
+    const { size, tabTitle, tabTag } = b.meta;
+    if (!size) return;
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "size-item";
+    btn.dataset.gen = b.id;
+    btn.title = tabTitle;
+    btn.style.setProperty("--w", size.w);
+    btn.style.setProperty("--h", size.h);
+    const box = document.createElement("span");
+    box.className = "size-box";
+    box.style.background = size.color;
+    const name = document.createElement("span");
+    name.className = "size-name";
+    name.textContent = tabTag;
+    const dims = document.createElement("span");
+    dims.className = "size-dims";
+    dims.textContent = `${(size.w / 1000).toFixed(2)}×${(size.h / 1000).toFixed(2)}m${size.note ? `（${size.note}）` : ""}`;
+    btn.append(box, name, dims);
+    btn.addEventListener("click", () => selectBoard(b.id));
+    row.appendChild(btn);
+  });
+}
+
 async function boot() {
   mountSvgDefs(document.getElementById("svgDefsMount"));
   mountAllRigs(document.getElementById("rigsMount"));
   BOARD_LIST.forEach((b) => {
     if (typeof b.init === "function") b.init();
+    markUnlitParts(b.id);
   });
 
   applyStateFromHash();
+  ensureModeAvailable();
   buildGenSelector();
   buildButtons();
+  buildSizeChart();
 
   wireSegControl("blinkToggle", (v) => { state.blinkMode = v; restartCycles(); updateLamps(); });
   wireSegControl("timeToggle", (v) => { state.timeMode = v; renderAll(); });
   wireSegControl("paintToggle", (v) => { state.paintMode = v; renderAll(); });
   wireSvgExport();
+  wireAlarmFlow();
 
   window.addEventListener("hashchange", () => {
+    alarm.clear();
     applyStateFromHash();
+    ensureModeAvailable();
     restartCycles();
     renderAll();
     revealActiveBoardTab();

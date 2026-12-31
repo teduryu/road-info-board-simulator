@@ -2,9 +2,10 @@
  * 第3世代 縦型トンネル情報板（補助警報表示板 SIB・坑口用）
  * 根拠資料: docs/boards/gen3-sib-vertical.md
  * - 国土交通省「道路トンネル非常用設備 機器仕様書」（令和3年3月）＋名古屋電機工業・星和電機実機
- * - W600×H2,700×D250mm、15×13ドット×縦4文字（30mmピッチ、3文字時は上詰め）、赤/黄2灯（80回/分）
+ * - W600×H2,700×D250mm（名古屋電機工業の公表寸法。仕様書に外形の数値はない）、15×13ドット×縦4文字（30mmピッチ、3文字時は上詰め）、赤/黄2灯（80回/分）
  */
 
+import { dimUnlitLamp } from "../core/night.js";
 import { ledTone } from "../core/led-luminance.js";
 import { el } from "../core/svg.js";
 import { LOWER_GLYPHS } from "../data/glyphs-15x13.js";
@@ -76,6 +77,8 @@ export const gen3SibVerticalBoard = {
     paintGray: "標準N7.0柱",
     blinkHalfPeriodMs: 375, // 80回/分
     supportsAltFrames: true,
+    hasAlarmFlow: true,
+    size: { w: 600, h: 2700, color: "#1b1f25" },
     docPath: "docs/boards/gen3-sib-vertical.md",
   },
 
@@ -99,5 +102,8 @@ export const gen3SibVerticalBoard = {
     const yelLit = mode.color === "amber" && activeOn;
     document.getElementById("sibLampRed").setAttribute("fill", redLit ? "url(#sibRedLit)" : "url(#sibRedOff)");
     document.getElementById("sibLampYellow").setAttribute("fill", yelLit ? "url(#sibYellowLit)" : "url(#sibYellowOff)");
+    const isNight = state.timeMode === "night";
+    dimUnlitLamp("sib-lamp-red", isNight, redLit);
+    dimUnlitLamp("sib-lamp-yellow", isNight, yelLit);
   },
 };

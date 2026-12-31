@@ -2,9 +2,11 @@
  * 第3世代 横型トンネル警報表示板（TIB）
  * 根拠資料: docs/boards/gen3-tib-horizontal.md
  * - 国土交通省「道路トンネル非常用設備 機器仕様書」（令和3年3月）＋実機写真13文字ドットトレース
- * - 上段「トンネル内」6×5固定LED、下段15×13ドット×4窓、赤/黄白熱電球式点滅灯（80回/分）
+ * - 上段「トンネル内」6×5固定LED、下段15×13ドット×4窓、点滅灯（80回/分）
+ * - 点滅灯を白熱電球式としているのは初期型の実機に合わせたもの。今の仕様書（令和3年3月）は LED式
  */
 
+import { dimUnlitLamp } from "../core/night.js";
 import { ledTone } from "../core/led-luminance.js";
 import { el, addDomedBolt, addHexBolt } from "../core/svg.js";
 import { UPPER_GLYPHS, LOWER_GLYPHS } from "../data/glyphs-15x13.js";
@@ -221,7 +223,7 @@ export const gen3TibHorizontalBoard = {
     tabTag: "第3世代・TIB",
     tabTitle: "横型トンネル警報表示板",
     tabSub: "実機写真トレース ／ 上段6×5固定LED・下段15×13格子4窓・白熱点滅灯",
-    subtitle: "第3世代初期型・横型トンネル警報表示板（実機13文字ドットトレース：上段6×5固定LED／下段15×13格子4窓／白熱電球式点滅灯）",
+    subtitle: "第3世代初期型・横型トンネル警報表示板（実機13文字ドットトレース：上段6×5固定LED／下段15×13格子4窓／白熱電球式点滅灯。今の仕様書ではLED式）",
     alarmLabel: "警報表示（赤色LED・右 赤ランプ点滅）",
     auxLabel: "補助表示（橙色LED・左 黄ランプ点滅）",
     blinkTitle: "点滅灯（国交省規格 80回/分）",
@@ -229,6 +231,8 @@ export const gen3TibHorizontalBoard = {
     paintGray: "標準N7.0",
     blinkHalfPeriodMs: 375, // 80回/分
     supportsAltFrames: true,
+    hasAlarmFlow: true,
+    size: { w: 2100, h: 1100, color: "#4a4042" },
     docPath: "docs/boards/gen3-tib-horizontal.md",
   },
 
@@ -269,6 +273,7 @@ export const gen3TibHorizontalBoard = {
     document.getElementById("housingFaceRect").setAttribute("fill", isGray ? "url(#housingFaceGray)" : "url(#housingFaceBrown)");
     document.getElementById("upperBoxRect").setAttribute("fill", isGray ? "url(#upperBoxFaceGray)" : "url(#upperBoxFaceBrown)");
     document.getElementById("housingShell").setAttribute("fill", isGray ? "#adadad" : "#453b3d");
+    document.getElementById("visorTop").setAttribute("fill", isGray ? "#131416" : "url(#visorInner)");
     document.getElementById("visorSideL").setAttribute("fill", isGray ? "#18191b" : "#2a2325");
     document.getElementById("visorSideR").setAttribute("fill", isGray ? "#131415" : "#221c1e");
     updateUpperRowPaint(isGray);
@@ -293,5 +298,8 @@ export const gen3TibHorizontalBoard = {
     document.getElementById("yellowFilament").setAttribute("opacity", yellowLit ? "1" : "0");
     document.getElementById("lampRedGlass").setAttribute("fill", redLit ? "url(#grad-lamp-red-lit)" : "url(#grad-lamp-red-off)");
     document.getElementById("redFilament").setAttribute("opacity", redLit ? "1" : "0");
+    const isNight = state.timeMode === "night";
+    dimUnlitLamp("lamp-yellow", isNight, yellowLit);
+    dimUnlitLamp("lamp-red", isNight, redLit);
   },
 };

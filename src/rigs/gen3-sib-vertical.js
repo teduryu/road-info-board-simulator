@@ -13,6 +13,7 @@ export const RIG_SVG = `
           <rect id="sibLampBox" x="492" y="54" width="64" height="132" rx="3" fill="#181b20" stroke="#0d0f12" stroke-width="1.5"/>
           <rect x="496" y="58" width="56" height="124" rx="2" fill="#101216" stroke="#2d323a" stroke-width="0.9"/>
           <!-- Top Red LED Lamp (with concentric LED matrix & upper sun-visor hood) -->
+          <g id="sib-lamp-red">
           <circle cx="524" cy="89" r="24.5" fill="#090a0c" stroke="#323842" stroke-width="1.2"/>
           <circle id="sibLampRed" cx="524" cy="89" r="22" fill="url(#sibRedOff)"/>
           <g id="sibLampRedDots" pointer-events="none" opacity="0.45">
@@ -21,6 +22,8 @@ export const RIG_SVG = `
             <circle cx="524" cy="89" r="4.5" fill="none" stroke="#180808" stroke-width="1.0" stroke-dasharray="2 2"/>
           </g>
           <path d="M500,86 A24,24 0 0,1 548,86 L545,80 A22,18 0 0,0 503,80 Z" fill="#101216" opacity="0.88" pointer-events="none"/>
+          </g>
+          <g id="sib-lamp-yellow">
           <!-- Bottom Yellow LED Lamp (with concentric LED matrix & upper sun-visor hood) -->
           <circle cx="524" cy="151" r="24.5" fill="#090a0c" stroke="#323842" stroke-width="1.2"/>
           <circle id="sibLampYellow" cx="524" cy="151" r="22" fill="url(#sibYellowOff)"/>
@@ -31,7 +34,10 @@ export const RIG_SVG = `
           </g>
           <path d="M500,148 A24,24 0 0,1 548,148 L545,142 A22,18 0 0,0 503,142 Z" fill="#101216" opacity="0.88" pointer-events="none"/>
 
+          </g>
+
           <!-- Left-side Yellow Reflective Panel "トンネル内" (45% height = 212px, x=504..556, y=188..400) -->
+          <g id="sibReflector">
           <rect x="504" y="188" width="52" height="212" rx="2" fill="#f5b800" stroke="#7a5800" stroke-width="1.3"/>
           <rect x="506.5" y="190.5" width="47" height="207" rx="1" fill="none" stroke="#ffe066" stroke-width="0.8" opacity="0.55"/>
           <g fill="#161616" font-family="'Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo',sans-serif" font-weight="800" font-size="31" text-anchor="middle">
@@ -40,6 +46,7 @@ export const RIG_SVG = `
             <text x="530" y="305">ネ</text>
             <text x="530" y="344">ル</text>
             <text x="530" y="383">内</text>
+          </g>
           </g>
 
           <!-- Main Vertical SIB Housing (W600×H2700 @ 0.175px/mm = 105×472px, x=560..665, y=46..518) -->

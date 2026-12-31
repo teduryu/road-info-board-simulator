@@ -5,6 +5,7 @@
  * - 片持ち単柱＋点検用足場・手すり、明グレー箱型筐体、丸型黄・赤警報灯、黒地白抜き「名神高速道路」銘板、2段白幕・黒文字
  */
 
+import { dimUnlitLamp } from "../core/night.js";
 import { el } from "../core/svg.js";
 
 /** 名神高速道路 2段ロール幕プリセット（上段: 区間・場所 / 下段: 規制・事象、いずれも黒文字） */
@@ -53,7 +54,7 @@ export const gen1MeishinBoard = {
     subtitle: "第1世代・日本道路公団 名神高速道路 ロール式情報板（片持ち単柱・点検足場手すり・丸型黄赤警報灯・黒地白抜き「名神高速道路」銘板・2段内照ロール幕）",
     alarmLabel: "緊急・通行止表示（右 赤色丸型警報灯 点滅）",
     auxLabel: "規制・注意表示（左 黄色丸型警報灯 点滅 ／ 当時写真：岐阜羽島以東・チェーン必要）",
-    blinkTitle: "丸型警報灯（左:黄・右:赤 交互／種別点滅）",
+    blinkTitle: "丸型警報灯（左:黄・右:赤 表示の種類で点灯）",
     paintBrown: "当時グレー（JH）",
     paintGray: "景観ブラウン",
     blinkHalfPeriodMs: 600,
@@ -75,6 +76,9 @@ export const gen1MeishinBoard = {
   updatePaint(isBrown) {
     document.getElementById("gen1mFace").setAttribute("fill", isBrown ? "url(#gen1mBoxBrown)" : "url(#gen1mBoxGray)");
     document.getElementById("gen1mShell").setAttribute("fill", isBrown ? "#3e312a" : "#707578");
+    const pole = document.getElementById("gen1m-pole");
+    if (isBrown) pole.setAttribute("filter", "url(#tintBrown)");
+    else pole.removeAttribute("filter");
     document.getElementById("gen1mHood").setAttribute("fill", isBrown ? "url(#gen1mHoodBrown)" : "url(#gen1mHoodDark)");
   },
 
@@ -176,18 +180,20 @@ export const gen1MeishinBoard = {
   },
 
   updateLamps(mode, state) {
-    const isOff = mode.color === "off";
     const isRed = mode.color === "red";
     const isAmber = mode.color === "amber";
     const solid = state.blinkMode === "solid";
 
-    // 当時写真（黄色点灯＋赤色レンズ待機）に準拠：補助・注意時は左黄灯、緊急・通行止時は右赤灯が点滅（常時点灯時は両灯/該当灯）
-    const leftOn = !isOff && (solid ? true : (isAmber ? state.lampPhase : false));
-    const rightOn = !isOff && (solid ? true : (isRed ? state.lampPhase : false));
+    // 当時写真（黄色点灯＋赤色レンズ待機）に準拠：補助・注意時は左の黄灯、緊急・通行止時は右の赤灯だけが点く（点滅・常時点灯とも）
+    const leftOn = isAmber && (solid || state.lampPhase);
+    const rightOn = isRed && (solid || state.lampPhase);
 
     document.getElementById("gen1mLampLeftGlass").setAttribute("fill", leftOn ? "url(#gen1mYellowLit)" : "url(#gen1mYellowOff)");
     document.getElementById("gen1mLampLeftGlow").setAttribute("opacity", leftOn ? "1" : "0");
     document.getElementById("gen1mLampRightGlass").setAttribute("fill", rightOn ? "url(#gen1mRedLit)" : "url(#gen1mRedOff)");
     document.getElementById("gen1mLampRightGlow").setAttribute("opacity", rightOn ? "1" : "0");
+    const isNight = state.timeMode === "night";
+    dimUnlitLamp("gen1m-lamp-left", isNight, leftOn);
+    dimUnlitLamp("gen1m-lamp-right", isNight, rightOn);
   },
 };

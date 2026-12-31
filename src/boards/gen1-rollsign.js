@@ -6,6 +6,7 @@
  * - 上部庇（側板テーパー付き）・自立中央支柱・角型橙色フレネル注意灯・3段乳白字幕窓
  */
 
+import { dimUnlitLamp } from "../core/night.js";
 import { el } from "../core/svg.js";
 import { GEN1_CURTAIN_PATHS } from "../data/gen1-curtain-paths.js";
 import { drawKodanMaruChar } from "../data/kodan-maru-paths.js";
@@ -66,10 +67,10 @@ export const gen1RollsignBoard = {
     subtitle: "第1世代・道路情報表示装置 B型 字幕式（実機準拠：上部庇付ダークブラウン筐体・地上操作自立支柱・角型橙色フレネル注意灯・青字「道路情報」銘板・3段乳白字幕窓）",
     alarmLabel: "規制表示（B型字幕式：上段赤文字・中下段黒文字）",
     auxLabel: "補助・工事表示（大津信楽線B型実機・昭和47年規格参考例）",
-    blinkTitle: "注意灯（角型橙色フレネル灯・交互点滅）",
+    blinkTitle: "注意灯（橙色2灯・交互点滅 45回/分）",
     paintBrown: "実機ブラウン",
     paintGray: "規格 5YR6/13",
-    blinkHalfPeriodMs: 667, // 45回/分 交互点滅
+    blinkHalfPeriodMs: 667, // 45回/分 交互点滅。規格の値はA型字幕式のもので、B型には定めがないため、同じと推定
     modeLabels: {
       jiko: "交通事故 通行止",
       kasai: "災害発生 通行止",
@@ -82,6 +83,7 @@ export const gen1RollsignBoard = {
       toketsu: "凍結 スリップ注意",
       teiden: "路面冠水 徐行",
     },
+    size: { w: 1100, h: 1100, color: "#4b382e" },
     docPath: "docs/boards/gen1-rollsign.md",
   },
 
@@ -92,6 +94,10 @@ export const gen1RollsignBoard = {
     document.getElementById("gen1HoodLip").setAttribute("fill", isOchre ? "url(#gen1HoodTopOchre)" : "url(#gen1HoodTopBrown)");
     document.getElementById("gen1HoodLeft").setAttribute("fill", isOchre ? "url(#gen1HoodCheekOchre)" : "url(#gen1HoodCheekBrown)");
     document.getElementById("gen1HoodRight").setAttribute("fill", isOchre ? "url(#gen1HoodCheekOchre)" : "url(#gen1HoodCheekBrown)");
+    document.getElementById("gen1MastRect").setAttribute("fill", isOchre ? "url(#gen1PostOchre)" : "url(#gen1PostDark)");
+    document.getElementById("gen1RearPost").setAttribute("fill", isOchre ? "url(#gen1PostOchre)" : "url(#gen1PostDark)");
+    document.getElementById("gen1Gusset").setAttribute("fill", isOchre ? "url(#gen1BracketOchre)" : "url(#gen1BracketDark)");
+    document.getElementById("gen1Collar").setAttribute("fill", isOchre ? "#8a4200" : "#3a2f2a");
     document.getElementById("gen1AdminPlateBg").setAttribute("fill", isOchre ? "#5c3008" : "#3a2d26");
 
     // Re-sync header text color immediately on paint toggle
@@ -225,11 +231,14 @@ export const gen1RollsignBoard = {
 
   updateLamps(mode, state) {
     const isOff = mode.color === "off";
+    const isNight = state.timeMode === "night";
     const leftOn = !isOff && (state.blinkMode === "solid" ? true : state.lampPhase);
     const rightOn = !isOff && (state.blinkMode === "solid" ? true : !state.lampPhase);
     document.getElementById("gen1LampLeftGlass").setAttribute("fill", leftOn ? "url(#gen1RectLampLit)" : "url(#gen1RectLampOff)");
     document.getElementById("gen1LampLeftGlow").setAttribute("opacity", leftOn ? "1" : "0");
     document.getElementById("gen1LampRightGlass").setAttribute("fill", rightOn ? "url(#gen1RectLampLit)" : "url(#gen1RectLampOff)");
     document.getElementById("gen1LampRightGlow").setAttribute("opacity", rightOn ? "1" : "0");
+    dimUnlitLamp("gen1-lamp-left", isNight, leftOn);
+    dimUnlitLamp("gen1-lamp-right", isNight, rightOn);
   },
 };
