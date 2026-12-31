@@ -4,6 +4,7 @@
 
 import { SVG_DEFS } from "./defs.js";
 import { RIG_SVG as GEN1_RIG } from "./gen1-rollsign.js";
+import { RIG_SVG as GEN1_MEISHIN_RIG } from "./gen1-meishin.js";
 import { RIG_SVG as GEN2_RIG } from "./gen2-incandescent.js";
 import { RIG_SVG as GEN3_TIB_RIG } from "./gen3-tib-horizontal.js";
 import { RIG_SVG as GEN3_NHL5_RIG } from "./gen3-nhl5.js";
@@ -13,6 +14,7 @@ import { RIG_SVG as GEN3_BL13_RIG } from "./gen3-bl13.js";
 
 export const RIG_SVGS = [
   GEN1_RIG,
+  GEN1_MEISHIN_RIG,
   GEN2_RIG,
   GEN3_TIB_RIG,
   GEN3_NHL5_RIG,

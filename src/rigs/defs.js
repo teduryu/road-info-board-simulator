@@ -320,6 +320,126 @@ export const SVG_DEFS = `
 <clipPath id="clip-gen1-lamp-l"><rect x="403" y="70" width="34" height="72" rx="1.2"/></clipPath>
 <clipPath id="clip-gen1-lamp-r"><rect x="743" y="70" width="34" height="72" rx="1.2"/></clipPath>
 
+<!-- Gen 1 Meishin Expressway JH Roll-Sign Gradients -->
+<linearGradient id="gen1mPoleGray" x1="0" y1="0" x2="1" y2="0">
+  <stop offset="0%" stop-color="#7c8185"/>
+  <stop offset="28%" stop-color="#b4b9bd"/>
+  <stop offset="52%" stop-color="#c6cbcf"/>
+  <stop offset="78%" stop-color="#8b9094"/>
+  <stop offset="100%" stop-color="#606569"/>
+</linearGradient>
+<linearGradient id="gen1mArmGray" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#adb2b6"/>
+  <stop offset="50%" stop-color="#878c90"/>
+  <stop offset="100%" stop-color="#5d6266"/>
+</linearGradient>
+<linearGradient id="gen1mWalkwayDeck" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#8d9296"/>
+  <stop offset="55%" stop-color="#686d71"/>
+  <stop offset="100%" stop-color="#484c50"/>
+</linearGradient>
+<linearGradient id="gen1mWalkwayChord" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#73787c"/>
+  <stop offset="100%" stop-color="#464a4e"/>
+</linearGradient>
+<linearGradient id="gen1mBoxGray" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#cdd0ce"/>
+  <stop offset="22%" stop-color="#c1c4c2"/>
+  <stop offset="78%" stop-color="#aeb2b0"/>
+  <stop offset="100%" stop-color="#9ca09e"/>
+</linearGradient>
+<linearGradient id="gen1mBoxBrown" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#645044"/>
+  <stop offset="30%" stop-color="#544238"/>
+  <stop offset="80%" stop-color="#45362d"/>
+  <stop offset="100%" stop-color="#382b24"/>
+</linearGradient>
+<linearGradient id="gen1mWeather" x1="0" y1="0" x2="1" y2="1">
+  <stop offset="0%" stop-color="#ffffff" stop-opacity="0.08"/>
+  <stop offset="50%" stop-color="#000000" stop-opacity="0"/>
+  <stop offset="100%" stop-color="#000000" stop-opacity="0.12"/>
+</linearGradient>
+<linearGradient id="gen1mHoodDark" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#4f5255"/>
+  <stop offset="55%" stop-color="#323538"/>
+  <stop offset="100%" stop-color="#202224"/>
+</linearGradient>
+<linearGradient id="gen1mHoodBrown" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#47372e"/>
+  <stop offset="100%" stop-color="#241b16"/>
+</linearGradient>
+<linearGradient id="gen1mHoodShadow" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#141618" stop-opacity="0.56"/>
+  <stop offset="50%" stop-color="#141618" stop-opacity="0.18"/>
+  <stop offset="100%" stop-color="#141618" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="gen1mPlaqueBlack" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#25282b"/>
+  <stop offset="22%" stop-color="#181a1c"/>
+  <stop offset="85%" stop-color="#131517"/>
+  <stop offset="100%" stop-color="#0c0e10"/>
+</linearGradient>
+<linearGradient id="gen1mFilmDayLit" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#dbd9d0"/>
+  <stop offset="16%" stop-color="#e7e5dc"/>
+  <stop offset="52%" stop-color="#eceae2"/>
+  <stop offset="86%" stop-color="#e1dfd6"/>
+  <stop offset="100%" stop-color="#d2d0c7"/>
+</linearGradient>
+<linearGradient id="gen1mFilmDayOff" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#bebcb3"/>
+  <stop offset="50%" stop-color="#cac8bf"/>
+  <stop offset="100%" stop-color="#b4b2a9"/>
+</linearGradient>
+<linearGradient id="gen1mFilmNightLit" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#dadfd4"/>
+  <stop offset="20%" stop-color="#eff3e8"/>
+  <stop offset="50%" stop-color="#f6f9ef"/>
+  <stop offset="82%" stop-color="#eaf0e3"/>
+  <stop offset="100%" stop-color="#cfd5c9"/>
+</linearGradient>
+<linearGradient id="gen1mFilmNightOff" x1="0" y1="0" x2="0" y2="1">
+  <stop offset="0%" stop-color="#2a2c2e"/>
+  <stop offset="50%" stop-color="#333638"/>
+  <stop offset="100%" stop-color="#242628"/>
+</linearGradient>
+<radialGradient id="gen1mYellowLit" cx="50%" cy="48%" r="54%">
+  <stop offset="0%" stop-color="#fff8c4"/>
+  <stop offset="36%" stop-color="#ffc92e"/>
+  <stop offset="76%" stop-color="#e88708"/>
+  <stop offset="100%" stop-color="#a85200"/>
+</radialGradient>
+<radialGradient id="gen1mYellowOff" cx="50%" cy="48%" r="54%">
+  <stop offset="0%" stop-color="#9e6412"/>
+  <stop offset="55%" stop-color="#6e4208"/>
+  <stop offset="100%" stop-color="#3d2203"/>
+</radialGradient>
+<radialGradient id="gen1mYellowCore" cx="50%" cy="48%" r="50%">
+  <stop offset="0%" stop-color="#fffce0" stop-opacity="1"/>
+  <stop offset="40%" stop-color="#ffd244" stop-opacity="0.90"/>
+  <stop offset="80%" stop-color="#ee8800" stop-opacity="0.45"/>
+  <stop offset="100%" stop-color="#b85400" stop-opacity="0"/>
+</radialGradient>
+<radialGradient id="gen1mRedLit" cx="50%" cy="48%" r="54%">
+  <stop offset="0%" stop-color="#ffdad0"/>
+  <stop offset="34%" stop-color="#ff4c36"/>
+  <stop offset="74%" stop-color="#cc1812"/>
+  <stop offset="100%" stop-color="#7c0a08"/>
+</radialGradient>
+<radialGradient id="gen1mRedOff" cx="50%" cy="48%" r="54%">
+  <stop offset="0%" stop-color="#b82c24"/>
+  <stop offset="52%" stop-color="#8a1a15"/>
+  <stop offset="100%" stop-color="#4d0b08"/>
+</radialGradient>
+<radialGradient id="gen1mRedCore" cx="50%" cy="48%" r="50%">
+  <stop offset="0%" stop-color="#ffe6de" stop-opacity="1"/>
+  <stop offset="42%" stop-color="#ff4834" stop-opacity="0.92"/>
+  <stop offset="80%" stop-color="#cc1410" stop-opacity="0.45"/>
+  <stop offset="100%" stop-color="#800806" stop-opacity="0"/>
+</radialGradient>
+<clipPath id="clip-gen1m-lamp-l"><circle cx="474" cy="112" r="23.5"/></clipPath>
+<clipPath id="clip-gen1m-lamp-r"><circle cx="878" cy="112" r="23.5"/></clipPath>
+
 <filter id="dropShadow" x="-8%" y="-8%" width="118%" height="122%">
   <feDropShadow dx="0" dy="9" stdDeviation="10" flood-color="#1a1416" flood-opacity="0.24"/>
 </filter>
