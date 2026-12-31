@@ -76,18 +76,19 @@ function createHeightSampler(roadCx, portalZ) {
     const cutSlope = wallBacking + Math.min(10.5, slopeDist * 0.72);
     const outerRise = Math.max(0, slopeDist - 12.0) * 0.34;
 
-    // 3. トンネル坑門上部の山体立ち上がり（坑門面壁の厚み内部 z = portalZ-0.25..-1.35 で立ち上げ）
-    const portalMask = smoothstep(portalZ - 0.20, portalZ - 1.35, z);
-    const behindPortalDist = Math.max(0, portalZ - 1.2 - z);
+    // 3. トンネル坑門上部の山体立ち上がり（坑門壁厚 z = portalZ-0.35..-1.25 で天端 y=8.95m へ密着接続し、奥へ緩やかに上昇）
+    const portalMask = smoothstep(portalZ - 0.10, portalZ - 0.65, z);
+    const behindPortalDist = Math.max(0, portalZ - 1.4 - z);
+    const crownDome = Math.max(0, 1.0 - dx / 26.0) * smoothstep(0.0, 4.5, behindPortalDist) * 3.4;
     const portalCrown =
       portalMask *
-      (9.05 +
-        Math.min(11.5, behindPortalDist * 0.42) +
-        Math.max(0, 1.0 - dx / 28.0) * 3.2);
+      (8.98 +
+        Math.min(12.0, behindPortalDist * 0.58) +
+        crownDome);
 
-    // 4. 自然起伏（擁壁直裏 dx < 6.4 ではノイズを抑え、擁壁裏の隙間や凹みを完全に防ぐ）
+    // 4. 自然起伏（擁壁直裏 dx < 6.4 および坑門直裏 z > portalZ - 2.2 ではノイズを抑え、隙間・段差を完全に防ぐ）
     const noiseMask =
-      smoothstep(6.2, 8.8, dx) * (1.0 - portalMask) + portalMask * smoothstep(portalZ - 0.5, portalZ - 2.0, z);
+      smoothstep(6.2, 8.8, dx) * (1.0 - portalMask) + portalMask * smoothstep(portalZ - 1.8, portalZ - 4.8, z);
     const macro = fbm(x * 0.042 + 3.1, z * 0.042 - 1.7, 5) * 4.0;
     const micro = fbm(x * 0.19 - 2.3, z * 0.19 + 4.9, 3) * 0.55;
     const ridgeNoise = (1.0 - Math.abs(fbm(x * 0.065 + 7.2, z * 0.065, 3))) * 2.1;
@@ -349,7 +350,7 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
     pos.setY(i, sampleH(x, z));
   }
 
-  // 坑門前面と坑門天端の段差を斜めに横切る三角形を除外（トンネル開口部を100%クリア）
+  // 坑門前面（z = portalZ）の開口部を斜めに塞ぐ三角形のみ除外し、坑門天端より奥（z <= portalZ - 0.75）は1枚も削らない
   const origIdx = geo.index;
   const cleanIdx = [];
   for (let i = 0; i < origIdx.count; i += 3) {
@@ -357,9 +358,10 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
     const b = origIdx.getX(i + 1);
     const c = origIdx.getX(i + 2);
     const ya = pos.getY(a), yb = pos.getY(b), yc = pos.getY(c);
+    const maxZ = Math.max(pos.getZ(a), pos.getZ(b), pos.getZ(c));
     const maxDiff = Math.max(Math.abs(ya - yb), Math.abs(yb - yc), Math.abs(yc - ya));
     const minX = Math.min(Math.abs(pos.getX(a) - roadCx), Math.abs(pos.getX(b) - roadCx), Math.abs(pos.getX(c) - roadCx));
-    if (maxDiff > 4.2 && minX < 5.6) continue;
+    if (maxZ > portalZ - 0.75 && maxDiff > 4.2 && minX < 5.6) continue;
     cleanIdx.push(a, b, c);
   }
   geo.setIndex(cleanIdx);
