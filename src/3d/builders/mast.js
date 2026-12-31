@@ -95,7 +95,7 @@ function createCorrugatedTubeGeometry(curve, tubularSegments, baseRadius, radial
 /**
  * 平座金・ばね座金・突き出たねじ山付き フランジ締結用六角ボルト・ナット
  */
-function buildHexBoltAndNut(mat, shaftLen = 0.068, headR = 0.011) {
+function buildHexBoltAndNut(mat, threadMat, shaftLen = 0.068, headR = 0.011) {
   const g = new THREE.Group();
   const headGeo = new THREE.CylinderGeometry(headR, headR, 0.009, 6).rotateZ(Math.PI / 2);
   const washerGeo = new THREE.CylinderGeometry(headR * 1.28, headR * 1.28, 0.0028, 16).rotateZ(Math.PI / 2);
@@ -114,7 +114,7 @@ function buildHexBoltAndNut(mat, shaftLen = 0.068, headR = 0.011) {
   const springR = new THREE.Mesh(springGeo, mat);
   springR.position.x = shaftLen / 2 - 0.003;
 
-  const shaft = new THREE.Mesh(shaftGeo, mat);
+  const shaft = new THREE.Mesh(shaftGeo, threadMat || mat);
   shaft.position.x = 0.004; // ナット側からわずかにねじ軸が突き出る
 
   g.add(headL, washerL, headRMesh, washerR, springR, shaft);
@@ -188,7 +188,7 @@ function buildArmAssembly({ y, radius, mats, addChips }) {
   group.add(stub);
 
   const weldRingGeo = new THREE.TorusGeometry(radius * 1.08, 0.005, 8, 24).rotateY(Math.PI / 2);
-  const weldL = new THREE.Mesh(weldRingGeo, mats.flange);
+  const weldL = new THREE.Mesh(weldRingGeo, mats.weldBead);
   weldL.position.set(mastFlangeX - plateThick / 2 - 0.002, y, armZ);
   group.add(weldL);
 
@@ -202,7 +202,7 @@ function buildArmAssembly({ y, radius, mats, addChips }) {
     [-byOff, bzOff],
     [-byOff, -bzOff],
   ].forEach(([dy, dz]) => {
-    const bolt = buildHexBoltAndNut(mats.stainless, 0.056, 0.010);
+    const bolt = buildHexBoltAndNut(mats.stainless, mats.stainlessThreaded, 0.056, 0.010);
     bolt.position.set(boltX, y + dy, armZ + dz);
     group.add(bolt);
   });
@@ -218,6 +218,27 @@ function buildArmAssembly({ y, radius, mats, addChips }) {
   gussetDn.position.set(mastFlangeX - plateThick / 2, y - radius * 0.85, armZ);
   group.add(gussetDn);
 
+  // ガセットプレート直線接合辺のすみ肉溶接ビード（フランジ側垂直辺＋管側水平辺）
+  const vWeldGeo = new THREE.CylinderGeometry(0.0042, 0.0042, 0.044, 8);
+  const hWeldGeo = new THREE.CylinderGeometry(0.0042, 0.0042, 0.072, 8).rotateZ(Math.PI / 2);
+  [1, -1].forEach((sy) => {
+    [-0.0085, 0.0085].forEach((sz) => {
+      const vw = new THREE.Mesh(vWeldGeo, mats.weldBead);
+      vw.position.set(mastFlangeX - plateThick / 2 - 0.002, y + sy * (radius * 0.85 + 0.022), armZ + sz);
+      const hw = new THREE.Mesh(hWeldGeo, mats.weldBead);
+      hw.position.set(mastFlangeX - plateThick / 2 - 0.038, y + sy * (radius * 0.85 + 0.002), armZ + sz);
+      group.add(vw, hw);
+    });
+  });
+
+  // フランジ前面ボルト下の錆汁デカール
+  const fRustGeo = new THREE.PlaneGeometry(0.022, 0.062);
+  [byOff, -byOff].forEach((dy) => {
+    const fr = new THREE.Mesh(fRustGeo, mats.rustStreak);
+    fr.position.set(mastFlangeX + plateThick + 0.003, y + dy - 0.028, armZ + plateD / 2 + 0.0012);
+    group.add(fr);
+  });
+
   // 右フランジ〜水平アームへのテーパー溶接カラー＋溶接ビード
   const coneLen = 0.072;
   const cone = new THREE.Mesh(
@@ -229,7 +250,7 @@ function buildArmAssembly({ y, radius, mats, addChips }) {
 
   const weldR = new THREE.Mesh(
     new THREE.TorusGeometry(radius * 1.39, 0.005, 8, 24).rotateY(Math.PI / 2),
-    mats.flange
+    mats.weldBead
   );
   weldR.position.set(mastFlangeX + plateThick * 1.5 + 0.003, y, armZ);
   group.add(weldR);
@@ -372,7 +393,7 @@ export function buildMastAndConduits(mats) {
   // ベース支柱根元の溶接ビード
   const baseWeld = new THREE.Mesh(
     new THREE.TorusGeometry(mastR * 1.07, 0.0065, 8, 32).rotateX(Math.PI / 2),
-    mats.flange
+    mats.weldBead
   );
   baseWeld.position.set(mastX, mastBaseY + 0.030, mastZ);
   root.add(baseWeld);
@@ -395,21 +416,30 @@ export function buildMastAndConduits(mats) {
     n1.position.y = 0.011;
     const n2 = new THREE.Mesh(anchorGeo, mats.stainless);
     n2.position.y = 0.026;
-    const s = new THREE.Mesh(anchorShaftGeo, mats.stainless);
+    const s = new THREE.Mesh(anchorShaftGeo, mats.stainlessThreaded);
     s.position.y = 0.022;
     ag.add(w, n1, n2, s);
     root.add(ag);
   });
 
+  const baseRibWeldGeo = new THREE.CylinderGeometry(0.0045, 0.0045, 0.092, 8).rotateZ(Math.PI / 2);
   for (let k = 0; k < 4; k++) {
-    const rib = new THREE.Mesh(createGussetGeometry(0.095, 0.14, 0.014), mats.flange);
-    rib.rotation.y = (k * Math.PI) / 2;
-    rib.position.set(
-      mastX + Math.cos((k * Math.PI) / 2) * (mastR * 0.96),
+    const ang = (k * Math.PI) / 2;
+    const ribGroup = new THREE.Group();
+    ribGroup.position.set(
+      mastX + Math.cos(ang) * (mastR * 0.96),
       mastBaseY + 0.026,
-      mastZ - Math.sin((k * Math.PI) / 2) * (mastR * 0.96)
+      mastZ - Math.sin(ang) * (mastR * 0.96)
     );
-    root.add(rib);
+    ribGroup.rotation.y = ang;
+    const rib = new THREE.Mesh(createGussetGeometry(0.095, 0.14, 0.014), mats.flange);
+    ribGroup.add(rib);
+    [-0.0085, 0.0085].forEach((sz) => {
+      const rw = new THREE.Mesh(baseRibWeldGeo, mats.weldBead);
+      rw.position.set(0.048, 0.003, sz);
+      ribGroup.add(rw);
+    });
+    root.add(ribGroup);
   }
 
   // 支柱下部 端子点検蓋（ハンドホール＋ビス4本）
