@@ -94,8 +94,9 @@ export const gen1RollsignBoard = {
   },
 
   init() {
-    drawSignText(document.getElementById("gen1AdminPlateText"), "mplusBold", "滋賀県大津土木事務所", { x: 590, y: 493.5, size: 11.5, fill: "#e9e7e2", anchor: "middle", baseline: "middle", letterSpacing: 0.07 });
-    drawSignText(document.getElementById("gen1AdminPlateText"), "mplusBold", "TEL 0775-24-2812", { x: 590, y: 506.5, size: 9.5, fill: "#dddad4", anchor: "middle", baseline: "middle", letterSpacing: 0.06 });
+    // 管理者の銘板。実在の事務所名と電話番号は載せない
+    drawSignText(document.getElementById("gen1AdminPlateText"), "mplusBold", "道路管理者", { x: 590, y: 493.5, size: 11.5, fill: "#e9e7e2", anchor: "middle", baseline: "middle", letterSpacing: 0.07 });
+    drawSignText(document.getElementById("gen1AdminPlateText"), "mplusBold", "TEL 0000-00-0000", { x: 590, y: 506.5, size: 9.5, fill: "#dddad4", anchor: "middle", baseline: "middle", letterSpacing: 0.06 });
   },
 
   describe: (mode, state) => describeText(GEN1_PRESETS[mode.id] || GEN1_PRESETS.off) + describeLamp("橙色の注意灯2つ", mode.color !== "off", state.blinkMode, "左右交互に点滅しています"),
