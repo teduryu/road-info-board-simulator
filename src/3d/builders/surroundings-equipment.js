@@ -15,6 +15,15 @@ import { SIGN_FONTS } from "../constants.js";
 // 1. 法令・JIS準拠 標識・設備用 高精細 Canvas テクスチャ群
 // ============================================================================
 
+function applySignAging(ctx, w, h, strength = 1.0) {
+  // 10〜15年経過した封入レンズ型標識の軽微な雨だれ・外縁くすみ
+  const topGrime = ctx.createLinearGradient(0, 0, 0, h * 0.22);
+  topGrime.addColorStop(0, `rgba(40, 38, 34, ${0.14 * strength})`);
+  topGrime.addColorStop(1, "rgba(40, 38, 34, 0.0)");
+  ctx.fillStyle = topGrime;
+  ctx.fillRect(0, 0, w, h * 0.22);
+}
+
 function drawRoundedRectPath(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -92,6 +101,7 @@ function createSpeed50Texture() {
   ctx.fill();
 
   ctx.restore();
+  applySignAging(ctx, s, s, 0.9);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -173,6 +183,7 @@ function createAuxCaution510Texture(line1, line2) {
   ctx.textBaseline = "middle";
   ctx.fillText(line1, w / 2, h * 0.34);
   ctx.fillText(line2, w / 2, h * 0.71);
+  applySignAging(ctx, w, h, 0.85);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -556,17 +567,22 @@ function createExitGuideSignTexture(distanceText, arrowRight = false) {
   ctx.fill();
   ctx.restore();
 
-  // テキスト（「出口 / EXIT」＋距離）
+  // 2000年当時の国道トンネル誘導表示板（英語EXIT併記普及前：日本語「出 口」＋距離）
   const tx = arrowRight ? 156 : 356;
-  ctx.fillStyle = "#f4fff8";
+  ctx.fillStyle = "#f0faf2";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = `800 40px ${SIGN_FONTS.naaru}`;
-  ctx.fillText("出口", tx - 38, 62);
-  ctx.font = `800 22px ${SIGN_FONTS.naaru}`;
-  ctx.fillText("EXIT", tx + 44, 66);
-  ctx.font = `800 50px ${SIGN_FONTS.naaru}`;
+  ctx.font = `800 46px ${SIGN_FONTS.naaru}`;
+  ctx.fillText("出  口", tx, 60);
+  ctx.font = `800 52px ${SIGN_FONTS.naaru}`;
   ctx.fillText(distanceText, tx, 124);
+
+  // 蛍光灯内照ボックス上部の微細な排ガス煤汚れ（経年感）
+  const dust = ctx.createLinearGradient(0, 0, 0, 44);
+  dust.addColorStop(0, "rgba(16, 20, 16, 0.34)");
+  dust.addColorStop(1, "rgba(16, 20, 16, 0.0)");
+  ctx.fillStyle = dust;
+  ctx.fillRect(0, 0, w, 44);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -610,14 +626,19 @@ function createEmergencyPhoneHeaderTexture() {
   ctx.fill();
   ctx.restore();
 
-  // 右側：「非常電話」＋「SOS」
-  ctx.fillStyle = "#f4fff8";
+  // 2000年当時の非常電話表示灯（SOS併記前：日本語「非常電話」＋受話器記号）
+  ctx.fillStyle = "#effaf2";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = `800 40px ${SIGN_FONTS.naaru}`;
-  ctx.fillText("非常電話", 204, 54);
-  ctx.font = `800 30px ${SIGN_FONTS.naaru}`;
-  ctx.fillText("S O S", 204, 102);
+  ctx.font = `800 44px ${SIGN_FONTS.naaru}`;
+  ctx.fillText("非常電話", 206, 72);
+
+  // 上縁の微細な排ガス煤汚れ
+  const pdust = ctx.createLinearGradient(0, 0, 0, 34);
+  pdust.addColorStop(0, "rgba(14, 18, 14, 0.30)");
+  pdust.addColorStop(1, "rgba(14, 18, 14, 0.0)");
+  ctx.fillStyle = pdust;
+  ctx.fillRect(0, 0, w, 34);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1724,7 +1745,7 @@ function createSlowDownPavementTexture() {
     drawRoadMarkingChar(ctx, ch, padX, y, charW, charH);
   }
 
-  applyPavementAbrasion(ctx, w, h, 9187, 3600);
+  applyPavementAbrasion(ctx, w, h, 9187, 5200);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -1817,7 +1838,7 @@ function createSpeed50PavementTexture() {
   ctx.closePath();
   ctx.fill("evenodd");
 
-  applyPavementAbrasion(ctx, w, h, 9311, 3400);
+  applyPavementAbrasion(ctx, w, h, 9311, 4800);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;

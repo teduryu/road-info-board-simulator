@@ -130,16 +130,29 @@ function createPortalConcreteTexture() {
     }
   }
 
-  for (let i = 0; i < 95; i++) {
+  // 1970年打設から30年分の雨だれ・黒ずみ筋
+  for (let i = 0; i < 130; i++) {
     const x = rand() * w;
-    const len = 80 + rand() * 340;
-    const sw = 2 + rand() * 10;
-    const a = 0.05 + rand() * 0.17;
+    const len = 90 + rand() * 380;
+    const sw = 2 + rand() * 12;
+    const a = 0.07 + rand() * 0.21;
     const grad = ctx.createLinearGradient(x, 0, x, len);
-    grad.addColorStop(0, `rgba(24,23,21,${a})`);
-    grad.addColorStop(1, "rgba(24,23,21,0.0)");
+    grad.addColorStop(0, `rgba(22,21,19,${a})`);
+    grad.addColorStop(1, "rgba(22,21,19,0.0)");
     ctx.fillStyle = grad;
     ctx.fillRect(x - sw / 2, 0, sw, len);
+  }
+  // 水平打継目地からの白華（エフロレッセンス・白いカルシウム垂れ）
+  for (let i = 0; i < 34; i++) {
+    const x = rand() * w;
+    const y0 = Math.floor(rand() * 8) * 64;
+    const len = 24 + rand() * 72;
+    const sw = 2 + rand() * 5;
+    const eg = ctx.createLinearGradient(x, y0, x, y0 + len);
+    eg.addColorStop(0, `rgba(232,230,224,${0.18 + rand() * 0.18})`);
+    eg.addColorStop(1, "rgba(232,230,224,0.0)");
+    ctx.fillStyle = eg;
+    ctx.fillRect(x - sw / 2, y0, sw, len);
   }
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -158,11 +171,12 @@ function createTunnelTileTexture() {
   canvas.height = h;
   const ctx = canvas.getContext("2d");
 
-  ctx.fillStyle = "#b4b8b4";
+  // 1970年代陶磁器タイル腰壁（30年経過によるわずかな黄ばみ・黒ずんだ目地）
+  ctx.fillStyle = "#adafa6";
   ctx.fillRect(0, 0, w, h);
 
-  ctx.strokeStyle = "rgba(65,68,66,0.42)";
-  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = "rgba(42,40,36,0.56)";
+  ctx.lineWidth = 1.6;
   for (let y = 0; y < h; y += 16) {
     ctx.beginPath();
     ctx.moveTo(0, y);
@@ -176,11 +190,13 @@ function createTunnelTileTexture() {
     ctx.stroke();
   }
 
-  const soot = ctx.createLinearGradient(0, h * 0.45, 0, h);
-  soot.addColorStop(0, "rgba(26,25,24,0.0)");
-  soot.addColorStop(1, "rgba(24,23,22,0.58)");
+  // 2000年（ディーゼル排ガス規制前）特有の濃厚な下部煤汚れ・泥跳ねグラデーション
+  const soot = ctx.createLinearGradient(0, h * 0.25, 0, h);
+  soot.addColorStop(0, "rgba(22,20,18,0.0)");
+  soot.addColorStop(0.55, "rgba(22,20,18,0.34)");
+  soot.addColorStop(1, "rgba(18,16,14,0.76)");
   ctx.fillStyle = soot;
-  ctx.fillRect(0, h * 0.45, w, h * 0.55);
+  ctx.fillRect(0, h * 0.25, w, h * 0.75);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -333,6 +349,102 @@ function createTunnelNameplatePBR() {
   bumpMap.anisotropy = 4;
 
   return { map, bumpMap };
+}
+
+function createConstructionPlaque1970Texture() {
+  // 昭和45年（1970年）3月竣工 トンネル建設銘板（諸元銘板・鋳造ブロンズ30年経年）
+  const w = 512;
+  const h = 384;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+
+  const grad = ctx.createLinearGradient(0, 0, 0, h);
+  grad.addColorStop(0, "#31362f");
+  grad.addColorStop(0.5, "#262a25");
+  grad.addColorStop(1, "#1e211d");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, w, h);
+
+  // 30年分の緑青・くすみ
+  const pat = ctx.createLinearGradient(0, 0, 0, h * 0.6);
+  pat.addColorStop(0, "rgba(58, 92, 74, 0.30)");
+  pat.addColorStop(1, "rgba(58, 92, 74, 0.0)");
+  ctx.fillStyle = pat;
+  ctx.fillRect(0, 0, w, h * 0.6);
+
+  ctx.strokeStyle = "#a9a38c";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(14, 14, w - 28, h - 28);
+  ctx.strokeStyle = "rgba(180,174,150,0.5)";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(24, 24, w - 48, h - 48);
+
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = "#d4ceb8";
+  ctx.font = `900 44px ${SIGN_FONTS.gona}`;
+  ctx.fillText("国 見 ト ン ネ ル", w / 2, 78);
+
+  ctx.fillStyle = "#bfb8a0";
+  ctx.font = `700 28px ${SIGN_FONTS.gona}`;
+  ctx.fillText("昭和45年3月 竣工", w / 2, 142);
+
+  ctx.textAlign = "left";
+  ctx.font = `700 26px ${SIGN_FONTS.gona}`;
+  ctx.fillText("延　　長　　1,240 m", 86, 206);
+  ctx.fillText("幅　　員　　7.0 m", 86, 252);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#cfc8b0";
+  ctx.font = `700 26px ${SIGN_FONTS.gona}`;
+  ctx.fillText("建 設 省 関 東 地 方 建 設 局", w / 2, 322);
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+function createPortalSootPlumeTexture() {
+  // 2000年（ディーゼル排ガス規制強化前）の30年分・坑口アーチ頂部黒煙煤プルーム
+  const w = 512;
+  const h = 256;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+  ctx.clearRect(0, 0, w, h);
+
+  const rg = ctx.createRadialGradient(w * 0.5, h * 0.96, 24, w * 0.5, h * 0.85, w * 0.48);
+  rg.addColorStop(0, "rgba(18, 17, 16, 0.58)");
+  rg.addColorStop(0.42, "rgba(22, 21, 19, 0.34)");
+  rg.addColorStop(0.75, "rgba(26, 25, 23, 0.10)");
+  rg.addColorStop(1, "rgba(26, 25, 23, 0.0)");
+  ctx.fillStyle = rg;
+  ctx.fillRect(0, 0, w, h);
+
+  // 煤の上昇筋ムラ
+  let seed = 7711;
+  const rnd = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let i = 0; i < 45; i++) {
+    const px = w * 0.18 + rnd() * w * 0.64;
+    const sw = 6 + rnd() * 24;
+    const sh = 60 + rnd() * 140;
+    const g = ctx.createLinearGradient(px, h, px, h - sh);
+    g.addColorStop(0, `rgba(14, 13, 12, ${0.12 + rnd() * 0.14})`);
+    g.addColorStop(1, "rgba(14, 13, 12, 0.0)");
+    ctx.fillStyle = g;
+    ctx.fillRect(px - sw / 2, h - sh, sw, sh);
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 function createHazardStripeTexture(slopeDownTowardRight = true) {
@@ -739,6 +851,38 @@ export function buildSurroundings(mats) {
     hz.position.set(hx, 1.25, 0.16);
     portalGroup.add(frame, hz);
   });
+
+  // 1970→2000年（30年分・ディーゼル排ガス規制前）アーチ頂部黒煙煤プルームデカール
+  const sootPlume = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.8, 2.2),
+    new THREE.MeshStandardMaterial({
+      map: createPortalSootPlumeTexture(),
+      transparent: true,
+      depthWrite: false,
+      roughness: 0.96,
+      polygonOffset: true,
+      polygonOffsetFactor: -1,
+    })
+  );
+  sootPlume.position.set(0, 7.25, 0.046);
+  portalGroup.add(sootPlume);
+
+  // 昭和45年（1970年）竣工 建設銘板（諸元銘板・坑口左壁）
+  const plaqueFrame = new THREE.Mesh(
+    new THREE.BoxGeometry(0.56, 0.42, 0.028),
+    new THREE.MeshStandardMaterial({ color: 0x3b3d36, roughness: 0.65, metalness: 0.45 })
+  );
+  plaqueFrame.position.set(-ARCH_RX - 0.78, 2.68, 0.054);
+  const plaqueFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.52, 0.38),
+    new THREE.MeshStandardMaterial({
+      map: createConstructionPlaque1970Texture(),
+      roughness: 0.58,
+      metalness: 0.38,
+    })
+  );
+  plaqueFace.position.set(-ARCH_RX - 0.78, 2.68, 0.070);
+  portalGroup.add(plaqueFrame, plaqueFace);
 
   // 左坑口脇 押ボタン式通報装置（P）＋赤色位置表示灯
   const sosLampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.22, 0.15), toneMapped: false });
