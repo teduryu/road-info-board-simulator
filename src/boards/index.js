@@ -3,6 +3,7 @@
  */
 
 import { gen1RollsignBoard } from "./gen1-rollsign.js";
+import { gen1MeishinBoard } from "./gen1-meishin.js";
 import { gen2IncandescentBoard } from "./gen2-incandescent.js";
 import { gen3TibHorizontalBoard } from "./gen3-tib-horizontal.js";
 import { gen3Nhl5Board } from "./gen3-nhl5.js";
@@ -12,6 +13,7 @@ import { gen3Bl13Board } from "./gen3-bl13.js";
 
 export const BOARD_LIST = [
   gen1RollsignBoard,
+  gen1MeishinBoard,
   gen2IncandescentBoard,
   gen3TibHorizontalBoard,
   gen3Nhl5Board,
