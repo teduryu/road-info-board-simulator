@@ -8,6 +8,7 @@
 import * as THREE from "three";
 import { LOWER_GLYPHS } from "../../data/glyphs-15x13.js";
 import { DIM } from "../constants.js";
+import { LED_COLOR, LED_GLSL, LED_SUBPIXEL_COLORS, ledSignal } from "../led-optics.js";
 
 /**
  * 下段3素子砲弾型LED用 視野角指向性＋反射カップ＋微細輝度ムラ カスタムシェーダー
@@ -17,6 +18,7 @@ function createLowerBulletLedMaterial() {
     toneMapped: false,
     uniforms: {
       uNight: { value: 0.0 },
+      uGain: { value: 1.0 },
       uWeathered: { value: 1.0 },
     },
     vertexShader: `
@@ -27,6 +29,7 @@ function createLowerBulletLedMaterial() {
       varying vec3 vNormalW;
       varying vec3 vViewDir;
       varying float vJitter;
+      varying float vDist;
 
       void main() {
         #ifdef USE_INSTANCING_COLOR
@@ -39,18 +42,22 @@ function createLowerBulletLedMaterial() {
         vec4 worldPos = modelMatrix * instanceMatrix * vec4(position, 1.0);
         mat3 normMat = mat3(modelMatrix) * mat3(instanceMatrix);
         vNormalW = normalize(normMat * normal);
+        vDist = distance(cameraPosition, worldPos.xyz);
         vViewDir = normalize(cameraPosition - worldPos.xyz);
         gl_Position = projectionMatrix * viewMatrix * worldPos;
       }
     `,
     fragmentShader: `
       uniform float uNight;
+      uniform float uGain;
       uniform float uWeathered;
       varying vec3 vColor;
       varying float vAging;
       varying vec3 vNormalW;
       varying vec3 vViewDir;
       varying float vJitter;
+      varying float vDist;
+      ${LED_GLSL}
 
       void main() {
         vec3 N = normalize(vNormalW);
@@ -64,23 +71,18 @@ function createLowerBulletLedMaterial() {
         if (lum < 0.25) {
           float cup = smoothstep(0.66, 0.96, ndv);
           vec3 offCol = mix(vec3(0.042, 0.045, 0.050), vec3(0.24, 0.26, 0.29), cup * 0.68);
-          offCol += vec3(0.18, 0.20, 0.24) * fresnel * mix(0.85, 0.18, uNight);
-          gl_FragColor = vec4(offCol, 1.0);
+          offCol += vec3(0.18, 0.20, 0.24) * fresnel * 0.85;
+          gl_FragColor = vec4(offCol * ledUnlitAmbient(uNight), 1.0);
           return;
         }
 
-        // 点灯時：砲弾型LEDの視野角指向性（正面は白熱コア、斜め視角では彩度高く減衰）
-        float beam = mix(0.45, 1.0, pow(ndv, 1.6));
-        float core = pow(ndv, 4.0);
+        // 点灯時：砲弾型LEDの視野角指向性（色は保ったまま正面ほど強い）
         float agingFactor = mix(1.0, vAging, uWeathered);
         float jitterGain = (1.0 + vJitter * 0.13 * uWeathered) * agingFactor;
 
         // 色度のわずかな経年バラつき
-        vec3 tintShift = vec3(1.0 + vJitter * 0.04, 1.0 - vJitter * 0.03, 1.0);
-        vec3 base = vColor * tintShift * beam * jitterGain;
-        vec3 hotCore = vec3(2.25, 2.10, 1.75) * core * 0.52 * mix(0.95, 1.25, uNight);
-
-        gl_FragColor = vec4(base + hotCore, 1.0);
+        vec3 tintShift = vec3(1.0, 1.0 - vJitter * 0.05, 1.0);
+        gl_FragColor = vec4(ledEmission(vColor * tintShift, ndv, uGain * jitterGain * ledDistanceGain(vDist, uNight)), 1.0);
       }
     `,
   });
@@ -310,20 +312,6 @@ export function buildLowerDisplay(mats) {
     return { sprite, mat };
   });
 
-  const redSub = [
-    new THREE.Color(2.05, 0.14, 0.12),
-    new THREE.Color(2.35, 0.20, 0.16),
-    new THREE.Color(2.55, 0.30, 0.22),
-  ];
-  const amberSub = [
-    new THREE.Color(2.45, 0.62, 0.05),
-    new THREE.Color(1.30, 1.95, 0.18),
-    new THREE.Color(2.55, 1.22, 0.12),
-  ];
-  const glowRed = new THREE.Color(1.45, 0.14, 0.11);
-  const glowAmber = new THREE.Color(1.55, 0.72, 0.06);
-  const bounceRed = new THREE.Color(0.95, 0.08, 0.06);
-  const bounceAmber = new THREE.Color(1.05, 0.48, 0.04);
   const blackColor = new THREE.Color(0x000000);
   const tmpColor = new THREE.Color();
 
@@ -335,17 +323,18 @@ export function buildLowerDisplay(mats) {
     const chars = Array.from((text4 || "    ").padEnd(4, " ")).slice(0, 4);
     const isOff = colorMode === "off";
     const isRed = colorMode === "red";
-    const boost = isNight ? 1.32 : 1.10;
+    const colorKey = isRed ? "red" : "amber";
+    const signal = isOff ? 0 : ledSignal(colorKey, isNight);
+    ledMat.uniforms.uGain.value = signal;
     ledMat.uniforms.uNight.value = isNight ? 1.0 : 0.0;
-    glowMat.opacity = isNight ? 0.52 : 0.36;
-    bounceMat.opacity = isNight ? 0.34 : 0.20;
+    glowMat.opacity = 0.42;
+    bounceMat.opacity = 0.22;
 
     let ledIndex = 0;
     let cellIndex = 0;
     let litCount = 0;
-    const palette = isRed ? redSub : amberSub;
-    const activeGlowCol = isRed ? glowRed : glowAmber;
-    const activeBounceCol = isRed ? bounceRed : bounceAmber;
+    const palette = LED_SUBPIXEL_COLORS[colorKey];
+    const glowCol = LED_COLOR[colorKey];
 
     for (let w = 0; w < 4; w++) {
       const bm = LOWER_GLYPHS[chars[w]] || LOWER_GLYPHS[" "];
@@ -354,21 +343,20 @@ export function buildLowerDisplay(mats) {
           const lit = !isOff && bm[r][c] === "#";
           if (lit) {
             for (let s = 0; s < 3; s++) {
-              tmpColor.copy(palette[s]).multiplyScalar(boost);
-              ledInst.setColorAt(ledIndex++, tmpColor);
+              ledInst.setColorAt(ledIndex++, palette[s]);
             }
             const [gx, gy, gz] = cellPositions[cellIndex];
             dummy.position.set(gx, gy, gz);
             dummy.scale.set(1, 1, 1);
             dummy.updateMatrix();
             glowInst.setMatrixAt(litCount, dummy.matrix);
-            tmpColor.copy(activeGlowCol).multiplyScalar(boost);
+            tmpColor.copy(glowCol).multiplyScalar(signal);
             glowInst.setColorAt(litCount, tmpColor);
 
             dummy.position.set(gx, gy, louverDepth * 0.42 + 0.006);
             dummy.updateMatrix();
             bounceInst.setMatrixAt(litCount, dummy.matrix);
-            tmpColor.copy(activeBounceCol).multiplyScalar(boost);
+            tmpColor.copy(glowCol).multiplyScalar(signal);
             bounceInst.setColorAt(litCount, tmpColor);
             litCount++;
           } else {
@@ -395,7 +383,7 @@ export function buildLowerDisplay(mats) {
       const show = !isOff && chars[w] !== " " && isNight;
       sprite.visible = show;
       mat.color.setHex(isRed ? 0xff2222 : 0xff8c14);
-      mat.opacity = show ? 0.20 : 0.0;
+      mat.opacity = show ? 0.10 : 0.0;
     });
   }
 

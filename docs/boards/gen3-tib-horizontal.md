@@ -31,10 +31,14 @@
 
 ## 3Dモデル（Three.js ビューア）
 - **公開URL**: https://teduryu.github.io/road-info-board-simulator/3d/
-- **実装モジュール**: `3d/index.html`, `src/3d/main.js`, `src/3d/constants.js`, `src/3d/materials.js`, `src/3d/environment.js`, `src/3d/builders/{housing,lamps,upper-display,lower-display,mast}.js`
+- **実装モジュール**: `3d/index.html`, `src/3d/main.js`, `src/3d/constants.js`, `src/3d/materials.js`, `src/3d/environment.js`, `src/3d/led-optics.js`, `src/3d/builders/{housing,lamps,upper-display,lower-display,mast}.js`
 - **主な3D再現要素**:
   - 国交省仕様（1文字390×450mm・30mmピッチ）から逆算した実寸筐体（W1,906×H1,064×D320mm）と傾斜側板付き深型サンバイザー（上端225mm〜下端55mm）
   - 縦プリズムリブ（左・黄）および同心円フレネルリング（右・赤）付きガラスレンズ、放物面アルミ反射鏡、熱慣性付き白熱電球点滅（80回/分）
   - 上段「トンネル内」6×5固定角型ソケット＋7素子六角クラスタLED・仕切り板・U字保守用取っ手
   - 下段15×13ドット×4窓の物理3D格子ルーバー（奥行22mm）と3素子三角配置LED（橙表示時は赤＋緑混色）
   - 片持鋼管支柱・コンクリート基礎・アンカーベース・フランジ継手＋六角ボルト・ガセットプレート・防水フレキシブル電線管2本・開閉可能な背面観音開き保守扉と内部電装シャーシ
+- **LEDと点滅灯の色・昼夜の明るさ**（`src/3d/led-optics.js`）:
+  - 発光は白を混ぜず、素子の色のまま強めます。最後に掛かる ACES トーンマッピングで赤が桃色、橙が白に寄るのを防ぐためです。
+  - 昼夜の比は同仕様書 5-2 の輝度（昼間標準: 赤1,040・橙1,890 cd/㎡以上、夜間標準: 赤85・橙205 cd/㎡）を使います。
+  - 夜の場面はカメラの露出も上がる想定で `NIGHT_CAMERA_GAIN` を掛けます。この倍率、昼の基準値、点滅灯の夜の明るさ、遠目の補正は仕様値ではなく見え方の調整値です。

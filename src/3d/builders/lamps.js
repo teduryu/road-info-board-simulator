@@ -7,6 +7,7 @@
 
 import * as THREE from "three";
 import { DIM } from "../constants.js";
+import { LAMP_NIGHT_SIGNAL } from "../led-optics.js";
 
 function createParabolicReflectorGeometry(radius, depth) {
   const pts = [];
@@ -119,7 +120,7 @@ function createOpticalLensMaterial(isYellow) {
 
           glassBase = mix(vec3(0.48, 0.26, 0.02), vec3(0.24, 0.11, 0.006), smoothstep(0.3, 1.0, r));
           glassBase *= mix(0.85, 1.15, fluteRidge);
-          litColor = mix(vec3(1.9, 0.95, 0.06), vec3(2.6, 2.25, 1.15), clamp(coreHot * 1.15, 0.0, 1.0));
+          litColor = mix(vec3(1.7, 0.62, 0.0), vec3(2.6, 1.45, 0.28), clamp(coreHot * 1.15, 0.0, 1.0));
         } else {
           // 同心円フレネルリング（12段）: 鋸歯状の段差による同心円集光
           float ringCoord = r * 12.0;
@@ -136,7 +137,7 @@ function createOpticalLensMaterial(isYellow) {
 
           glassBase = mix(vec3(0.42, 0.03, 0.04), vec3(0.16, 0.008, 0.015), smoothstep(0.35, 1.0, r));
           glassBase *= mix(0.82, 1.16, ringSharp);
-          litColor = mix(vec3(2.1, 0.14, 0.14), vec3(2.8, 1.35, 1.15), clamp(coreHot * 1.05, 0.0, 1.0));
+          litColor = mix(vec3(1.7, 0.02, 0.01), vec3(2.8, 0.42, 0.24), clamp(coreHot * 1.05, 0.0, 1.0));
         }
 
         // 環境光・太陽光スペキュラ反射（ガラス表面のクリアコート感）
@@ -146,9 +147,9 @@ function createOpticalLensMaterial(isYellow) {
         float skyRefl = fresnel * mix(0.30, 0.10, uNight);
 
         // 消灯時のガラス透過＋反射、点灯時の白熱光コースティクス合成
-        float nightBoost = mix(1.05, 1.38, uNight);
+        float dimming = mix(1.05, ${LAMP_NIGHT_SIGNAL.toFixed(2)}, uNight); // 夜は表示部と一緒に減光
         vec3 ambientTerm = glassBase * mix(1.15, 0.28, uNight);
-        vec3 emissionTerm = litColor * opticalPattern * uLevel * nightBoost;
+        vec3 emissionTerm = litColor * opticalPattern * uLevel * dimming;
         vec3 specTerm = vec3(1.0, 0.98, 0.95) * (spec + skyRefl * 0.40);
 
         // 外周のベゼル影（縁の暗み）
@@ -322,10 +323,10 @@ export function buildLamps(mats) {
         lamp.lensMat.uniforms.uLevel.value = v;
         lamp.lensMat.uniforms.uNight.value = isNight ? 1.0 : 0.0;
         lamp.filamentMat.opacity = 0.12 + v * 0.88;
-        const haloOp = isNight ? v * 0.44 : 0.0;
+        const haloOp = isNight ? v * 0.14 : 0.0;
         lamp.halo.visible = haloOp > 0.005;
         lamp.haloMat.opacity = haloOp;
-        lamp.light.intensity = v * (isNight ? 3.0 : 0.55);
+        lamp.light.intensity = v * (isNight ? 0.6 : 0.55);
       }
     };
 
