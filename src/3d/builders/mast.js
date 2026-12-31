@@ -374,7 +374,7 @@ export function buildMastAndConduits(mats) {
 
   // 2. コンクリート基礎・アンカーベースプレート・補強リブ・溶接ビード
   const pedestal = new THREE.Mesh(
-    new RoundedBoxGeometry(0.56, mastBaseY, 0.56, 3, 0.012),
+    new RoundedBoxGeometry(0.60, mastBaseY, 0.60, 3, 0.012),
     mats.concrete
   );
   pedestal.position.set(mastX, mastBaseY / 2, mastZ);
@@ -383,7 +383,7 @@ export function buildMastAndConduits(mats) {
   root.add(pedestal);
 
   const basePlate = new THREE.Mesh(
-    new RoundedBoxGeometry(0.36, 0.028, 0.36, 2, 0.003),
+    new RoundedBoxGeometry(0.40, 0.028, 0.40, 2, 0.003),
     mats.flange
   );
   basePlate.position.set(mastX, mastBaseY + 0.014, mastZ);
@@ -403,10 +403,10 @@ export function buildMastAndConduits(mats) {
   const anchorWasherGeo = new THREE.CylinderGeometry(0.020, 0.020, 0.004, 16);
   const anchorShaftGeo = new THREE.CylinderGeometry(0.009, 0.009, 0.068, 12);
   [
-    [0.125, 0.125],
-    [0.125, -0.125],
-    [-0.125, 0.125],
-    [-0.125, -0.125],
+    [0.145, 0.145],
+    [0.145, -0.145],
+    [-0.145, 0.145],
+    [-0.145, -0.145],
   ].forEach(([dx, dz]) => {
     const ag = new THREE.Group();
     ag.position.set(mastX + dx, mastBaseY + 0.028, mastZ + dz);

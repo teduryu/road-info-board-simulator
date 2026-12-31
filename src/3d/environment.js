@@ -189,27 +189,27 @@ export function buildEnvironment(scene, renderer) {
   scene.add(hemiLight);
 
   const sunLight = new THREE.DirectionalLight(0xfff5e6, 2.2);
-  sunLight.position.set(5.2, 7.8, 5.8);
+  sunLight.position.set(6.0, 10.5, 6.8);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.near = 1.0;
-  sunLight.shadow.camera.far = 22.0;
-  sunLight.shadow.camera.left = -3.4;
-  sunLight.shadow.camera.right = 3.4;
-  sunLight.shadow.camera.top = 5.2;
-  sunLight.shadow.camera.bottom = -1.0;
+  sunLight.shadow.camera.far = 28.0;
+  sunLight.shadow.camera.left = -4.5;
+  sunLight.shadow.camera.right = 4.5;
+  sunLight.shadow.camera.top = 7.5;
+  sunLight.shadow.camera.bottom = -1.5;
   sunLight.shadow.bias = -0.0004;
   sunLight.shadow.normalBias = 0.015;
   scene.add(sunLight);
 
   // 背面からのスカイリムライト
   const rimLight = new THREE.DirectionalLight(0x9ec4f0, 0.65);
-  rimLight.position.set(-4.5, 4.8, -5.2);
+  rimLight.position.set(-4.5, 6.8, -5.2);
   scene.add(rimLight);
 
   // 夜間用：トンネル坑口側からの微かなナトリウム灯照り返し
   const portalGlowLight = new THREE.DirectionalLight(0xff9b38, 0.0);
-  portalGlowLight.position.set(-2.5, 2.8, -6.0);
+  portalGlowLight.position.set(-2.5, 4.8, -6.0);
   scene.add(portalGlowLight);
 
   // 路面・路肩グランドプレーン

@@ -103,7 +103,7 @@ function boot() {
   controls.enableDamping = true;
   controls.dampingFactor = 0.065;
   controls.minDistance = 0.35;
-  controls.maxDistance = 12.0;
+  controls.maxDistance = 16.0;
   controls.maxPolarAngle = Math.PI * 0.495; // 地面の下へ潜らないよう制限
   controls.target.set(...initPreset.target);
   controls.update();
