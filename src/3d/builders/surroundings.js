@@ -8,6 +8,17 @@
 
 import * as THREE from "three";
 import { SIGN_FONTS } from "../constants.js";
+import {
+  PORTAL_Z,
+  TUNNEL_LEN,
+  ROAD_LEN,
+  ROAD_CENTER_Z,
+  APPROACH_LEN,
+  APPROACH_CENTER_Z,
+  GUARDRAIL_RUNS,
+  LAMP_BOARD,
+  LAMP_PORTAL,
+} from "../layout.js";
 import { buildTerrainAndVegetation } from "./surroundings-terrain.js";
 import {
   createSeamlessAsphaltPBR,
@@ -23,7 +34,6 @@ import {
   buildWBeamGuardrailRun,
   buildRoadSigns,
   buildStreetLamp,
-  buildLocalControlCabinet,
   buildPortalPushButtonBox,
   buildTunnelHydrantCabinet,
   buildTunnelEmergencyPhone,
@@ -36,8 +46,6 @@ import {
 } from "./surroundings-equipment.js";
 
 const ROAD_CX = 2.78;     // 中央線X（左外側線 -0.72m 〜 右外側線 +6.28m、車道幅7.0m）
-const PORTAL_Z = -11.5;   // トンネル坑門前面Z
-const TUNNEL_LEN = 28.0;  // 坑内奥行（-11.5m 〜 -39.5m）
 const ARCH_RX = 4.50;     // トンネル内空半幅（全幅9.0m）
 const ARCH_WALL_H = 2.30; // 側壁立上がり高さ
 const ARCH_RY = 4.30;     // アーチ半径Y（頂部高さ 6.60m）
@@ -558,9 +566,11 @@ export function buildSurroundings(mats) {
   // =========================================================================
   // 1. 対面2車線アプローチ道路（3マップPBRアスファルト＋街渠エプロン＋排水グレーチング）
   // =========================================================================
-  const roadLen = 65.5;
-  const roadCenterZ = (26.0 + (PORTAL_Z - TUNNEL_LEN)) / 2;
-  const asphaltMaps = createSeamlessAsphaltPBR();
+  const roadLen = ROAD_LEN;
+  const roadCenterZ = ROAD_CENTER_Z;
+  // 長い1枚板のままだと路面と区画線の奥行きの誤差がずれてちらつくので、同じ位置で刻む
+  const roadSegs = Math.round(roadLen / 4);
+  const asphaltMaps = createSeamlessAsphaltPBR(Math.round(roadLen / 6.55));
   const roadMat = new THREE.MeshStandardMaterial({
     map: asphaltMaps.map,
     roughnessMap: asphaltMaps.roughnessMap,
@@ -569,14 +579,14 @@ export function buildSurroundings(mats) {
     roughness: 0.92,
     metalness: 0.06,
   });
-  const carriageway = new THREE.Mesh(new THREE.PlaneGeometry(7.6, roadLen), roadMat);
+  const carriageway = new THREE.Mesh(new THREE.PlaneGeometry(7.6, roadLen, 1, roadSegs), roadMat);
   carriageway.rotation.x = -Math.PI / 2;
   carriageway.position.set(ROAD_CX, 0.002, roadCenterZ);
   carriageway.receiveShadow = true;
   root.add(carriageway, buildRoadWearDecals(ROAD_CX, PORTAL_Z), buildGroundContactAOs(PORTAL_Z));
 
   // 左右コンクリート街渠エプロン（外側線と縁石の間の排水帯）
-  const apronPBR = createConcreteSlabPBR(1, 32);
+  const apronPBR = createConcreteSlabPBR(1, Math.round(roadLen / 2.05));
   const apronMat = new THREE.MeshStandardMaterial({
     map: apronPBR.map,
     normalMap: apronPBR.normalMap,
@@ -584,7 +594,7 @@ export function buildSurroundings(mats) {
     roughness: 0.86,
   });
   [-0.84, 6.40].forEach((ax) => {
-    const apron = new THREE.Mesh(new THREE.PlaneGeometry(0.24, roadLen), apronMat);
+    const apron = new THREE.Mesh(new THREE.PlaneGeometry(0.24, roadLen, 1, roadSegs), apronMat);
     apron.rotation.x = -Math.PI / 2;
     apron.position.set(ax, 0.004, roadCenterZ);
     apron.receiveShadow = true;
@@ -598,7 +608,7 @@ export function buildSurroundings(mats) {
     metalness: 0.65,
   });
   const grateGeo = new THREE.PlaneGeometry(0.28, 0.88);
-  for (let z = 18; z >= PORTAL_Z + 1.5; z -= 8.0) {
+  for (let z = 58; z >= PORTAL_Z + 1.5; z -= 8.0) {
     [-0.84, 6.40].forEach((gx) => {
       const gr = new THREE.Mesh(grateGeo, grateMat);
       gr.rotation.x = -Math.PI / 2;
@@ -608,9 +618,9 @@ export function buildSurroundings(mats) {
   }
 
   // 左右の管理用歩道・路肩コンクリート（アプローチ区間のみ）
-  const approachLen = 26.0 - PORTAL_Z;
-  const approachCz = (26.0 + PORTAL_Z) / 2;
-  const walkPBR = createConcreteSlabPBR(1, 18);
+  const approachLen = APPROACH_LEN;
+  const approachCz = APPROACH_CENTER_Z;
+  const walkPBR = createConcreteSlabPBR(1, Math.round(approachLen / 2.08));
   const walkMat = new THREE.MeshStandardMaterial({
     map: walkPBR.map,
     normalMap: walkPBR.normalMap,
@@ -634,17 +644,17 @@ export function buildSurroundings(mats) {
   root.add(leftInspect, rightInspect);
 
   // 区画線 103「車道外側線」（白実線150mm）＆ 規制標示 102「追越しのための右側部分はみ出し通行禁止」（黄実線150mm・JIS K 5665準拠）
-  const whiteLineMat = new THREE.MeshStandardMaterial({ map: createWeatheredRoadLineTexture("#dfe3e7", 8123), roughness: 0.84 });
+  const whiteLineMat = new THREE.MeshStandardMaterial({ map: createWeatheredRoadLineTexture("#dfe3e7", 8123, Math.round(roadLen / 4.68)), roughness: 0.84, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
   [-0.72, 6.28].forEach((lx) => {
-    const line = new THREE.Mesh(new THREE.PlaneGeometry(0.15, roadLen), whiteLineMat);
+    const line = new THREE.Mesh(new THREE.PlaneGeometry(0.15, roadLen, 1, roadSegs), whiteLineMat);
     line.rotation.x = -Math.PI / 2;
     line.position.set(lx, 0.005, roadCenterZ);
     line.receiveShadow = true;
     root.add(line);
   });
 
-  const centerLineMat = new THREE.MeshStandardMaterial({ map: createWeatheredRoadLineTexture("#e89b14", 8231), roughness: 0.80 });
-  const centerLine = new THREE.Mesh(new THREE.PlaneGeometry(0.15, roadLen), centerLineMat);
+  const centerLineMat = new THREE.MeshStandardMaterial({ map: createWeatheredRoadLineTexture("#e89b14", 8231, Math.round(roadLen / 4.68)), roughness: 0.80, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });
+  const centerLine = new THREE.Mesh(new THREE.PlaneGeometry(0.15, roadLen, 1, roadSegs), centerLineMat);
   centerLine.rotation.x = -Math.PI / 2;
   centerLine.position.set(ROAD_CX, 0.006, roadCenterZ);
   centerLine.receiveShadow = true;
@@ -662,7 +672,7 @@ export function buildSurroundings(mats) {
     metalness: 0.35,
   });
   const studZList = [];
-  for (let z = 20; z >= PORTAL_Z - TUNNEL_LEN + 4; z -= 4.0) studZList.push(z);
+  for (let z = 148; z >= PORTAL_Z - TUNNEL_LEN + 4; z -= 4.0) studZList.push(z);
   const studBases = new THREE.InstancedMesh(studBaseGeo, mats.galvanized, studZList.length);
   const studLenses = new THREE.InstancedMesh(studLensGeo, studLensMat, studZList.length);
   const dummy = new THREE.Object3D();
@@ -680,7 +690,7 @@ export function buildSurroundings(mats) {
   root.add(studBases, studLenses);
 
   // 右側L型縁石
-  const curbPBR = createCurbBlockPBR(62);
+  const curbPBR = createCurbBlockPBR(Math.round(approachLen / 0.605));
   const rightCurb = new THREE.Mesh(
     new THREE.BoxGeometry(0.18, 0.14, approachLen),
     new THREE.MeshStandardMaterial({
@@ -695,22 +705,22 @@ export function buildSurroundings(mats) {
   root.add(rightCurb);
 
   // =========================================================================
-  // 2. 実物仕様 道路付属設備（Gr-B-2Eガードレール・標識2基・路側制御盤・TS8B-S照明灯2基）
+  // 2. 実物仕様 道路付属設備（Gr-B-2Eガードレール・標識2基・TS8B-S照明灯2基）
   // =========================================================================
-  root.add(buildWBeamGuardrailRun(-1.84, 1.8, 22.0, 1, guardrailMat, mats.galvanized, delinWhiteMat));
-  root.add(buildWBeamGuardrailRun(-1.84, -10.8, -1.8, 1, guardrailMat, mats.galvanized, delinWhiteMat));
-  root.add(buildWBeamGuardrailRun(7.38, -10.8, 22.0, -1, guardrailMat, mats.galvanized, delinAmberMat));
+  GUARDRAIL_RUNS.forEach(({ x, z0, z1, face, step, delin }) => {
+    const delinMat = delin === "amber" ? delinAmberMat : delinWhiteMat;
+    root.add(buildWBeamGuardrailRun(x, z0, z1, face, guardrailMat, mats.galvanized, delinMat, step));
+  });
 
   root.add(buildRoadSigns(mats));
-  root.add(buildLocalControlCabinet(mats));
 
   const streetLensMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.55, 0.55), toneMapped: false });
-  const lampR = buildStreetLamp(7.10, 4.8, -1, mats.galvanized, mats.darkMetal, mats.stainless, streetLensMat);
-  const lampL = buildStreetLamp(-1.55, 14.5, 1, mats.galvanized, mats.darkMetal, mats.stainless, streetLensMat);
+  const lampR = buildStreetLamp(LAMP_PORTAL.x, LAMP_PORTAL.z, -1, mats.galvanized, mats.darkMetal, mats.stainless, streetLensMat);
+  const lampL = buildStreetLamp(LAMP_BOARD.x, LAMP_BOARD.z, 1, mats.galvanized, mats.darkMetal, mats.stainless, streetLensMat);
   root.add(lampR.group, lampL.group);
 
   // =========================================================================
-  // 3. 実寸NATM 2車線コンクリート・トンネル坑門（at z = -11.5m）
+  // 3. 実寸NATM 2車線コンクリート・トンネル坑門（at z = PORTAL_Z）
   // =========================================================================
   const portalGroup = new THREE.Group();
   portalGroup.name = "Tunnel_Portal";
@@ -1016,5 +1026,11 @@ export function buildSurroundings(mats) {
     lampL.light.intensity = isNight ? 15.0 : 0.0;
   }
 
-  return { group: root, setTimeMode };
+  /** 坑口と坑内の赤色表示灯（通報があると点滅する） */
+  function setAlarmLamps(on) {
+    if (on) sosLampMat.color.setRGB(2.2, 0.22, 0.15);
+    else sosLampMat.color.setRGB(0.16, 0.016, 0.012);
+  }
+
+  return { group: root, setTimeMode, setAlarmLamps };
 }

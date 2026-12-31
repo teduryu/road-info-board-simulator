@@ -3,13 +3,13 @@
  * - 防護柵（ガードレール Gr-B-2E：φ114.3mm支柱・4m定尺8本ボルト継手・袖ビーム・φ100mmデリネーター）
  * - 道路標識（道路標識令別表第二準拠：規制323「最高速度50」φ600mm＋補助505-A「始まり」／警戒215「その他の危険」450mm角＋補助510「トンネル内点灯」）
  * - 道路照明灯（鋼製テーパーポール TS8B-S準拠：H=8m・φ165→85mm・点検口ハンドホール・アンカーベース・放熱フィンLED灯具）
- * - 路側制御盤（国交省標準 自立型ローカル制御盤 W640×H1400×D400mm・片流れ屋根・ガラリ・平面ハンドル・銘板・電線管）
  * - トンネル非常用設備（道路トンネル非常用施設設置基準・JIS Z 8210準拠：消火栓一体盤 / 非常電話116の2 / W1200×H400mm誘導表示板 / 坑口押ボタン）
  * - 路面標示（標識令別表第六・警察庁『交通規制基準』準拠：規制105「50」橙色、法定外「速度落せ」手前→奥縦1列・縦3倍原則、破線型減速マーク30×45cm）
  */
 
 import * as THREE from "three";
 import { SIGN_FONTS } from "../constants.js";
+import { SIGN_SPEED_Z, SIGN_TUNNEL_Z } from "../layout.js";
 
 // ============================================================================
 // 1. 法令・JIS準拠 標識・設備用 高精細 Canvas テクスチャ群
@@ -251,72 +251,6 @@ function createWarningOtherDanger215Texture() {
   ctx.beginPath();
   ctx.arc(cx, s * 0.72, dotR, 0, Math.PI * 2);
   ctx.fill();
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-
-function createControlCabinetFaceTexture() {
-  const w = 384;
-  const h = 768;
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext("2d");
-
-  // 5Y7/1 国交省標準塗装色（屋外盤ライトグレーベージュ）
-  ctx.fillStyle = "#c2c1b8";
-  ctx.fillRect(0, 0, w, h);
-
-  // 扉のパッキン溝・外枠ライン
-  ctx.strokeStyle = "#525450";
-  ctx.lineWidth = 6;
-  ctx.strokeRect(18, 22, w - 36, h - 44);
-  ctx.strokeStyle = "rgba(255,255,255,0.45)";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(23, 27, w - 46, h - 54);
-
-  // 上部 銘板（「トンネル警報表示板 制御盤」）
-  ctx.fillStyle = "#1c222a";
-  ctx.fillRect(68, 76, w - 136, 62);
-  ctx.strokeStyle = "#d8dce0";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(72, 80, w - 144, 54);
-  ctx.fillStyle = "#eef2f6";
-  ctx.textAlign = "center";
-  ctx.font = `700 17px ${SIGN_FONTS.gona}`;
-  ctx.fillText("建設省 関東地方建設局", w / 2, 95);
-  ctx.font = `700 19px ${SIGN_FONTS.gona}`;
-  ctx.fillText("警報表示板 ローカル制御盤", w / 2, 122);
-
-  // 中段 警告ステッカー（JIS Z 9101安全黄黒「高圧危険」）
-  ctx.fillStyle = "#f0b400";
-  ctx.fillRect(104, 168, w - 208, 42);
-  ctx.strokeStyle = "#181a1c";
-  ctx.lineWidth = 3;
-  ctx.strokeRect(104, 168, w - 208, 42);
-  ctx.fillStyle = "#181a1c";
-  ctx.font = `700 20px ${SIGN_FONTS.naaru}`;
-  ctx.fillText("⚡ 通電中 危険", w / 2, 196);
-
-  // 下部 鎧戸ルーバー換気口（ガラリ）
-  ctx.fillStyle = "#8a8a82";
-  ctx.fillRect(58, 550, w - 116, 132);
-  for (let y = 562; y < 674; y += 16) {
-    ctx.fillStyle = "#2c2e2c";
-    ctx.fillRect(68, y, w - 136, 7);
-    ctx.fillStyle = "#d4d4cc";
-    ctx.fillRect(68, y + 7, w - 136, 5);
-  }
-
-  // 国土交通省 管理番号プレート
-  ctx.fillStyle = "#e4e6e8";
-  ctx.fillRect(118, 700, w - 236, 26);
-  ctx.fillStyle = "#222830";
-  ctx.font = `700 13px ${SIGN_FONTS.specMono}`;
-  ctx.fillText("MOC-TIB-LC01", w / 2, 718);
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -650,7 +584,7 @@ function createEmergencyPhoneHeaderTexture() {
 // 2. 防護柵（ガードレール Gr-B-2E 準拠：φ114.3mm支柱・4m定尺スプライス・袖ビーム）
 // ============================================================================
 
-export function buildWBeamGuardrailRun(xPos, zStart, zEnd, faceDir, railMat, postMat, delinMat) {
+export function buildWBeamGuardrailRun(xPos, zStart, zEnd, faceDir, railMat, postMat, delinMat, postStep = 2.0) {
   const g = new THREE.Group();
   const minZ = Math.min(zStart, zEnd);
   const maxZ = Math.max(zStart, zEnd);
@@ -725,7 +659,7 @@ export function buildWBeamGuardrailRun(xPos, zStart, zEnd, faceDir, railMat, pos
   const delinReflectGeo = new THREE.CylinderGeometry(0.048, 0.048, 0.026, 18).rotateX(Math.PI / 2);
 
   let idx = 0;
-  for (let z = minZ + 0.5; z <= maxZ - 0.3; z += 2.0) {
+  for (let z = minZ + 0.5; z <= maxZ - 0.3; z += postStep) {
     const post = new THREE.Mesh(postGeo, postMat);
     post.position.set(xPos, 0.53, z); // 歩道面 y=0.14 から天端 y=0.92
     post.castShadow = true;
@@ -741,7 +675,7 @@ export function buildWBeamGuardrailRun(xPos, zStart, zEnd, faceDir, railMat, pos
     g.add(post, cap, collar, brk, midBolt);
 
     // 4m定尺ごとのビーム重ね継手（8本丸頭ボルト）
-    if (idx > 0 && idx % 2 === 0) {
+    if (postStep <= 2.0 && idx > 0 && idx % 2 === 0) {
       [-0.045, 0.045].forEach((dz) => {
         [-0.125, -0.048, 0.048, 0.125].forEach((dy) => {
           const sb = new THREE.Mesh(boltGeo, postMat);
@@ -752,7 +686,7 @@ export function buildWBeamGuardrailRun(xPos, zStart, zEnd, faceDir, railMat, pos
     }
 
     // φ100mm 視線誘導標（デリネーター：6m間隔・白枠ハウジング＋反射体）
-    if (idx % 3 === 0) {
+    if (postStep > 2.0 ? idx % 2 === 0 : idx % 3 === 0) {
       const stem = new THREE.Mesh(delinStemGeo, postMat);
       stem.position.set(xPos, 0.97, z);
       const housing = new THREE.Mesh(delinHousingGeo, railMat);
@@ -802,7 +736,7 @@ export function buildRoadSigns(mats) {
   //                       ＋ 補助標識「始まり」(505-A・W400×H180mm)
   // -------------------------------------------------------------------------
   const sign1 = new THREE.Group();
-  sign1.position.set(-1.48, 0.14, 6.8);
+  sign1.position.set(-1.48, 0.14, SIGN_SPEED_Z);
   const s1Pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03025, 0.03025, 3.24, 16), mats.galvanized);
   s1Pole.position.y = 1.62;
   s1Pole.castShadow = true;
@@ -858,7 +792,7 @@ export function buildRoadSigns(mats) {
   //   法令・設置基準どおり「その他の危険(215)＋補助標識(510)」を左側路肩へ配置。
   // -------------------------------------------------------------------------
   const sign2 = new THREE.Group();
-  sign2.position.set(-1.48, 0.14, -4.8);
+  sign2.position.set(-1.48, 0.14, SIGN_TUNNEL_Z);
   const s2Pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03025, 0.03025, 3.24, 16), mats.galvanized);
   s2Pole.position.y = 1.62;
   s2Pole.castShadow = true;
@@ -996,81 +930,7 @@ export function buildStreetLamp(x, z, armDirX, poleMat, darkMat, stainlessMat, l
 }
 
 // ============================================================================
-// 5. 路側制御盤（国交省標準 自立型ローカル制御盤 W640×H1400×D400mm）
-// ============================================================================
-
-export function buildLocalControlCabinet(mats) {
-  const g = new THREE.Group();
-  // 左歩道（x∈[-2.52,-0.96]）、TIB基礎（z∈[-0.30,+0.30]）とガードレール端（z=-1.80）の間に配置
-  g.position.set(-2.05, 0.14, -1.05);
-
-  // コンクリート基礎台座（W780×H240×D520mm）＋アンカーボルト4本
-  const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.24, 0.52), mats.concrete);
-  plinth.position.y = 0.12;
-  plinth.castShadow = true;
-  plinth.receiveShadow = true;
-  g.add(plinth);
-
-  const anchorGeo = new THREE.CylinderGeometry(0.012, 0.012, 0.04, 6);
-  [[-0.30, -0.18], [0.30, -0.18], [-0.30, 0.18], [0.30, 0.18]].forEach(([ax, az]) => {
-    const ab = new THREE.Mesh(anchorGeo, mats.stainless);
-    ab.position.set(ax, 0.26, az);
-    g.add(ab);
-  });
-
-  // 盤本体（W640×H1380×D400mm、正面は銘板・ガラリ付き高精細テクスチャ）
-  const bodySideMat = new THREE.MeshStandardMaterial({ color: 0xc0bfb6, roughness: 0.56, metalness: 0.22 });
-  const bodyFaceMat = new THREE.MeshStandardMaterial({
-    map: createControlCabinetFaceTexture(),
-    roughness: 0.52,
-    metalness: 0.20,
-  });
-  const body = new THREE.Mesh(new THREE.BoxGeometry(0.64, 1.38, 0.40), [
-    bodySideMat,
-    bodySideMat,
-    bodySideMat,
-    bodySideMat,
-    bodyFaceMat,
-    bodySideMat,
-  ]);
-  body.position.y = 0.24 + 0.69;
-  body.castShadow = true;
-  body.receiveShadow = true;
-  g.add(body);
-
-  // 片流れ水切り屋根（ひさし・前傾き）
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(0.70, 0.045, 0.48), mats.flange);
-  roof.position.set(0, 1.645, 0.01);
-  roof.rotation.x = 0.06;
-  roof.castShadow = true;
-  g.add(roof);
-
-  // ステンレス平面ハンドル（鍵穴付き）＋右側面蝶番2個
-  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.032, 0.14, 0.022), mats.stainless);
-  handle.position.set(0.24, 0.96, 0.208);
-  g.add(handle);
-  [0.54, 1.34].forEach((hy) => {
-    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.06, 8), mats.stainless);
-    hinge.position.set(-0.324, hy, 0.185);
-    g.add(hinge);
-  });
-
-  // 電源・信号用の厚鋼電線管（盤底面から基礎脇を経てTIB支柱方向へ地中埋設立ち上げ）
-  [-0.08, 0.08].forEach((pz) => {
-    const pipeVert = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.30, 10), mats.conduit);
-    pipeVert.position.set(0.36, 0.15, pz);
-    const elbow = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 8), mats.conduit);
-    elbow.position.set(0.36, 0.30, pz);
-    const pipeHoriz = new THREE.Mesh(new THREE.CylinderGeometry(0.020, 0.020, 0.08, 10).rotateZ(Math.PI / 2), mats.conduit);
-    pipeHoriz.position.set(0.32, 0.30, pz);
-    g.add(pipeVert, elbow, pipeHoriz);
-  });
-
-  return g;
-}
-
-// ============================================================================
-// 6. トンネル非常用設備（坑口押ボタン / 消火栓一体盤 / 非常電話 / 誘導表示板）
+// 5. トンネル非常用設備（坑口押ボタン / 消火栓一体盤 / 非常電話 / 誘導表示板）
 // ============================================================================
 
 export function buildPortalPushButtonBox(x, y, z, mats, sosLampMat) {
@@ -1218,7 +1078,7 @@ export function buildTunnelExitGuideSign(x, y, z, distanceText, faceRight, mats)
 }
 
 // ============================================================================
-// 7. トンネル換気設備（口径φ1030mm×全長3.6m ジェットファン＋消音器・動翼・安全ワイヤ）
+// 6. トンネル換気設備（口径φ1030mm×全長3.6m ジェットファン＋消音器・動翼・安全ワイヤ）
 // ============================================================================
 
 export function buildJetFan(x, y, z, casingMat, darkMat, galvMat, stainlessMat) {
@@ -1321,7 +1181,7 @@ export function buildJetFan(x, y, z, casingMat, darkMat, galvMat, stainlessMat) 
 }
 
 // ============================================================================
-// 8. トンネル内 監査歩廊手すり・ケーブルラック・ブラケット付き高圧ナトリウム灯具
+// 7. トンネル内 監査歩廊手すり・ケーブルラック・ブラケット付き高圧ナトリウム灯具
 // ============================================================================
 
 export function buildTunnelGalleryAndLighting(portalGroup, archRx, tunnelLen, mats, sodiumMat) {
@@ -1402,7 +1262,7 @@ export function buildTunnelGalleryAndLighting(portalGroup, archRx, tunnelLen, ma
 }
 
 // ============================================================================
-// 9. 坑門上部排水溝（天端U型側溝・左右集水枡グレーチング・縦排水溝）
+// 8. 坑門上部排水溝（天端U型側溝・左右集水枡グレーチング・縦排水溝）
 // ============================================================================
 
 export function buildPortalUpperDrainage(portalW, portalH, portalThick, portalMat, mats) {
@@ -1463,7 +1323,7 @@ export function buildPortalUpperDrainage(portalW, portalH, portalThick, portalMa
 }
 
 // ============================================================================
-// 10. 落石防護柵（標準型 H形鋼支柱＋水平ワイヤロープ6段＋ひし形金網＋控え索）
+// 9. 落石防護柵（標準型 H形鋼支柱＋水平ワイヤロープ6段＋ひし形金網＋控え索）
 // ============================================================================
 
 function createDiamondWireMeshTexture() {
@@ -1594,7 +1454,7 @@ export function buildRockfallProtectionFence(portalW, portalH, mats) {
 }
 
 // ============================================================================
-// 11. 路面標示（法定外「速度落せ」手前→奥縦1列・縦3倍原則 / 規制105「50」橙色 / 減速ドットライン）
+// 10. 路面標示（法定外「速度落せ」手前→奥縦1列・縦3倍原則 / 規制105「50」橙色 / 減速ドットライン）
 // ============================================================================
 
 function applyPavementAbrasion(ctx, w, h, seedInit, count) {
@@ -1877,7 +1737,7 @@ export function buildRoadDecelerationMarkings(roadCx, portalZ) {
   });
   const textMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 8.60), textMat);
   textMesh.rotation.x = -Math.PI / 2;
-  textMesh.position.set(leftLaneCx, 0.008, 3.8);
+  textMesh.position.set(leftLaneCx, 0.008, portalZ + 50);
   textMesh.receiveShadow = true;
   g.add(textMesh);
 
@@ -1891,7 +1751,7 @@ export function buildRoadDecelerationMarkings(roadCx, portalZ) {
   });
   const speedMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 3.80), speedMat);
   speedMesh.rotation.x = -Math.PI / 2;
-  speedMesh.position.set(leftLaneCx, 0.008, -5.2);
+  speedMesh.position.set(leftLaneCx, 0.008, portalZ + 40);
   speedMesh.receiveShadow = true;
   g.add(speedMesh);
 
@@ -1907,11 +1767,12 @@ export function buildRoadDecelerationMarkings(roadCx, portalZ) {
   dotGeo.rotateX(-Math.PI / 2);
 
   const dotZList = [];
-  let z = 22.5;
+  const zFirst = portalZ + 34.0;
+  let z = zFirst;
   while (z >= portalZ + 1.4) {
     dotZList.push(z);
-    // 手前（z=22.5m）でピッチ 2.1m → 坑口直前（z=-10m）でピッチ 1.15m へ漸減
-    const t = Math.max(0, Math.min(1, (22.5 - z) / (22.5 - (portalZ + 1.4))));
+    // 手前（坑口の34m手前）でピッチ 2.1m → 坑口直前でピッチ 1.15m へ漸減
+    const t = Math.max(0, Math.min(1, (zFirst - z) / (zFirst - (portalZ + 1.4))));
     const pitch = 2.10 - t * 0.95;
     z -= pitch;
   }

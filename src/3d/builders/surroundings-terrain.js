@@ -10,6 +10,7 @@
 import * as THREE from "three";
 import { createTerrainRockNormalMap, createWeepHoleStainTexture, createConcreteSlabPBR } from "./surroundings-pbr.js";
 import { buildPhotorealFoliage } from "./surroundings-foliage.js";
+import { ROAD_START_Z, WALL_LEN, WALL_TAPER, wallHeightRatio } from "../layout.js";
 
 function makePrng(seedInit) {
   let s = seedInit;
@@ -60,10 +61,38 @@ function smoothstep(edge0, edge1, x) {
  * - 道路・歩道帯（z >= portalZ - 0.15, |x - roadCx| < 5.33）は確実に路面下 (-0.10m)
  * - 擁壁背面（|x - roadCx| = 6.08m）で確実に擁壁天端 (3.25m) へ密着し、そこから切土法面が立ち上がる
  * - トンネル坑門後方（z <= portalZ - 0.25）は坑門天端 (8.95m) 以上を厳密に確保
+ * - 擁壁が終わる坑口の約40m手前から先は、左が山側の自然斜面、右が谷側の下り斜面
  */
 function createHeightSampler(roadCx, portalZ) {
+  const cutEnd = portalZ + WALL_LEN;
+
+  // 擁壁のない区間（山側＝左は登り、谷側＝右は下って対岸で登り返す）
+  const openHeight = (x, z) => {
+    const side = x < roadCx ? -1 : 1;
+    const d = Math.max(0, Math.abs(x - roadCx) - 5.45);
+    const macro = fbm(x * 0.030 + 3.1, z * 0.030 - 1.7, 4);
+    const micro = fbm(x * 0.19 - 2.3, z * 0.19 + 4.9, 3) * 0.45;
+    const rough = smoothstep(0.4, 5.0, d);
+    if (side < 0) {
+      const slope = 0.42 + 0.22 * (fbm(z * 0.021 + 9.3, 0.7, 3) + 0.4);
+      const h = d * slope * smoothstep(0, 2.2, d) + Math.max(0, d - 26) * 0.16;
+      return -0.02 + h + (macro * 4.2 * smoothstep(3, 14, d) + micro) * rough;
+    }
+    const drop = -Math.min(7.0, d * 0.34) * smoothstep(0, 3.0, d);
+    const farRise = Math.max(0, d - 34) * 0.42;
+    return -0.02 + drop + farRise + (macro * 2.4 * smoothstep(4, 16, d) + micro * 0.7) * rough;
+  };
+
   return (x, z) => {
     const dx = Math.abs(x - roadCx);
+
+    // 0. 道路の起点側は、曲がって見えなくなる先の山裾で閉じる
+    const startHill = smoothstep(ROAD_START_Z - 1.0, ROAD_START_Z + 26.0, z) * 9.0;
+    // 道路から離れるほど長い距離をかけて移り、急な崖にしない
+    const blendLen = WALL_TAPER * 1.9 + Math.max(0, dx - 9) * 1.5;
+    const open = z > cutEnd ? smoothstep(cutEnd, cutEnd + blendLen, z) : 0;
+    if (open >= 1 && dx >= 5.33) return Math.max(openHeight(x, z), startHill > 0 ? startHill - 0.3 : -99);
+    if (z >= ROAD_START_Z) return startHill - 0.1;
 
     // 1. 道路・歩道帯（坑門前面より手前）は1mmもはみ出させない
     if (z >= portalZ - 0.15 && dx < 5.33) {
@@ -71,7 +100,7 @@ function createHeightSampler(roadCx, portalZ) {
     }
 
     // 2. 擁壁裏の土盛り（dx: 5.33 -> 6.08 で 0 -> 3.25m）＋切土法面（1:1.35勾配）＋山体上昇
-    const wallBacking = smoothstep(5.33, 6.08, dx) * 3.25;
+    const wallBacking = smoothstep(5.33, 6.08, dx) * 3.25 * wallHeightRatio(z);
     const slopeDist = Math.max(0, dx - 6.08);
     const cutSlope = wallBacking + Math.min(10.5, slopeDist * 0.72);
     const outerRise = Math.max(0, slopeDist - 12.0) * 0.34;
@@ -98,13 +127,13 @@ function createHeightSampler(roadCx, portalZ) {
 
     // 擁壁背面（dx >= 6.08）は最低でも擁壁天端高（3.18m）を下回らないよう保証
     if (dx >= 6.08) {
-      h = Math.max(h, 3.18 + Math.min(3.5, slopeDist * 0.35));
+      h = Math.max(h, 3.18 * wallHeightRatio(z) + Math.min(3.5, slopeDist * 0.35));
     }
     // トンネル坑門後方（トンネル内空保護）は最低 8.95m 確保
     if (z <= portalZ - 1.0 && dx < 5.6) {
       h = Math.max(h, 8.95);
     }
-    return h;
+    return open > 0 ? h + (openHeight(x, z) - h) * open : h;
   };
 }
 
@@ -175,6 +204,26 @@ function buildRetainingWall(xFront, sideSign, zStart, zEnd, portalMat, darkMat, 
   wall.receiveShadow = true;
   g.add(wall);
 
+  // 端部: 高さを落としながら地山に擦り付ける
+  const tailGeo = new THREE.ExtrudeGeometry(shape, { depth: WALL_TAPER, steps: 6, bevelEnabled: false });
+  const tp = tailGeo.attributes.position;
+  for (let i = 0; i < tp.count; i++) {
+    const z = tp.getZ(i);
+    const tz = sideSign < 0 ? WALL_TAPER - z : z;
+    const k = wallHeightRatio(zEnd + tz);
+    // 前面の勾配を保ったまま低くする
+    const y = tp.getY(i) * k;
+    const front = tp.getX(i) < 0.5 ? 0.32 * (y / 3.3) : tp.getX(i);
+    tp.setXY(i, front, y);
+  }
+  tailGeo.computeVertexNormals();
+  const tail = new THREE.Mesh(tailGeo, portalMat);
+  tail.position.set(xFront, 0, sideSign < 0 ? zEnd + WALL_TAPER : zEnd);
+  if (sideSign < 0) tail.rotation.y = Math.PI;
+  tail.castShadow = true;
+  tail.receiveShadow = true;
+  g.add(tail);
+
   // 水抜きパイプ（1.8m間隔・千鳥2段）＋パイプ直下の白華・苔ストリークデカール
   const pipeGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.08, 10).rotateZ(Math.PI / 2);
   if (!buildRetainingWall._stainMat) {
@@ -239,7 +288,7 @@ function buildRetainingWall(xFront, sideSign, zStart, zEnd, portalMat, darkMat, 
 function buildSlopeCribbing3D(roadCx, portalZ, sideSign, sampleH, concreteMat, steelMat) {
   const g = new THREE.Group();
   const zMin = portalZ + 0.4;
-  const zMax = 16.0;
+  const zMax = portalZ + WALL_LEN - 0.5;
   const zStep = 1.95;
   // 擁壁背面端 (roadCx ± 6.12) から斜面上部 (roadCx ± 14.2) へ登る
   const xStart = roadCx + sideSign * 6.15;
@@ -326,21 +375,26 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
   // =========================================================================
   // 1. 連続マルチオクターブfBm山岳・切土法面メッシュ（頂点カラー地質シェーディング）
   // =========================================================================
-  const spanX = 96;
-  const spanZ = 82;
-  const segX = 96;
-  const segZ = 76;
-  const centerZ = portalZ - 4.0;
+  // 道路から近い所と坑口まわりは約1m、離れるほど粗い格子
+  const halfX = [];
+  for (let d = 0; d < 20; d += 1.0) halfX.push(d);
+  for (let d = 20, step = 1.3; d < 170; d += step, step *= 1.13) halfX.push(d);
+  const xs = [...halfX.slice(1).reverse().map((d) => -d), ...halfX];
+  const zs = [];
+  for (let z = portalZ - 45; z < portalZ - 5; z += 1.4) zs.push(z);
+  for (let z = portalZ - 5; z < portalZ + WALL_LEN + WALL_TAPER * 2; z += 1.08) zs.push(z);
+  for (let z = portalZ + WALL_LEN + WALL_TAPER * 2; z <= ROAD_START_Z + 60; z += 2.2) zs.push(z);
+  const segX = xs.length - 1;
+  const segZ = zs.length - 1;
 
-  const geo = new THREE.PlaneGeometry(spanX, spanZ, segX, segZ);
-  geo.rotateX(-Math.PI / 2);
-  geo.translate(roadCx, 0, centerZ);
-
+  const geo = new THREE.PlaneGeometry(1, 1, segX, segZ);
   const pos = geo.attributes.position;
+  const uv = geo.attributes.uv;
   for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i);
-    const z = pos.getZ(i);
-    pos.setY(i, sampleH(x, z));
+    const x = roadCx + xs[i % (segX + 1)];
+    const z = zs[Math.floor(i / (segX + 1))];
+    pos.setXYZ(i, x, sampleH(x, z), z);
+    uv.setXY(i, x / 96, -z / 82);
   }
 
   // 坑門前面（z = portalZ）の開口部を斜めに塞ぐ三角形のみ除外し、坑門天端より奥（z <= portalZ - 0.75）は1枚も削らない
@@ -383,7 +437,7 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
     tmpC.lerp(colRock, smoothstep(0.68, 0.42, ny) * 0.72);
 
     const dx = Math.abs(x - roadCx);
-    if (z > portalZ && dx > 5.8 && dx < 14.5) {
+    if (z > portalZ && dx > 5.4 && dx < 14.5) {
       tmpC.lerp(colMoss, 0.35);
     }
 
@@ -449,17 +503,17 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
       side: THREE.BackSide,
     });
     const rMesh = new THREE.Mesh(rGeo, rMat);
-    rMesh.position.set(roadCx, 0, portalZ + 4.0);
+    rMesh.position.set(roadCx, 0, (portalZ + ROAD_START_Z) / 2);
     return rMesh;
   };
 
   // 中景の山並み（深緑〜やや霞んだ針葉樹林帯）
   root.add(
     buildPanoramicMountainRing({
-      radius: 58,
-      baseY: -3.0,
-      minH: 15.0,
-      maxH: 30.0,
+      radius: 215,
+      baseY: -10.0,
+      minH: 42.0,
+      maxH: 84.0,
       segs: 96,
       seedOff: 1.8,
       baseColHex: 0x263524,
@@ -469,10 +523,10 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
   // 遠景の連山（レイリー散乱で青灰に霞む奥山）
   root.add(
     buildPanoramicMountainRing({
-      radius: 86,
-      baseY: -4.0,
-      minH: 24.0,
-      maxH: 46.0,
+      radius: 300,
+      baseY: -12.0,
+      minH: 76.0,
+      maxH: 146.0,
       segs: 96,
       seedOff: 5.4,
       baseColHex: 0x3e5258,
@@ -483,8 +537,8 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
   // =========================================================================
   // 3. 左右もたれ式コンクリート擁壁（坑門面壁 z = portalZ へ隙間なく密着）＋実体3D法枠
   // =========================================================================
-  root.add(buildRetainingWall(-2.52, -1, portalZ, 16.5, portalMat, mats.darkMetal, mats.galvanized));
-  root.add(buildRetainingWall(8.08, 1, portalZ, 16.5, portalMat, mats.darkMetal, mats.galvanized));
+  root.add(buildRetainingWall(-2.52, -1, portalZ, portalZ + WALL_LEN, portalMat, mats.darkMetal, mats.galvanized));
+  root.add(buildRetainingWall(8.08, 1, portalZ, portalZ + WALL_LEN, portalMat, mats.darkMetal, mats.galvanized));
 
   const cribPBR = createConcreteSlabPBR(1, 2);
   const cribMat = new THREE.MeshStandardMaterial({

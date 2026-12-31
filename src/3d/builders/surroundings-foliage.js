@@ -7,6 +7,7 @@
  */
 
 import * as THREE from "three";
+import { ROAD_START_Z } from "../layout.js";
 import { heightCanvasToNormalTexture } from "./surroundings-pbr.js";
 
 function makePrng(seedInit) {
@@ -532,6 +533,25 @@ export function buildPhotorealFoliage({ roadCx, portalZ, sampleH }) {
     }
   }
 
+  // 擁壁のない区間の山側と谷側
+  for (let i = 0; i < 300; i++) {
+    const side = rand() < 0.62 ? -1 : 1;
+    const near = side < 0 ? 12.5 : 15.0;
+    const tx = roadCx + side * (near + Math.pow(rand(), 1.35) * 52);
+    const tz = portalZ + 42 + rand() * (ROAD_START_Z + 40 - (portalZ + 42));
+    const ty = sampleH(tx, tz);
+    const spot = { x: tx, y: ty - 0.25, z: tz, sc: 0.85 + rand() * 0.95, rot: rand() * Math.PI * 2 };
+    (rand() < 0.66 ? coniferSpots : broadSpots).push(spot);
+  }
+  // 道路の起点側を閉じる林
+  for (let i = 0; i < 26; i++) {
+    const tx = roadCx + (rand() - 0.5) * 26;
+    const tz = ROAD_START_Z + 9 + rand() * 24;
+    (rand() < 0.6 ? coniferSpots : broadSpots).push({
+      x: tx, y: sampleH(tx, tz) - 0.25, z: tz, sc: 0.9 + rand() * 0.7, rot: rand() * Math.PI * 2,
+    });
+  }
+
   const dummy = new THREE.Object3D();
   const tint = new THREE.Color();
 
@@ -610,6 +630,16 @@ export function buildPhotorealFoliage({ roadCx, portalZ, sampleH }) {
       y = 0.14;
     }
     grassSpots.push({ x, y, z, sc: 0.65 + rand() * 0.95, rot: rand() * Math.PI * 2 });
+  }
+
+  // 擁壁のない区間の路肩ぎわと斜面の裾
+  for (let i = 0; i < 300; i++) {
+    const side = rand() < 0.6 ? -1 : 1;
+    const z = portalZ + 40 + Math.pow(rand(), 0.9) * 150;
+    const d = 5.55 + Math.pow(rand(), 1.6) * 7.5;
+    const x = roadCx + side * d;
+    if (side < 0 && d < 5.9 && z > -1.7 && z < 1.2) continue; // 表示板の基礎・操作盤と非干渉
+    grassSpots.push({ x, y: sampleH(x, z), z, sc: 0.6 + rand() * 0.95, rot: rand() * Math.PI * 2 });
   }
 
   const grassInst = new THREE.InstancedMesh(grassGeo, grassMat, grassSpots.length);

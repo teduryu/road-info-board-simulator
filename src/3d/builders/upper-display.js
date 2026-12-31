@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { UPPER_GLYPHS } from "../../data/glyphs-15x13.js";
 import { DIM, svgToX, svgToY, svgLen } from "../constants.js";
+import { LED_COLOR, LED_GLSL, ledSignal } from "../led-optics.js";
 
 const CHARS = ["ト", "ン", "ネ", "ル", "内"];
 
@@ -35,18 +36,21 @@ function createUpperBulletLedMaterial() {
       uColor: { value: new THREE.Color(0x000000) },
       uLit: { value: 0.0 },
       uNight: { value: 0.0 },
+      uGain: { value: 1.0 },
     },
     vertexShader: `
       attribute float aJitter;
       varying vec3 vNormalW;
       varying vec3 vViewDir;
       varying float vJitter;
+      varying float vDist;
 
       void main() {
         vJitter = aJitter;
         vec4 worldPos = modelMatrix * instanceMatrix * vec4(position, 1.0);
         mat3 normMat = mat3(modelMatrix) * mat3(instanceMatrix);
         vNormalW = normalize(normMat * normal);
+        vDist = distance(cameraPosition, worldPos.xyz);
         vViewDir = normalize(cameraPosition - worldPos.xyz);
         gl_Position = projectionMatrix * viewMatrix * worldPos;
       }
@@ -55,10 +59,12 @@ function createUpperBulletLedMaterial() {
       uniform vec3 uColor;
       uniform float uLit;
       uniform float uNight;
-
+      uniform float uGain;
       varying vec3 vNormalW;
       varying vec3 vViewDir;
       varying float vJitter;
+      varying float vDist;
+      ${LED_GLSL}
 
       void main() {
         vec3 N = normalize(vNormalW);
@@ -69,23 +75,16 @@ function createUpperBulletLedMaterial() {
         // 消灯時：透明エポキシ樹脂ドーム＋中央の銀色反射カップの微細光沢
         float cup = smoothstep(0.68, 0.96, ndv);
         vec3 offCol = mix(vec3(0.055, 0.052, 0.058), vec3(0.28, 0.29, 0.32), cup * 0.65);
-        offCol += vec3(0.22, 0.24, 0.28) * fresnel * mix(0.8, 0.2, uNight);
+        offCol += vec3(0.22, 0.24, 0.28) * fresnel * 0.8;
 
         if (uLit < 0.5) {
-          gl_FragColor = vec4(offCol, 1.0);
+          gl_FragColor = vec4(offCol * ledUnlitAmbient(uNight), 1.0);
           return;
         }
 
-        // 点灯時：砲弾型LEDの視野角指向性（正面は白飛びコア、斜めは高彩度へ減衰）
-        float beam = mix(0.48, 1.0, pow(ndv, 1.5));
-        float core = pow(ndv, 4.0);
+        // 点灯時：砲弾型LEDの視野角指向性（色は保ったまま正面ほど強い）
         float jitterGain = 1.0 + vJitter * 0.14;
-        float nightGain = mix(1.05, 1.32, uNight);
-
-        vec3 base = uColor * beam * jitterGain * nightGain;
-        vec3 hotCore = vec3(2.35, 2.20, 1.80) * core * 0.58 * nightGain;
-        vec3 col = base + hotCore + vec3(0.25) * fresnel * 0.3;
-        gl_FragColor = vec4(col, 1.0);
+        gl_FragColor = vec4(ledEmission(uColor, ndv, uGain * jitterGain * ledDistanceGain(vDist, uNight)), 1.0);
       }
     `,
   });
@@ -279,16 +278,18 @@ export function buildUpperDisplay(mats) {
       upperHaloMat.opacity = 0.0;
     } else if (colorMode === "red") {
       ledMat.uniforms.uLit.value = 1.0;
-      ledMat.uniforms.uColor.value.setRGB(2.25, 0.18, 0.14);
+      ledMat.uniforms.uColor.value.copy(LED_COLOR.red);
+      ledMat.uniforms.uGain.value = ledSignal("red", isNight);
       upperHalo.visible = isNight;
       upperHaloMat.color.setHex(0xff2222);
-      upperHaloMat.opacity = isNight ? 0.18 : 0.0;
+      upperHaloMat.opacity = isNight ? 0.09 : 0.0;
     } else {
       ledMat.uniforms.uLit.value = 1.0;
-      ledMat.uniforms.uColor.value.setRGB(2.35, 0.98, 0.10);
+      ledMat.uniforms.uColor.value.copy(LED_COLOR.amber);
+      ledMat.uniforms.uGain.value = ledSignal("amber", isNight);
       upperHalo.visible = isNight;
       upperHaloMat.color.setHex(0xff8c14);
-      upperHaloMat.opacity = isNight ? 0.18 : 0.0;
+      upperHaloMat.opacity = isNight ? 0.09 : 0.0;
     }
   }
 
