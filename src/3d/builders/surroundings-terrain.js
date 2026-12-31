@@ -1,9 +1,10 @@
 /**
  * 第3世代 横型TIB 周辺地形・切土法面・立体法枠・有機植生ビルダー
- * - 5オクターブfBmノイズによる連続山岳地形メッシュ（道路・トンネル内空と完全非干渉）
- * - 傾斜角・標高に応じた頂点カラー地質シェーディング（露岩・苔・落葉・深緑林帯）
- * - 実体3Dコンクリート法枠（縦横交差ビーム＋アンカープレート）＆左右ウィング擁壁（水抜きパイプ・転落防止柵付）
- * - 遠景連山シルエット・多層クラウン針葉樹＆広葉樹・路肩雑草タフト
+ * - 5オクターブfBmノイズによる連続山岳地形メッシュ（道路・坑門開口部・トンネル内空と完全非干渉）
+ * - 擁壁天端（y=3.25m）へ確実に密着する切土法面立ち上げ＋傾斜角・標高ベースの頂点カラー地質シェーディング
+ * - 実体3Dコンクリート法枠（擁壁背面外側から開始・縦横交差ビーム＋アンカー受圧板）
+ * - 水抜きパイプ＆天端転落防止鋼管柵付きの台形もたれ式擁壁（坑門面壁へ隙間なく接合）
+ * - 遠景連山シルエット・多層有機クラウン針葉樹＆広葉樹・路肩低木タフト
  */
 
 import * as THREE from "three";
@@ -16,7 +17,6 @@ function makePrng(seedInit) {
   };
 }
 
-// 決定論的2Dバリューノイズ + 5オクターブfBm
 function hash2(ix, iz) {
   const n = Math.sin(ix * 127.1 + iz * 311.7) * 43758.5453123;
   return n - Math.floor(n);
@@ -54,19 +54,28 @@ function smoothstep(edge0, edge1, x) {
 }
 
 /**
- * 地形高さを算出（道路帯・トンネル内空・坑門前面は厳密にクリア）
+ * 地形高さサンプラー
+ * - 道路・歩道帯（z >= portalZ - 0.15, |x - roadCx| < 5.33）は確実に路面下 (-0.10m)
+ * - 擁壁背面（|x - roadCx| = 6.08m）で確実に擁壁天端 (3.25m) へ密着し、そこから切土法面が立ち上がる
+ * - トンネル坑門後方（z <= portalZ - 0.25）は坑門天端 (8.95m) 以上を厳密に確保
  */
 function createHeightSampler(roadCx, portalZ) {
   return (x, z) => {
     const dx = Math.abs(x - roadCx);
 
-    // 1. 左右の切土法面からの立ち上がり（道路端 |dx| = 5.4m から 1:1.1 勾配）
-    const sideDist = Math.max(0, dx - 5.35);
-    const cutSlope = Math.min(11.5, sideDist * 0.78);
-    const outerRise = Math.max(0, sideDist - 12.0) * 0.36;
+    // 1. 道路・歩道帯（坑門前面より手前）は1mmもはみ出させない
+    if (z >= portalZ - 0.15 && dx < 5.33) {
+      return -0.10;
+    }
 
-    // 2. トンネル坑門上部の山体立ち上がり（z <= portalZ - 0.3 から坑門天端 8.95m へ）
-    const portalMask = smoothstep(portalZ + 0.15, portalZ - 1.35, z);
+    // 2. 擁壁裏の土盛り（dx: 5.33 -> 6.08 で 0 -> 3.25m）＋切土法面（1:1.35勾配）＋山体上昇
+    const wallBacking = smoothstep(5.33, 6.08, dx) * 3.25;
+    const slopeDist = Math.max(0, dx - 6.08);
+    const cutSlope = wallBacking + Math.min(10.5, slopeDist * 0.72);
+    const outerRise = Math.max(0, slopeDist - 12.0) * 0.34;
+
+    // 3. トンネル坑門上部の山体立ち上がり（坑門面壁の厚み内部 z = portalZ-0.25..-1.35 で立ち上げ）
+    const portalMask = smoothstep(portalZ - 0.20, portalZ - 1.35, z);
     const behindPortalDist = Math.max(0, portalZ - 1.2 - z);
     const portalCrown =
       portalMask *
@@ -74,33 +83,28 @@ function createHeightSampler(roadCx, portalZ) {
         Math.min(11.5, behindPortalDist * 0.42) +
         Math.max(0, 1.0 - dx / 28.0) * 3.2);
 
-    // 3. 道路アプローチ空間マスク（坑門手前かつ道路帯ではノイズも完全にゼロ）
-    const roadClearMask =
-      smoothstep(5.15, 6.4, dx) * (1.0 - portalMask) + portalMask;
-
-    // 4. 5オクターブ自然起伏（尾根筋・谷筋・細かい岩の凹凸）
-    const macro = fbm(x * 0.042 + 3.1, z * 0.042 - 1.7, 5) * 4.4;
-    const micro = fbm(x * 0.19 - 2.3, z * 0.19 + 4.9, 3) * 0.65;
-    const ridgeNoise = (1.0 - Math.abs(fbm(x * 0.065 + 7.2, z * 0.065, 3))) * 2.2;
+    // 4. 自然起伏（擁壁直裏 dx < 6.4 ではノイズを抑え、擁壁裏の隙間や凹みを完全に防ぐ）
+    const noiseMask =
+      smoothstep(6.2, 8.8, dx) * (1.0 - portalMask) + portalMask * smoothstep(portalZ - 0.5, portalZ - 2.0, z);
+    const macro = fbm(x * 0.042 + 3.1, z * 0.042 - 1.7, 5) * 4.0;
+    const micro = fbm(x * 0.19 - 2.3, z * 0.19 + 4.9, 3) * 0.55;
+    const ridgeNoise = (1.0 - Math.abs(fbm(x * 0.065 + 7.2, z * 0.065, 3))) * 2.1;
 
     const baseH = Math.max(cutSlope + outerRise, portalCrown);
-    let h = baseH + (macro + micro + ridgeNoise) * roadClearMask;
+    let h = baseH + (macro + micro + ridgeNoise) * noiseMask;
 
-    // 道路・歩道帯（坑門より手前）は路面下に確実に沈める
-    if (z > portalZ + 0.15 && dx < 5.3) {
-      return -0.10;
+    // 擁壁背面（dx >= 6.08）は最低でも擁壁天端高（3.18m）を下回らないよう保証
+    if (dx >= 6.08) {
+      h = Math.max(h, 3.18 + Math.min(3.5, slopeDist * 0.35));
     }
-    // トンネル坑門の直上（トンネル内空保護：z <= portalZ - 1.0 かつ |dx| < 5.2 は最低 8.95m 確保）
-    if (z <= portalZ - 1.0 && dx < 5.2) {
+    // トンネル坑門後方（トンネル内空保護）は最低 8.95m 確保
+    if (z <= portalZ - 1.0 && dx < 5.6) {
       h = Math.max(h, 8.95);
     }
     return h;
   };
 }
 
-/**
- * 岩肌・苔・土砂ディテール用プロシージャルバンプ＆アルベドテクスチャ
- */
 function createTerrainDetailTexture() {
   const size = 256;
   const canvas = document.createElement("canvas");
@@ -126,9 +130,6 @@ function createTerrainDetailTexture() {
   return tex;
 }
 
-/**
- * 頂点揺らぎ付き有機クラウンジオメトリ（針葉樹の枝張り・広葉樹の丸み）
- */
 function createOrganicCrownGeometry(radius, height, isConifer, seedBase) {
   let geo;
   if (isConifer) {
@@ -150,19 +151,19 @@ function createOrganicCrownGeometry(radius, height, isConifer, seedBase) {
 }
 
 /**
- * 擁壁の水抜きパイプ付き・もたれ式コンクリート擁壁と天端転落防止柵
+ * 台形もたれ式コンクリート擁壁（常に正しいCCW巻き方向で法線正常・水抜きパイプ＋天端柵付き）
  */
-function buildRetainingWall(xBase, sideSign, zStart, zEnd, portalMat, darkMat, galvMat) {
+function buildRetainingWall(xFront, sideSign, zStart, zEnd, portalMat, darkMat, galvMat) {
   const g = new THREE.Group();
   const len = Math.abs(zEnd - zStart);
   const zMid = (zStart + zEnd) / 2;
 
-  // 台形断面のもたれ式コンクリート擁壁（下部厚0.75m → 上部厚0.42m、高さ3.3m）
+  // 常に正方向(+X側へ背面が広がる)CCWプロファイルで作成し、左側はY軸180度回転で法線反転を防止
   const shape = new THREE.Shape();
   shape.moveTo(0, 0);
-  shape.lineTo(0.75 * sideSign, 0);
-  shape.lineTo(0.75 * sideSign, 3.3);
-  shape.lineTo(0.32 * sideSign, 3.3);
+  shape.lineTo(0.80, 0);
+  shape.lineTo(0.80, 3.30);
+  shape.lineTo(0.32, 3.30);
   shape.closePath();
 
   const wallGeo = new THREE.ExtrudeGeometry(shape, {
@@ -173,30 +174,35 @@ function buildRetainingWall(xBase, sideSign, zStart, zEnd, portalMat, darkMat, g
     bevelSegments: 2,
   });
   wallGeo.translate(0, 0, -len / 2);
+
   const wall = new THREE.Mesh(wallGeo, portalMat);
-  wall.position.set(xBase, 0, zMid);
+  wall.position.set(xFront, 0, zMid);
+  if (sideSign < 0) wall.rotation.y = Math.PI;
   wall.castShadow = true;
   wall.receiveShadow = true;
   g.add(wall);
 
-  // 水抜きパイプ（塩ビ管暗穴・1.8m間隔・上下2段千鳥）
+  // 水抜きパイプ（1.8m間隔・千鳥2段）
   const pipeGeo = new THREE.CylinderGeometry(0.036, 0.036, 0.08, 10).rotateZ(Math.PI / 2);
   const minZ = Math.min(zStart, zEnd);
   const maxZ = Math.max(zStart, zEnd);
   let k = 0;
   for (let z = minZ + 0.9; z <= maxZ - 0.6; z += 1.8) {
     const py = k % 2 === 0 ? 0.95 : 2.15;
-    const faceX = xBase + (py / 3.3) * 0.32 * sideSign;
+    const faceX = xFront + (py / 3.30) * 0.32 * sideSign;
     const pipe = new THREE.Mesh(pipeGeo, darkMat);
-    pipe.position.set(faceX - sideSign * 0.02, py, z);
+    pipe.position.set(faceX - sideSign * 0.015, py, z);
     g.add(pipe);
     k++;
   }
 
   // 擁壁天端の転落防止鋼管柵（亜鉛メッキパイプ2段）
-  const railX = xBase + 0.45 * sideSign;
+  const railX = xFront + 0.44 * sideSign;
   [3.75, 4.18].forEach((ry) => {
-    const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, len, 8).rotateX(Math.PI / 2), galvMat);
+    const rail = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.022, 0.022, len, 8).rotateX(Math.PI / 2),
+      galvMat
+    );
     rail.position.set(railX, ry, zMid);
     g.add(rail);
   });
@@ -211,15 +217,16 @@ function buildRetainingWall(xBase, sideSign, zStart, zEnd, portalMat, darkMat, g
 }
 
 /**
- * 切土斜面に沿った実体3Dコンクリート法枠（縦横格子ビーム＋交点アンカープレート）
+ * 切土斜面に沿った実体3Dコンクリート法枠（擁壁背面端から開始してめり込みゼロ）
  */
 function buildSlopeCribbing3D(roadCx, portalZ, sideSign, sampleH, concreteMat, steelMat) {
   const g = new THREE.Group();
-  const zMin = portalZ + 0.8;
+  const zMin = portalZ + 0.4;
   const zMax = 16.0;
-  const zStep = 1.9;
-  const xStart = roadCx + sideSign * 5.85;
-  const xEnd = roadCx + sideSign * 13.5;
+  const zStep = 1.95;
+  // 擁壁背面端 (roadCx ± 6.12) から斜面上部 (roadCx ± 14.2) へ登る
+  const xStart = roadCx + sideSign * 6.15;
+  const xEnd = roadCx + sideSign * 14.2;
   const xSteps = 4;
 
   const beamMatrices = [];
@@ -248,30 +255,28 @@ function buildSlopeCribbing3D(roadCx, portalZ, sideSign, sampleH, concreteMat, s
     xVals.push(xStart + (xEnd - xStart) * (ix / xSteps));
   }
 
-  // 縦枠（斜面登り方向）＋交点アンカープレート
   for (let iz = 0; iz < zVals.length; iz++) {
     const z = zVals[iz];
     for (let ix = 0; ix < xVals.length; ix++) {
       const x = xVals[ix];
-      const y = sampleH(x, z) + 0.06;
+      const y = sampleH(x, z) + 0.07;
       if (ix < xVals.length - 1) {
         const nx = xVals[ix + 1];
-        const ny = sampleH(nx, z) + 0.06;
+        const ny = sampleH(nx, z) + 0.07;
         pA.set(x, y, z);
         pB.set(nx, ny, z);
         pushBeam(pA, pB);
       }
       if (iz < zVals.length - 1) {
         const nz = zVals[iz + 1];
-        const ny = sampleH(x, nz) + 0.06;
+        const ny = sampleH(x, nz) + 0.07;
         pA.set(x, y, z);
         pB.set(x, ny, nz);
         pushBeam(pA, pB);
       }
-      // 交点のアンカープレート（法面アンカー受圧板）
       if (ix > 0 && ix < xVals.length - 1 && iz > 0 && iz < zVals.length - 1) {
         dummy.position.set(x, y + 0.08, z);
-        dummy.quaternion.setFromEuler(new THREE.Euler(0, 0, sideSign * 0.64));
+        dummy.quaternion.setFromEuler(new THREE.Euler(0, 0, sideSign * 0.62));
         dummy.scale.set(1, 1, 1);
         dummy.updateMatrix();
         plateMatrices.push(dummy.matrix.clone());
@@ -320,7 +325,8 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
     const z = pos.getZ(i);
     pos.setY(i, sampleH(x, z));
   }
-  // 坑門前面と坑門天端の段差を斜めに横切る三角形（トンネル開口部を塞ぐ幕）を除外
+
+  // 坑門前面と坑門天端の段差を斜めに横切る三角形を除外（トンネル開口部を100%クリア）
   const origIdx = geo.index;
   const cleanIdx = [];
   for (let i = 0; i < origIdx.count; i += 3) {
@@ -330,13 +336,12 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
     const ya = pos.getY(a), yb = pos.getY(b), yc = pos.getY(c);
     const maxDiff = Math.max(Math.abs(ya - yb), Math.abs(yb - yc), Math.abs(yc - ya));
     const minX = Math.min(Math.abs(pos.getX(a) - roadCx), Math.abs(pos.getX(b) - roadCx), Math.abs(pos.getX(c) - roadCx));
-    if (maxDiff > 4.5 && minX < 5.4) continue;
+    if (maxDiff > 4.2 && minX < 5.6) continue;
     cleanIdx.push(a, b, c);
   }
   geo.setIndex(cleanIdx);
   geo.computeVertexNormals();
 
-  // 標高・法線傾斜角・道路距離から岩肌／苔／草地／針葉樹林床を自然に塗り分け
   const norm = geo.attributes.normal;
   const colors = new Float32Array(pos.count * 3);
   const colRock = new THREE.Color(0x5b5d58);
@@ -350,19 +355,17 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
     const x = pos.getX(i);
     const y = pos.getY(i);
     const z = pos.getZ(i);
-    const ny = norm.getY(i); // 1.0=水平, 0.0=垂直崖
+    const ny = norm.getY(i);
     const nVar = fbm(x * 0.14 + 1.5, z * 0.14 - 2.2, 2) * 0.5 + 0.5;
 
-    // 急斜面ほど露岩・土砂が増える
     const steep = smoothstep(0.84, 0.52, ny);
     tmpC.copy(colForest).lerp(colMoss, nVar * 0.65);
     if (y > 12.0) tmpC.lerp(colHigh, smoothstep(12.0, 22.0, y) * 0.55);
     tmpC.lerp(colEarth, steep * 0.45);
     tmpC.lerp(colRock, smoothstep(0.68, 0.42, ny) * 0.72);
 
-    // 切土法面（法枠の背後）はやや緑化吹付＋モルタル寄り
     const dx = Math.abs(x - roadCx);
-    if (z > portalZ && dx > 5.3 && dx < 14.2) {
+    if (z > portalZ && dx > 5.8 && dx < 14.5) {
       tmpC.lerp(colMoss, 0.35);
     }
 
@@ -383,7 +386,7 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
   root.add(terrainMesh);
 
   // =========================================================================
-  // 2. 遠景連山シルエット（地平線の不自然な切り口を隠す奥行きレイヤー）
+  // 2. 遠景連山シルエット
   // =========================================================================
   const ridgeMat = new THREE.MeshStandardMaterial({
     color: 0x3b4d44,
@@ -412,17 +415,17 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
   root.add(farRidge);
 
   // =========================================================================
-  // 3. 左右もたれ式コンクリート擁壁（水抜きパイプ・転落防止柵付）＋実体3D法枠
+  // 3. 左右もたれ式コンクリート擁壁（坑門面壁 z = portalZ へ隙間なく密着）＋実体3D法枠
   // =========================================================================
-  root.add(buildRetainingWall(-2.55, -1, portalZ + 0.4, 16.5, portalMat, mats.darkMetal, mats.galvanized));
-  root.add(buildRetainingWall(8.12, 1, portalZ + 0.4, 16.5, portalMat, mats.darkMetal, mats.galvanized));
+  root.add(buildRetainingWall(-2.52, -1, portalZ, 16.5, portalMat, mats.darkMetal, mats.galvanized));
+  root.add(buildRetainingWall(8.08, 1, portalZ, 16.5, portalMat, mats.darkMetal, mats.galvanized));
 
   const cribMat = new THREE.MeshStandardMaterial({ color: 0x949691, roughness: 0.92, metalness: 0.02 });
   root.add(buildSlopeCribbing3D(roadCx, portalZ, -1, sampleH, cribMat, mats.galvanized));
   root.add(buildSlopeCribbing3D(roadCx, portalZ, 1, sampleH, cribMat, mats.galvanized));
 
   // =========================================================================
-  // 4. 多層有機シルエットの針葉樹（杉・ヒノキ）＆広葉樹＋路肩の雑草タフト
+  // 4. 多層有機シルエットの針葉樹（杉・ヒノキ）＆広葉樹＋路肩の低木タフト
   // =========================================================================
   const rand = makePrng(20269);
   const trunkMat = new THREE.MeshStandardMaterial({ color: 0x3f2e21, roughness: 0.96 });
@@ -432,18 +435,16 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
   const coniferSpots = [];
   const broadSpots = [];
 
-  // 山肌・尾根・法面上部へ自然分布（道路帯と坑門前面は厳密に除外）
-  for (let i = 0; i < 110; i++) {
+  for (let i = 0; i < 120; i++) {
     const tx = roadCx + (rand() - 0.5) * 68;
     const tz = portalZ - 24 + rand() * 44;
     const dx = Math.abs(tx - roadCx);
 
-    // 道路・坑門前面・法枠直上（低所）を除外
-    if (tz > portalZ - 1.8 && dx < 11.8) continue;
-    if (tz > portalZ - 3.0 && tz <= portalZ - 1.8 && dx < 6.5) continue;
+    if (tz > portalZ - 1.8 && dx < 12.8) continue;
+    if (tz > portalZ - 3.0 && tz <= portalZ - 1.8 && dx < 6.8) continue;
 
     const ty = sampleH(tx, tz);
-    if (ty < 3.2) continue;
+    if (ty < 4.5) continue;
     const sc = 0.78 + rand() * 0.75;
     if (rand() < 0.62) {
       coniferSpots.push({ x: tx, y: ty - 0.25, z: tz, sc, rot: rand() * Math.PI * 2 });
@@ -455,7 +456,6 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
   const dummy = new THREE.Object3D();
   const cColor = new THREE.Color();
 
-  // 針葉樹（テーパー幹＋4段有機クラウン）
   if (coniferSpots.length > 0) {
     const cTrunkGeo = new THREE.CylinderGeometry(0.11, 0.24, 3.0, 7);
     const tierGeos = [
@@ -498,7 +498,6 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
     root.add(cTrunks, ...cTiers);
   }
 
-  // 広葉樹（幹＋3クラスタ合成樹冠）
   if (broadSpots.length > 0) {
     const bTrunkGeo = new THREE.CylinderGeometry(0.13, 0.25, 2.5, 7);
     const bCrownGeo = createOrganicCrownGeometry(1.55, 1.55, false, 8.3);
@@ -544,24 +543,31 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
     root.add(bTrunks, bCrowns);
   }
 
-  // 路肩・擁壁裾・法面下端の低木＆雑草タフト
-  const shrubGeo = createOrganicCrownGeometry(0.42, 0.42, false, 13.7);
+  // 路肩・擁壁裾・法面下端の低木＆雑草タフト（歩道と擁壁の付け根や法枠内に自然に配置）
+  const shrubGeo = createOrganicCrownGeometry(0.38, 0.38, false, 13.7);
   const shrubMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92 });
   const shrubSpots = [];
-  for (let i = 0; i < 65; i++) {
+  for (let i = 0; i < 60; i++) {
     const side = rand() > 0.5 ? 1 : -1;
     const z = portalZ + 1.0 + rand() * 24.0;
-    const x = side < 0 ? -2.25 - rand() * 1.8 : 7.85 + rand() * 1.8;
-    // TIB支柱基礎付近は控えめに
-    if (side < 0 && Math.abs(z) < 1.3 && x > -2.4) continue;
-    const y = Math.max(0.14, sampleH(x, z));
-    shrubSpots.push({ x, y, z, sc: 0.55 + rand() * 0.85, rot: rand() * Math.PI * 2 });
+    const onSlope = rand() > 0.35;
+    let x, y;
+    if (onSlope) {
+      x = roadCx + side * (6.4 + rand() * 5.2);
+      y = sampleH(x, z);
+    } else {
+      // 歩道の擁壁際（ガードレール外側）の雑草タフト
+      x = side < 0 ? -2.35 + (rand() - 0.5) * 0.22 : 7.92 + (rand() - 0.5) * 0.22;
+      if (side < 0 && Math.abs(z) < 1.5) continue;
+      y = 0.14;
+    }
+    shrubSpots.push({ x, y, z, sc: 0.48 + rand() * 0.72, rot: rand() * Math.PI * 2 });
   }
   const shrubs = new THREE.InstancedMesh(shrubGeo, shrubMat, shrubSpots.length);
   shrubSpots.forEach((s, i) => {
-    dummy.position.set(s.x, s.y + 0.14 * s.sc, s.z);
+    dummy.position.set(s.x, s.y + 0.12 * s.sc, s.z);
     dummy.rotation.set(0, s.rot, 0);
-    dummy.scale.set(s.sc * 1.2, s.sc * 0.65, s.sc * 1.2);
+    dummy.scale.set(s.sc * 1.2, s.sc * 0.62, s.sc * 1.2);
     dummy.updateMatrix();
     shrubs.setMatrixAt(i, dummy.matrix);
     cColor.setHSL(0.27 + (rand() - 0.5) * 0.06, 0.34 + rand() * 0.15, 0.19 + rand() * 0.09);
