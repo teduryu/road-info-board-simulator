@@ -4,6 +4,21 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>日本の道路情報板・トンネル警報表示板シミュレーター</title>
+<meta name="description" content="日本の道路に立つ情報板を、幕を手で巻く昭和の板から3色LEDの板まで11機種再現しました。表示文、昼と夜、灯の点滅を切り替えて見比べられます。仕様と出典も読めます。">
+<meta name="theme-color" content="#141416">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="日本の道路情報板・トンネル警報表示板シミュレーター">
+<meta property="og:description" content="日本の道路に立つ情報板を、幕を手で巻く昭和の板から3色LEDの板まで11機種再現しました。表示文、昼と夜、灯の点滅を切り替えて見比べられます。仕様と出典も読めます。">
+<meta property="og:url" content="https://teduryu.github.io/road-info-board-simulator/">
+<meta property="og:image" content="https://teduryu.github.io/road-info-board-simulator/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="夜の道路情報板が2枚並ぶ。左は幕式で「通行注意 工事中」、右はトンネルの警報表示板で「事故発生」と赤く光る">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="./assets/icon-48.png" sizes="48x48" type="image/png">
+<link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./assets/apple-touch-icon.png">
 <!-- stamp:begin（scripts/stamp.mjs が作る。手で編集しない） -->
 <link rel="stylesheet" href="./styles/main.css?v=6880f796">
 <script type="importmap">
@@ -12,7 +27,7 @@
   "./src/boards/gen1-atype.js": "./src/boards/gen1-atype.js?v=5e637414",
   "./src/boards/gen1-ctype.js": "./src/boards/gen1-ctype.js?v=cd70a333",
   "./src/boards/gen1-meishin.js": "./src/boards/gen1-meishin.js?v=b5402f4c",
-  "./src/boards/gen1-rollsign.js": "./src/boards/gen1-rollsign.js?v=b5db7291",
+  "./src/boards/gen1-rollsign.js": "./src/boards/gen1-rollsign.js?v=2c4d4067",
   "./src/boards/gen2-incandescent.js": "./src/boards/gen2-incandescent.js?v=240e854e",
   "./src/boards/gen3-bl13.js": "./src/boards/gen3-bl13.js?v=73f98a19",
   "./src/boards/gen3-graphic.js": "./src/boards/gen3-graphic.js?v=abac8200",
@@ -38,7 +53,7 @@
   "./src/data/gen2-bulb-glyphs.js": "./src/data/gen2-bulb-glyphs.js?v=36adb96a",
   "./src/data/glyphs-15x13.js": "./src/data/glyphs-15x13.js?v=51f78d53",
   "./src/data/kodan-maru-paths.js": "./src/data/kodan-maru-paths.js?v=15c0329f",
-  "./src/data/sign-outlines.js": "./src/data/sign-outlines.js?v=54d2486c",
+  "./src/data/sign-outlines.js": "./src/data/sign-outlines.js?v=e6df6f95",
   "./src/data/spec-led-fonts.json": "./src/data/spec-led-fonts.json?v=e69bf075",
   "./src/main.js": "./src/main.js?v=feaf1a0f",
   "./src/rigs/defs.js": "./src/rigs/defs.js?v=ad988e75",
@@ -46,7 +61,7 @@
   "./src/rigs/gen1-atype.js": "./src/rigs/gen1-atype.js?v=56eca117",
   "./src/rigs/gen1-ctype.js": "./src/rigs/gen1-ctype.js?v=84149aba",
   "./src/rigs/gen1-meishin.js": "./src/rigs/gen1-meishin.js?v=3f902f49",
-  "./src/rigs/gen1-rollsign.js": "./src/rigs/gen1-rollsign.js?v=5f06bed2",
+  "./src/rigs/gen1-rollsign.js": "./src/rigs/gen1-rollsign.js?v=4fbba6d9",
   "./src/rigs/gen2-incandescent.js": "./src/rigs/gen2-incandescent.js?v=a2c4866b",
   "./src/rigs/gen3-bl13.js": "./src/rigs/gen3-bl13.js?v=b691dbb4",
   "./src/rigs/gen3-graphic.js": "./src/rigs/gen3-graphic.js?v=48c8d426",

@@ -117,7 +117,7 @@ export const RIG_SVG = `
           <!-- 3 Stacked Recessed Display Windows (dynamically populated by gen1-rollsign.js) -->
           <g id="gen1FilmWindows"></g>
 
-          <!-- Bottom Centered Road Administrator Nameplate (滋賀県大津土木事務所) -->
+          <!-- Bottom Centered Road Administrator Nameplate (実在の名前と番号は載せない) -->
           <g id="gen1-admin-plate">
             <rect id="gen1AdminPlateBg" x="498" y="479" width="184" height="35" rx="1.5" fill="#3a2d26" stroke="#1a1310" stroke-width="1.2"/>
             <line x1="499.5" y1="480.5" x2="680.5" y2="480.5" stroke="#856e60" stroke-width="0.8" opacity="0.45"/>

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import { findStalePages, findUnusedModules } from "../scripts/stamp.mjs";
@@ -91,5 +91,31 @@ test("外部のサイトからファイルを読み込まない", () => {
     const loaded = [...html.matchAll(/<(?:script|link|img)\b[^>]*?(?:src|href)="([^"]+)"/g)].map((m) => m[1]);
     assert.ok(loaded.length > 0);
     loaded.forEach((url) => assert.ok(!/^(https?:)?\/\//.test(url), `${page} が ${url} を読み込む`));
+  }
+});
+
+test("検索と共有のための紹介文、画像、アイコンがそろっている", () => {
+  const site = "https://teduryu.github.io/road-info-board-simulator/";
+  /** PNG は見出し、JPEG は SOF の区画から大きさを読む */
+  const sizeOf = (path) => {
+    const b = readFileSync(path);
+    if (path.endsWith(".png")) return [b.readUInt32BE(16), b.readUInt32BE(20)];
+    let i = 2;
+    while (b[i + 1] < 0xc0 || b[i + 1] > 0xc2) i += 2 + b.readUInt16BE(i + 2);
+    return [b.readUInt16BE(i + 7), b.readUInt16BE(i + 5)];
+  };
+  for (const [page, url] of [["index.html", site], ["3d/index.html", `${site}3d/`]]) {
+    const html = readFileSync(page, "utf8");
+    const meta = Object.fromEntries([...html.matchAll(/<meta (?:name|property)="([^"]+)" content="([^"]*)"/g)].map((m) => [m[1], m[2]]));
+    assert.ok(meta.description.length >= 50 && meta.description.length <= 120, `${page} の紹介文の長さ`);
+    assert.equal(meta["og:description"], meta.description);
+    assert.equal(meta["og:title"], html.match(/<title>([^<]+)<\/title>/)[1]);
+    assert.equal(meta["og:url"], url);
+    assert.ok(meta["og:image:alt"]);
+    assert.ok(meta["og:image"].startsWith(site));
+    assert.deepEqual(sizeOf(meta["og:image"].slice(site.length)), [1200, 630]);
+    const icons = [...html.matchAll(/<link rel="(?:icon|apple-touch-icon)" href="([^"]+)"/g)].map((m) => m[1]);
+    assert.equal(icons.length, 3);
+    icons.forEach((href) => assert.ok(existsSync(new URL(href, new URL(page, new URL("../", import.meta.url)))), `${page} の ${href}`));
   }
 });

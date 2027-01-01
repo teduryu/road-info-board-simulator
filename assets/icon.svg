@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <!-- 横型の警報表示板を小さくした図。上に黄と赤の灯と「トンネル内」、下に4文字の表示 -->
+  <rect width="128" height="128" rx="26" fill="#23262d"/>
+  <circle cx="28" cy="38" r="16" fill="#ffc21a"/>
+  <circle cx="100" cy="38" r="16" fill="#ff3b30"/>
+  <rect x="50" y="31" width="28" height="14" rx="3" fill="#ff9d1e"/>
+  <g fill="#ff4a35"><rect x="12" y="66" width="23" height="40" rx="3"/><rect x="39" y="66" width="23" height="40" rx="3"/><rect x="66" y="66" width="23" height="40" rx="3"/><rect x="93" y="66" width="23" height="40" rx="3"/></g>
+</svg>
