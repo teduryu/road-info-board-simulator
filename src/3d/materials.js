@@ -401,6 +401,7 @@ function createConduitBumpTexture() {
   return tex;
 }
 
+/** 打ったばかりの白い基礎 */
 function createConcreteTexture() {
   const size = 256;
   const canvas = document.createElement("canvas");
@@ -410,7 +411,7 @@ function createConcreteTexture() {
   const img = ctx.createImageData(size, size);
   const d = img.data;
   for (let i = 0; i < d.length; i += 4) {
-    d[i] = 138; d[i + 1] = 139; d[i + 2] = 134; d[i + 3] = 255;
+    d[i] = 204; d[i + 1] = 203; d[i + 2] = 197; d[i + 3] = 255;
   }
   const rand = makePrng(4242);
   const af = 0.34, inv = 1 - af;
@@ -418,7 +419,7 @@ function createConcreteTexture() {
     const x0 = (rand() * size) | 0;
     const y0 = (rand() * size) | 0;
     const sz = Math.max(1, (0.6 + rand() * 2.2) | 0);
-    const g = (108 + rand() * 58) | 0;
+    const g = (176 + rand() * 48) | 0;
     const y1 = Math.min(size, y0 + sz);
     const x1 = Math.min(size, x0 + sz);
     for (let y = y0; y < y1; y++) {
@@ -431,22 +432,6 @@ function createConcreteTexture() {
     }
   }
   ctx.putImageData(img, 0, 0);
-
-  const baseStain = ctx.createLinearGradient(0, size * 0.62, 0, size);
-  baseStain.addColorStop(0, "rgba(42, 46, 36, 0.0)");
-  baseStain.addColorStop(1, "rgba(38, 44, 32, 0.42)");
-  ctx.fillStyle = baseStain;
-  ctx.fillRect(0, size * 0.62, size, size * 0.38);
-
-  for (let i = 0; i < 24; i++) {
-    const x = rand() * size;
-    const h = 40 + rand() * 140;
-    const g = ctx.createLinearGradient(x, 0, x, h);
-    g.addColorStop(0, "rgba(215,216,210,0.20)");
-    g.addColorStop(1, "rgba(215,216,210,0.0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(x, 0, 2 + rand() * 4, h);
-  }
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -666,6 +651,7 @@ export function createMaterialLibrary() {
     mats.paintChip.opacity = weatheringEnabled ? pal.chipOpacity : 0.0;
     mats.rustStreak.opacity = weatheringEnabled ? 0.78 : 0.0;
     mats.rainDrip.opacity = weatheringEnabled ? 0.72 : 0.0;
+    mats.concrete.color.setHex(weatheringEnabled ? 0x8b897f : 0xffffff);
   }
 
   return { mats, applyPaint, setWeathering };

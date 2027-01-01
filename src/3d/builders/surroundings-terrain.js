@@ -12,6 +12,8 @@ import { createTerrainRockNormalMap, createWeepHoleStainTexture, createConcreteS
 import { buildPhotorealFoliage } from "./surroundings-foliage.js";
 import { buildGutterLids, buildRoadShoulders, createGutterLidTexture } from "./road-shoulder.js";
 import { buildShotcreteSlope } from "./slope-shotcrete.js";
+import { DISTURBED } from "./board-works.js";
+import { weather } from "./weathering.js";
 import { ROAD_START_Z, WALL_LEN, WALL_TAPER, wallHeightRatio } from "../layout.js";
 import { makePrng } from "../utils/random.js";
 
@@ -490,6 +492,7 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
   const colMoss = new THREE.Color(0x3a4d30);
   const colForest = new THREE.Color(0x283a24);
   const colHigh = new THREE.Color(0x21311e);
+  const colDug = new THREE.Color(0x5f4f39);
   const tmpC = new THREE.Color();
 
   for (let i = 0; i < pos.count; i++) {
@@ -508,6 +511,12 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
     const dx = Math.abs(x - roadCx);
     if (z > portalZ && dx > 5.4 && dx < 14.5) {
       tmpC.lerp(colMoss, 0.35);
+    }
+
+    // 表示板の工事で掘り返し、踏み荒らした斜面の裾
+    if (x < roadCx && dx < 9) {
+      const reach = 1 - Math.max(0, Math.max(DISTURBED.z0 - z, z - DISTURBED.z1)) / 2.2;
+      tmpC.lerp(colDug, 0.85 * smoothstep(0, 1, reach) * smoothstep(8.4, 6.4, dx + nVar * 0.8));
     }
 
     colors[i * 3] = tmpC.r;
@@ -612,7 +621,7 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
   root.add(buildRetainingWall(8.08, 1, portalZ, portalZ + WALL_LEN, portalMat, mats.darkMetal, mats.galvanized));
 
   const footMats = {
-    lid: new THREE.MeshStandardMaterial({ map: createGutterLidTexture(), roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
+    lid: weather(new THREE.MeshStandardMaterial({ map: createGutterLidTexture(), roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), "slab"),
     soil: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1.0 }),
   };
   const wallEnd = portalZ + WALL_LEN + WALL_TAPER;

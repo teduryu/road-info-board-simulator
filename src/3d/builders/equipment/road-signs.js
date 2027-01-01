@@ -4,14 +4,14 @@
 
 import * as THREE from "three";
 import { SIGN_SPEED_Z, SIGN_TUNNEL_Z } from "../../layout.js";
-import { NAARU_800 } from "../../../data/sign-outlines-3d.js";
+import { GONA_700, NAARU_800 } from "../../../data/sign-outlines-3d.js";
 import { fillSignText } from "../../canvas-text.js";
-import { applySignAging, drawRoundedRectPath } from "./sign-canvas.js";
+import { agePlate, drawRoundedRectPath } from "./sign-canvas.js";
 
 /**
  * 規制標識「最高速度（323）」φ600mm（道路標識令 別表第二準拠）
  * - 外径600mm、外周白縁10mm、赤環幅60mm（内径460mm）
- * - 色彩：赤(マンセル7.5R 4/14 → #c0141a)、青数字(マンセル7.5PB 2.5/10 → #0a2a6b)
+ * - 色彩：赤はマンセル7.5R 4/14、青数字は7.5PB 2.5/10。ここでは12年の日焼けで、赤が先に抜けている
  * - 数字「50」：標識令別表第二の正規角切りプロポーション（高さ266mm・線幅38mm）をベクター描画
  */
 function createSpeed50Texture() {
@@ -29,7 +29,7 @@ function createSpeed50Texture() {
   ctx.fill();
 
   // 赤環（外径580mm・内径460mm → 中心半径260mm・線幅60mm）
-  ctx.strokeStyle = "#c0141a";
+  ctx.strokeStyle = "#bb4238";
   ctx.lineWidth = 60 * mm;
   ctx.beginPath();
   ctx.arc(s / 2, s / 2, 260 * mm, 0, Math.PI * 2);
@@ -39,7 +39,7 @@ function createSpeed50Texture() {
   ctx.save();
   ctx.translate(s / 2, s / 2);
   ctx.scale(mm, mm);
-  ctx.fillStyle = "#0a2a6b";
+  ctx.fillStyle = "#243a6e";
 
   // 「5」（x: -162 .. -16, y: -133 .. +133, 線幅 38mm・端面角切り）
   ctx.beginPath();
@@ -71,7 +71,7 @@ function createSpeed50Texture() {
   ctx.fill();
 
   ctx.restore();
-  applySignAging(ctx, s, s, 0.9);
+  agePlate(ctx, s, s, { seed: 631, fade: 0.34, grime: 0.55, rust: 0.12 });
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -104,9 +104,9 @@ function createAuxBegin505ATexture() {
   ctx.lineWidth = 10 * mm;
   ctx.stroke();
 
-  // 標識令 505-A 赤色右向き矢印（マンセル7.5R 4/14）
+  // 標識令 505-A 赤色右向き矢印（マンセル7.5R 4/14。日焼けで色が抜けている）
   const cy = h / 2;
-  ctx.fillStyle = "#c0141a";
+  ctx.fillStyle = "#c05a4e";
   ctx.beginPath();
   ctx.moveTo(48 * mm, cy - 13 * mm);
   ctx.lineTo(276 * mm, cy - 13 * mm);
@@ -117,6 +117,7 @@ function createAuxBegin505ATexture() {
   ctx.lineTo(48 * mm, cy + 13 * mm);
   ctx.closePath();
   ctx.fill();
+  agePlate(ctx, w, h, { seed: 632, fade: 0.3, grime: 0.5, rust: 0.1 });
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -152,7 +153,7 @@ function createAuxCaution510Texture(line1, line2) {
   ctx.textBaseline = "middle";
   fillSignText(ctx, NAARU_800, 76, line1, w / 2, h * 0.34);
   fillSignText(ctx, NAARU_800, 76, line2, w / 2, h * 0.71);
-  applySignAging(ctx, w, h, 0.85);
+  agePlate(ctx, w, h, { seed: 633, fade: 0.28, grime: 0.6, rust: 0.14 });
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -220,7 +221,33 @@ function createWarningOtherDanger215Texture() {
   ctx.beginPath();
   ctx.arc(cx, s * 0.72, dotR, 0, Math.PI * 2);
   ctx.fill();
+  agePlate(ctx, s, s, { seed: 634, fade: 0.36, grime: 0.55, rust: 0.14 });
 
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/** 標識の裏に貼る、設置した年月と管理者の札 */
+function createInstallLabelTexture() {
+  const w = 256;
+  const h = 160;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#dcd8c8";
+  ctx.fillRect(0, 0, w, h);
+  ctx.strokeStyle = "#2c3a58";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(6, 6, w - 12, h - 12);
+  ctx.fillStyle = "#2c3a58";
+  ctx.textAlign = "center";
+  fillSignText(ctx, GONA_700, 26, "設置年月", w / 2, 44);
+  fillSignText(ctx, GONA_700, 32, "昭和63年3月", w / 2, 90);
+  fillSignText(ctx, GONA_700, 24, "建設省", w / 2, 134);
+  agePlate(ctx, w, h, { seed: 635, fade: 0.3, grime: 0.7, rust: 0.2 });
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
@@ -253,6 +280,13 @@ export function buildRoadSigns(mats) {
   const clampGeo = new THREE.CylinderGeometry(0.038, 0.038, 0.028, 14);
   const capGeo = new THREE.CylinderGeometry(0.034, 0.034, 0.018, 14);
   const collarGeo = new THREE.CylinderGeometry(0.065, 0.075, 0.04, 14);
+  const labelMat = new THREE.MeshStandardMaterial({ map: createInstallLabelTexture(), roughness: 0.8 });
+  const addLabel = (sign, x, y) => {
+    const label = new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.0625), labelMat);
+    label.position.set(x, y, 0.040);
+    label.rotation.y = Math.PI;
+    sign.add(label);
+  };
 
   // -------------------------------------------------------------------------
   // 標識1（左路側・手前）：規制標識「最高速度 50」(323・φ600mm)
@@ -275,7 +309,7 @@ export function buildRoadSigns(mats) {
   s1Back.position.set(0, 2.86, 0.046);
   const s1Face = new THREE.Mesh(
     new THREE.CircleGeometry(0.299, 36),
-    new THREE.MeshStandardMaterial({ map: createSpeed50Texture(), roughness: 0.42, metalness: 0.04 })
+    new THREE.MeshStandardMaterial({ map: createSpeed50Texture(), roughness: 0.78, metalness: 0.0 })
   );
   s1Face.position.set(0, 2.86, 0.050);
 
@@ -288,8 +322,8 @@ export function buildRoadSigns(mats) {
       map: createAuxBegin505ATexture(),
       transparent: true,
       alphaTest: 0.45,
-      roughness: 0.42,
-      metalness: 0.04,
+      roughness: 0.78,
+      metalness: 0.0,
     })
   );
   s1AuxFace.position.set(0, 2.45, 0.050);
@@ -306,6 +340,8 @@ export function buildRoadSigns(mats) {
   const s1AuxClamp = new THREE.Mesh(clampGeo, mats.stainless);
   s1AuxClamp.position.set(0, 2.45, 0);
   sign1.add(s1Pole, s1Cap, s1Collar, s1Back, s1Face, s1AuxBack, s1AuxFace, s1AuxRib, s1AuxClamp);
+  addLabel(sign1, 0.14, 2.86);
+  sign1.rotation.z = 0.012; // わずかに傾いた柱
   g.add(sign1);
 
   // -------------------------------------------------------------------------
@@ -333,8 +369,8 @@ export function buildRoadSigns(mats) {
       map: createWarningOtherDanger215Texture(),
       transparent: true,
       alphaTest: 0.45,
-      roughness: 0.42,
-      metalness: 0.04,
+      roughness: 0.78,
+      metalness: 0.0,
     })
   );
   s2Face.position.set(0, 2.84, 0.049);
@@ -347,8 +383,8 @@ export function buildRoadSigns(mats) {
       map: createAuxCaution510Texture("トンネル内", "点灯"),
       transparent: true,
       alphaTest: 0.45,
-      roughness: 0.42,
-      metalness: 0.04,
+      roughness: 0.78,
+      metalness: 0.0,
     })
   );
   s2AuxFace.position.set(0, 2.34, 0.049);
@@ -361,6 +397,8 @@ export function buildRoadSigns(mats) {
     sign2.add(rib, clamp);
   });
   sign2.add(s2Pole, s2Cap, s2Collar, s2Back, s2Face, s2AuxBack, s2AuxFace);
+  addLabel(sign2, 0.13, 2.34);
+  sign2.rotation.z = -0.016;
   g.add(sign2);
 
   return g;

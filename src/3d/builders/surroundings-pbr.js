@@ -553,13 +553,13 @@ export function createFormworkNormalMap() {
   for (let i = 0; i < 16000; i++) {
     const x = rand() * w;
     const y = rand() * h;
-    const v = (118 + rand() * 48) | 0;
+    const v = (134 + rand() * 18) | 0;
     fillImageDataRect(d, w, h, x, y, 2, 2, v, v, v);
   }
   ctx.putImageData(img, 0, 0);
 
-  ctx.strokeStyle = "rgb(62,62,62)";
-  ctx.lineWidth = 2.4;
+  ctx.strokeStyle = "rgb(84,84,84)";
+  ctx.lineWidth = 1.4;
   for (let y = 0; y < h; y += 64) {
     ctx.beginPath();
     ctx.moveTo(0, y);
@@ -576,12 +576,12 @@ export function createFormworkNormalMap() {
   for (let y = 32; y < h; y += 64) {
     for (let x = 32; x < w; x += 64) {
       ctx.beginPath();
-      ctx.arc(x, y, 3.0, 0, Math.PI * 2);
+      ctx.arc(x, y, 1.6, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
-  _formworkNormalCache = heightCanvasToNormalTexture(hgt, 2.4, 2, 1.5);
+  _formworkNormalCache = heightCanvasToNormalTexture(hgt, 2.4, 1, 1);
   return _formworkNormalCache;
 }
 
