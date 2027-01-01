@@ -9,11 +9,10 @@
 import * as THREE from "three";
 import { Sky } from "three/addons/objects/Sky.js";
 import { DIM } from "./constants.js";
-import { PORTAL_Z, APPROACH_LEN, APPROACH_CENTER_Z } from "./layout.js";
+import { PORTAL_Z } from "./layout.js";
 
 const SKY_RADIUS = 420;
 const STAR_RADIUS = 400;
-import { createCurbBlockPBR } from "./builders/surroundings-pbr.js";
 import { makePrng } from "./utils/random.js";
 
 /**
@@ -433,19 +432,6 @@ export function buildEnvironment(scene, renderer) {
   contactShadow.rotation.x = -Math.PI / 2;
   contactShadow.position.set(DIM.mastX, 0.004, DIM.mastZ);
   groundGroup.add(contactShadow);
-
-  // 左側コンクリート縁石（L型歩車道境界ブロック・アプローチ区間のみ）
-  const leftCurbPBR = createCurbBlockPBR(Math.round(APPROACH_LEN / 0.605));
-  const curbMat = new THREE.MeshStandardMaterial({
-    map: leftCurbPBR.map,
-    normalMap: leftCurbPBR.normalMap,
-    normalScale: new THREE.Vector2(0.85, 0.85),
-    roughness: 0.86,
-  });
-  const curb = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, APPROACH_LEN), curbMat);
-  curb.position.set(-0.96, 0.07, APPROACH_CENTER_Z);
-  curb.receiveShadow = true;
-  groundGroup.add(curb);
 
   scene.add(groundGroup);
 

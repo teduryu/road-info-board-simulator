@@ -2,7 +2,7 @@
  * 第3世代 横型TIB 周辺地形・切土法面・立体法枠・有機植生ビルダー
  * - 5オクターブfBmノイズによる連続山岳地形メッシュ（道路・坑門開口部・トンネル内空と完全非干渉）
  * - 擁壁天端（y=3.25m）へ確実に密着する切土法面立ち上げ＋傾斜角・標高ベースの頂点カラー地質シェーディング
- * - 実体3Dコンクリート法枠（擁壁背面外側から開始・縦横交差ビーム＋アンカー受圧板）
+ * - 実体3Dコンクリート法枠（左の斜面だけ。後年の補強）。右の斜面は slope-shotcrete.js のモルタル吹付け、道の端は road-shoulder.js
  * - 水抜きパイプ＆天端転落防止鋼管柵付きの台形もたれ式擁壁（坑門面壁へ隙間なく接合）
  * - 遠景連山シルエット・多層有機クラウン針葉樹＆広葉樹・路肩低木タフト
  */
@@ -10,6 +10,8 @@
 import * as THREE from "three";
 import { createTerrainRockNormalMap, createWeepHoleStainTexture, createConcreteSlabPBR } from "./surroundings-pbr.js";
 import { buildPhotorealFoliage } from "./surroundings-foliage.js";
+import { buildGutterLids, buildRoadShoulders, createGutterLidTexture } from "./road-shoulder.js";
+import { buildShotcreteSlope } from "./slope-shotcrete.js";
 import { ROAD_START_Z, WALL_LEN, WALL_TAPER, wallHeightRatio } from "../layout.js";
 import { makePrng } from "../utils/random.js";
 
@@ -279,41 +281,6 @@ function buildRetainingWall(xFront, sideSign, zStart, zEnd, portalMat, darkMat, 
   return g;
 }
 
-/** 擁壁の足元の側溝。コンクリートの蓋（長さ50cm、両端に手掛けの切り欠き）が並ぶ */
-function createGutterLidTexture() {
-  const w = 96;
-  const h = 160;
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#7d7d76";
-  ctx.fillRect(0, 0, w, h);
-  const rand = makePrng(2207);
-  for (let i = 0; i < 1400; i++) {
-    const v = (96 + rand() * 50) | 0;
-    ctx.fillStyle = `rgba(${v},${v},${v - 6},0.5)`;
-    ctx.fillRect(rand() * w, rand() * h, 1 + rand() * 2, 1 + rand() * 2);
-  }
-  // 壁ぎわにたまった土の汚れ
-  const dirt = ctx.createLinearGradient(w * 0.35, 0, w, 0);
-  dirt.addColorStop(0, "rgba(58,50,36,0)");
-  dirt.addColorStop(1, "rgba(58,50,36,0.55)");
-  ctx.fillStyle = dirt;
-  ctx.fillRect(0, 0, w, h);
-  ctx.fillStyle = "#23221e";
-  ctx.fillRect(0, 0, w, 3); // 蓋の継ぎ目
-  ctx.fillRect(0, 0, 3, h); // 側溝の縁
-  ctx.fillRect(w - 3, 0, 3, h);
-  ctx.fillRect(w * 0.32, 0, w * 0.36, 7); // 手掛け
-  ctx.fillRect(w * 0.32, h - 5, w * 0.36, 5);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = 4;
-  return tex;
-}
-
 /**
  * 擁壁の足元。歩道の端に側溝の蓋を並べ、壁ぎわに薄く土をためる
  * @param {number} xFront 擁壁の前面の足元
@@ -323,14 +290,7 @@ function buildWallFoot(xFront, sideSign, zStart, zEnd, mats) {
   const len = zEnd - zStart;
   const WALK_Y = 0.14;
 
-  const lidGeo = new THREE.PlaneGeometry(0.3, len);
-  const uv = lidGeo.attributes.uv;
-  for (let i = 0; i < uv.count; i++) uv.setXY(i, sideSign > 0 ? uv.getX(i) : 1 - uv.getX(i), uv.getY(i) * (len / 0.5));
-  const lids = new THREE.Mesh(lidGeo, mats.lid);
-  lids.rotation.x = -Math.PI / 2;
-  lids.position.set(xFront - sideSign * 0.19, WALK_Y + 0.002, (zStart + zEnd) / 2);
-  lids.receiveShadow = true;
-  g.add(lids);
+  g.add(buildGutterLids(xFront - sideSign * 0.19, WALK_Y + 0.002, 0.3, zStart, zEnd, sideSign, mats.lid));
 
   // 土だまり: 幅と高さを不ぞろいにした、壁に寄りかかる低い土手
   const STEP = 0.35;
@@ -646,7 +606,7 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
   );
 
   // =========================================================================
-  // 3. 左右もたれ式コンクリート擁壁（坑門面壁 z = portalZ へ隙間なく密着）＋実体3D法枠
+  // 3. 左右もたれ式コンクリート擁壁（坑門面壁 z = portalZ へ隙間なく密着）、路肩、斜面
   // =========================================================================
   root.add(buildRetainingWall(-2.52, -1, portalZ, portalZ + WALL_LEN, portalMat, mats.darkMetal, mats.galvanized));
   root.add(buildRetainingWall(8.08, 1, portalZ, portalZ + WALL_LEN, portalMat, mats.darkMetal, mats.galvanized));
@@ -659,6 +619,8 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
   root.add(buildWallFoot(-2.52, -1, portalZ + 0.05, wallEnd, footMats));
   root.add(buildWallFoot(8.08, 1, portalZ + 0.05, wallEnd, footMats));
 
+  root.add(buildRoadShoulders(sampleH, (x, y) => fbm(x, y, 3), footMats.lid));
+
   const cribPBR = createConcreteSlabPBR(1, 2);
   const cribMat = new THREE.MeshStandardMaterial({
     map: cribPBR.map,
@@ -668,7 +630,8 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
     metalness: 0.02,
   });
   root.add(buildSlopeCribbing3D(roadCx, portalZ, -1, sampleH, cribMat, mats.galvanized));
-  root.add(buildSlopeCribbing3D(roadCx, portalZ, 1, sampleH, cribMat, mats.galvanized));
+  // 格子枠（現場吹付法枠）の初施工は1975年。1970年の姿はモルタル吹付けで、左だけを後年に格子枠で補強した
+  root.add(buildShotcreteSlope({ xs, zs, roadCx, portalZ, wallEnd: portalZ + WALL_LEN, sampleH }));
 
   // =========================================================================
   // 4. Phase C: アルファカット枝葉カード樹木（針葉樹・広葉樹）＋樹皮PBR＋放射状草束クラスター

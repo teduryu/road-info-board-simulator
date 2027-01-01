@@ -9,7 +9,7 @@
 
 Google Fonts で配布されている次のファイルを1つのフォルダに置いて渡してください（どれも SIL OFL 1.1）。
     MPLUSRounded1c-Light.ttf / MPLUSRounded1c-Bold.ttf / MPLUSRounded1c-ExtraBold.ttf
-    ZenKakuGothicNew-Medium.ttf / ZenKakuGothicNew-Bold.ttf / ZenKakuGothicNew-Black.ttf
+    ZenKakuGothicNew-Medium.ttf / ZenKakuGothicNew-Bold.ttf / YujiSyuku-Regular.ttf
 
 追加のライブラリは要りません。書体が見つからないとき、文字の収録がないときは、代わりを探さずに止まります。
 """
@@ -27,6 +27,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 CREDITS = {
     "MPLUSRounded1c": ("M PLUS Rounded 1c（Copyright 2016 The Rounded M+ Project Authors）", "licenses/OFL-MPLUSRounded1c.txt"),
     "ZenKakuGothicNew": ("Zen Kaku Gothic New（Copyright 2022 The Zen Kaku Gothic Project Authors）", "licenses/OFL-ZenKakuGothicNew.txt"),
+    "YujiSyuku": ("Yuji Syuku（Copyright 2021 The Yuji Project Authors）", "licenses/OFL-Yuji.txt"),
 }
 
 

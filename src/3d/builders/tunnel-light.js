@@ -47,7 +47,7 @@ const PARS = /* glsl */ `
     vec2 p = vec2(vBoreWorld.x - ${f(BORE.cx)}, vBoreWorld.y);
     float depth = ${f(PORTAL_Z)} - vBoreWorld.z;
     float ripple = smoothstep(${f(ENTRANCE_END - 9)}, ${f(ENTRANCE_END + 9)}, depth) * cos((depth / ${f(LAMP_PITCH)} - 0.5) * 6.28318);
-    float light = 0.24 + 0.85 * max(0.0, n.y); // 灯は路面へ向いている
+    float light = 0.26 + 0.55 * max(0.0, n.y); // 灯は路面へ向いている
     for (int i = 0; i < 2; i++) {
       vec2 toLamp = vec2((i == 0 ? -1.0 : 1.0) * ${f(LAMP_X)}, ${f(LAMP_Y)}) - p;
       float d = max(0.9, length(toLamp));

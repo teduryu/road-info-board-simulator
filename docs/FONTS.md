@@ -41,7 +41,7 @@ python3 scripts/build_spec_led_fonts.py --font-dir /path/to/fonts
 | `src/data/gen1-curtain-paths.js` | 第1世代のB型、C型、A型字幕式の文字 | M PLUS Rounded 1c Bold |
 | `src/data/gen1-lens-paths.js` | 第1世代 A型透光式の文字 | M PLUS Rounded 1c Light |
 | `src/data/sign-outlines.js` | 2Dの銘板、図形情報板の板面、名神の幕 | Zen Kaku Gothic New Medium / Bold、M PLUS Rounded 1c Bold |
-| `src/data/sign-outlines-3d.js` | 3Dの標識、銘板、坑内の設備 | M PLUS Rounded 1c Bold / ExtraBold、Zen Kaku Gothic New Bold / Black |
+| `src/data/sign-outlines-3d.js` | 3Dの標識、銘板、坑内の設備 | M PLUS Rounded 1c Bold / ExtraBold、Zen Kaku Gothic New Bold、Yuji Syuku（1970年の坑口の板） |
 
 どのファイルにどの文字を入れるかは `scripts/sign_outlines.json` に書いてあります。機種のプリセット（`*_PRESETS`）の文字は自動で入ります。それ以外の文字を足すときは、`chars` に加えてから作り直します（追加のライブラリは要りません）。
 
@@ -60,6 +60,7 @@ python3 scripts/build_sign_outlines.py --font-dir /path/to/fonts
 | :--- | :--- |
 | M PLUS Rounded 1c | [`licenses/OFL-MPLUSRounded1c.txt`](../licenses/OFL-MPLUSRounded1c.txt) |
 | Zen Kaku Gothic New | [`licenses/OFL-ZenKakuGothicNew.txt`](../licenses/OFL-ZenKakuGothicNew.txt) |
+| Yuji Syuku | [`licenses/OFL-Yuji.txt`](../licenses/OFL-Yuji.txt) |
 
 再配布に条件のある書体は、フォントファイルだけでなく、そこから取り出した輪郭やドットのデータも入れません。
 

@@ -6,8 +6,7 @@
 
 import * as THREE from "three";
 import {
-  APPROACH_LEN,
-  APPROACH_CENTER_Z,
+  WALK_END_Z,
   WALL_LEN,
   GUARDRAIL_RUNS,
   LAMP_BOARD,
@@ -587,53 +586,6 @@ export function createFormworkNormalMap() {
 }
 
 /**
- * 7. トンネル覆工コンクリート PBR（煤汚れ＋型枠肌 NormalMap）
- */
-export function createTunnelLiningPBR() {
-  const w = 256;
-  const h = 256;
-  const alb = document.createElement("canvas");
-  alb.width = w;
-  alb.height = h;
-  const actx = alb.getContext("2d");
-
-  const hgt = document.createElement("canvas");
-  hgt.width = w;
-  hgt.height = h;
-  const hctx = hgt.getContext("2d");
-
-  const albImg = actx.createImageData(w, h);
-  const hgtImg = hctx.createImageData(w, h);
-  const ad = albImg.data;
-  const hd = hgtImg.data;
-  for (let i = 0; i < ad.length; i += 4) {
-    ad[i] = 108; ad[i + 1] = 106; ad[i + 2] = 100; ad[i + 3] = 255;
-    hd[i] = 130; hd[i + 1] = 130; hd[i + 2] = 130; hd[i + 3] = 255;
-  }
-
-  const rand = makePrng(3319);
-  for (let i = 0; i < 10000; i++) {
-    const x = rand() * w;
-    const y = rand() * h;
-    const v = (90 + rand() * 34) | 0;
-    fillImageDataRect(ad, w, h, x, y, 2.5, 2.5, v + 2, v, v - 6);
-    const hv = (96 + rand() * 68) | 0;
-    fillImageDataRect(hd, w, h, x, y, 2.5, 2.5, hv, hv, hv);
-  }
-  actx.putImageData(albImg, 0, 0);
-  hctx.putImageData(hgtImg, 0, 0);
-
-  const map = new THREE.CanvasTexture(alb);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.wrapS = THREE.RepeatWrapping;
-  map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(6, 6);
-
-  const normalMap = heightCanvasToNormalTexture(hgt, 2.2, 6, 6);
-  return { map, normalMap };
-}
-
-/**
  * 8. 山岳地形・切土岩肌用 層理・節理 Sobel NormalMap
  */
 export function createTerrainRockNormalMap() {
@@ -755,8 +707,7 @@ export function buildGroundContactAOs(portalZ) {
   const g = new THREE.Group();
   g.name = "Ground_Contact_AOs";
 
-  const approachLen = APPROACH_LEN;
-  const approachCz = APPROACH_CENTER_Z;
+  const walkLen = WALK_END_Z - portalZ;
 
   const curbStripMat = new THREE.MeshBasicMaterial({
     map: createEdgeStripAOTexture(0.40),
@@ -764,9 +715,9 @@ export function buildGroundContactAOs(portalZ) {
     depthWrite: false,
   });
   [-0.86, 6.42].forEach((x) => {
-    const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.42, approachLen), curbStripMat);
+    const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.42, walkLen), curbStripMat);
     strip.rotation.x = -Math.PI / 2;
-    strip.position.set(x, 0.0085, approachCz);
+    strip.position.set(x, 0.0085, portalZ + walkLen / 2);
     g.add(strip);
   });
 

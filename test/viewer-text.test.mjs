@@ -20,3 +20,10 @@ test("3Dの標識や銘板の文字が、すべて字形データにある", () 
     for (const ch of name + value) assert.ok(faces.GONA_700[ch], `GONA_700 に「${ch}」がない`);
   }
 });
+
+test("1970年の坑口の板の文字が、すべて筆文字の字形データにある", () => {
+  const code = readFileSync("src/3d/builders/portal-plates.js", "utf8");
+  const texts = [...code.matchAll(/(?:drawCarved|carve)\([^"\n]*"([^"]+)"/g), ...code.matchAll(/\["([^"]+)", "([^"]+)"\]/g)].flatMap((m) => m.slice(1));
+  assert.ok(texts.length > 12);
+  for (const ch of texts.join("")) assert.ok(faces.FUDE[ch], `FUDE に「${ch}」がない`);
+});
