@@ -66,3 +66,10 @@ export const SIGN_SPEED_Z = 40; // 規制標識「最高速度50」
 export const SIGN_TUNNEL_Z = PORTAL_Z + 30; // 警戒標識「その他の危険（トンネル内点灯）」
 export const LAMP_BOARD = { x: -1.55, z: 14.5 }; // 表示板の手前（左）
 export const LAMP_PORTAL = { x: 7.1, z: PORTAL_Z + 16.3 }; // 坑口（右）
+
+/** 谷の向かいの集落。段々にならした平らな所 [x始点, x終点, z始点, z終点, 高さ] */
+export const TERRACES = {
+  house: { x0: 30.0, x1: 50.0, z0: -33.0, z1: 7.0, y: -2.6 },
+  upperField: { x0: 20.5, x1: 29.0, z0: -31.0, z1: 5.0, y: -4.5 },
+  lowerField: { x0: 20.5, x1: 31.0, z0: 7.5, z1: 27.0, y: -5.2 },
+};

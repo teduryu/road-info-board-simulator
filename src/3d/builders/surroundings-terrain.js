@@ -4,17 +4,19 @@
  * - 擁壁天端（y=3.25m）へ確実に密着する切土法面立ち上げ＋傾斜角・標高ベースの頂点カラー地質シェーディング
  * - 実体3Dコンクリート法枠（左の斜面だけ。後年の補強）。右の斜面は slope-shotcrete.js のモルタル吹付け、道の端は road-shoulder.js
  * - 水抜きパイプ＆天端転落防止鋼管柵付きの台形もたれ式擁壁（坑門面壁へ隙間なく接合）
- * - 遠景連山シルエット・多層有機クラウン針葉樹＆広葉樹・路肩低木タフト
+ * - 遠くの山、木と草、地面の覆われ方は nature/（2000年4月下旬の姿）
  */
 
 import * as THREE from "three";
 import { createTerrainRockNormalMap, createWeepHoleStainTexture, createConcreteSlabPBR } from "./surroundings-pbr.js";
-import { buildPhotorealFoliage } from "./surroundings-foliage.js";
+import { buildFarMountains } from "./nature/far-mountains.js";
+import { buildFoliage } from "./nature/foliage.js";
+import { landCover } from "./nature/land-cover.js";
 import { buildGutterLids, buildRoadShoulders, createGutterLidTexture } from "./road-shoulder.js";
 import { buildShotcreteSlope } from "./slope-shotcrete.js";
 import { DISTURBED } from "./board-works.js";
 import { weather } from "./weathering.js";
-import { ROAD_START_Z, WALL_LEN, WALL_TAPER, YARD, wallHeightRatio } from "../layout.js";
+import { ROAD_START_Z, TERRACES, WALL_LEN, WALL_TAPER, YARD, wallHeightRatio } from "../layout.js";
 import { makePrng } from "../utils/random.js";
 
 function hash2(ix, iz) {
@@ -138,10 +140,17 @@ function createHeightSampler(roadCx, portalZ) {
   };
 
   return (x, z) => {
-    const h = natural(x, z);
+    let h = natural(x, z);
+    for (const t of Object.values(TERRACES)) h += (t.y - h) * terraceMask(t, x, z);
     const k = yardMask(x, z);
     return k > 0 ? h + (YARD.y - h) * k : h;
   };
+}
+
+/** 集落の、段々にならした所の中で 1。縁は石垣なので、すぐ 0 になる */
+function terraceMask(t, x, z) {
+  const out = Math.hypot(Math.max(0, t.x0 - x, x - t.x1), Math.max(0, t.z0 - z, z - t.z1));
+  return 1 - smoothstep(0.1, 2.6, out);
 }
 
 /** 電気室の敷地の中で 1。まわりへ盛土の斜面で下りて 0 になる */
@@ -151,38 +160,36 @@ function yardMask(x, z) {
   return 1 - smoothstep(0.2, 5.0, out);
 }
 
+/** 地面の細かな模様。落ち葉、枯れ枝、寝た草の細い筋 */
 function createTerrainDetailTexture() {
-  const size = 256;
+  const size = 512;
   const canvas = document.createElement("canvas");
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext("2d");
-  const img = ctx.createImageData(size, size);
-  const d = img.data;
-  for (let i = 0; i < d.length; i += 4) {
-    d[i] = 216; d[i + 1] = 218; d[i + 2] = 212; d[i + 3] = 255;
-  }
+  ctx.fillStyle = "rgb(205,202,196)";
+  ctx.fillRect(0, 0, size, size);
   const rand = makePrng(6151);
+  ctx.lineCap = "round";
   for (let i = 0; i < 9000; i++) {
-    const x0 = (rand() * size) | 0;
-    const y0 = (rand() * size) | 0;
-    const sz = (1 + rand() * 3.0) | 0;
-    const v = (170 + rand() * 75) | 0;
-    const y1 = Math.min(size, y0 + sz);
-    const x1 = Math.min(size, x0 + sz);
-    for (let y = y0; y < y1; y++) {
-      for (let x = x0; x < x1; x++) {
-        const idx = (y * size + x) * 4;
-        d[idx] = v; d[idx + 1] = v; d[idx + 2] = v - 3;
-      }
-    }
+    const x = rand() * size;
+    const y = rand() * size;
+    const a = rand() * Math.PI;
+    const len = 3 + rand() * 11;
+    const v = (120 + rand() * 135) | 0;
+    ctx.strokeStyle = `rgba(${v},${v - 3},${v - 10},0.55)`;
+    ctx.lineWidth = 0.8 + rand() * 1.8;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(a) * len, y + Math.sin(a) * len);
+    ctx.stroke();
   }
-  ctx.putImageData(img, 0, 0);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(22, 22);
+  tex.repeat.set(24, 24);
+  tex.anisotropy = 4;
   return tex;
 }
 
@@ -431,8 +438,12 @@ function buildSlopeCribbing3D(roadCx, portalZ, sideSign, sampleH, concreteMat, s
 }
 
 /** 地形と遠くの山並みは、坑口の奥でトンネルと同じ高さを横切る。トンネルの中に入った部分は描かない */
-function cutTunnelOpening(material, roadCx, portalZ) {
+function cutTunnelOpening(material, roadCx, portalZ, { upwardNormal = false } = {}) {
   material.onBeforeCompile = (shader) => {
+    // 木の頭の絵を貼った山は、板の裏表で明るさを変えない
+    if (upwardNormal) {
+      shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal = normalize(vNormal);");
+    }
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vWorldPos;")
       .replace("#include <project_vertex>", "#include <project_vertex>\nvWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;");
@@ -500,32 +511,33 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
 
   const norm = geo.attributes.normal;
   const colors = new Float32Array(pos.count * 3);
-  const colRock = new THREE.Color(0x5b5d58);
-  const colEarth = new THREE.Color(0x4a4438);
-  const colMoss = new THREE.Color(0x3a4d30);
-  const colForest = new THREE.Color(0x283a24);
-  const colHigh = new THREE.Color(0x21311e);
+  const colRock = new THREE.Color(0x6b6a62);
+  const colLitter = new THREE.Color(0x5a452e); // 杉の枯れ枝と落ち葉
+  const colLeaves = new THREE.Color(0x705c3e); // 雑木の落ち葉
+  const colUnder = new THREE.Color(0x56692f); // 林の中の下草
+  const colSlash = new THREE.Color(0x8a7455); // 伐採の跡。土と、残した枝
+  const colStraw = new THREE.Color(0x94825a); // 去年の枯れ草
+  const colGrass = new THREE.Color(0x6f7b3e); // 伸び始めた草
+  const colCanopy = new THREE.Color(0x3c5030); // 遠くの斜面。木の頭が続いて見える
   const colDug = new THREE.Color(0x5f4f39);
   const colYard = new THREE.Color(0x77736a);
   const tmpC = new THREE.Color();
 
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
-    const y = pos.getY(i);
     const z = pos.getZ(i);
     const ny = norm.getY(i);
     const nVar = fbm(x * 0.14 + 1.5, z * 0.14 - 2.2, 2) * 0.5 + 0.5;
-
-    const steep = smoothstep(0.84, 0.52, ny);
-    tmpC.copy(colForest).lerp(colMoss, nVar * 0.65);
-    if (y > 12.0) tmpC.lerp(colHigh, smoothstep(12.0, 22.0, y) * 0.55);
-    tmpC.lerp(colEarth, steep * 0.45);
-    tmpC.lerp(colRock, smoothstep(0.68, 0.42, ny) * 0.72);
-
+    const patch = smoothstep(-0.25, 0.3, fbm(x * 0.31 - 4.2, z * 0.31 + 8.8, 3));
     const dx = Math.abs(x - roadCx);
-    if (z > portalZ && dx > 5.4 && dx < 14.5) {
-      tmpC.lerp(colMoss, 0.35);
-    }
+
+    const cover = landCover(x, z);
+    if (cover === "grass") tmpC.copy(colStraw).lerp(colGrass, 0.06 + 0.60 * patch);
+    else if (cover === "cut") tmpC.copy(colSlash).lerp(colStraw, 0.55 * patch).lerp(colUnder, 0.25 * nVar);
+    else tmpC.copy(cover === "cedar" ? colLitter : colLeaves).lerp(colUnder, (cover === "cedar" ? 0.5 : 0.6) * patch * nVar * 1.5);
+    tmpC.multiplyScalar(0.82 + nVar * 0.3);
+    if (cover === "cedar" || cover === "wood") tmpC.lerp(colCanopy, smoothstep(58, 72, dx));
+    tmpC.lerp(colRock, smoothstep(0.62, 0.40, ny) * 0.6);
 
     // 電気室の敷地に敷いた砕石
     const yard = yardMask(x, z);
@@ -547,8 +559,8 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
     vertexColors: true,
     map: createTerrainDetailTexture(),
     normalMap: createTerrainRockNormalMap(),
-    normalScale: new THREE.Vector2(1.15, 1.15),
-    roughness: 0.94,
+    normalScale: new THREE.Vector2(0.38, 0.38),
+    roughness: 0.96,
     metalness: 0.0,
   });
   cutTunnelOpening(terrainMat, roadCx, portalZ);
@@ -558,79 +570,10 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
   root.add(terrainMesh);
 
   // =========================================================================
-  // 2. 全周360° 多層遠景連山リング（中景・遠景2層＋大気遠近法頂点カラー・道路谷部開口）
+  // 2. 遠くの山並み
   // =========================================================================
-  const buildPanoramicMountainRing = ({ radius, baseY, minH, maxH, segs, seedOff, baseColHex, peakColHex }) => {
-    const rGeo = new THREE.CylinderGeometry(radius, radius * 1.04, 1.0, segs, 6, true);
-    const rPos = rGeo.attributes.position;
-    const rColors = new Float32Array(rPos.count * 3);
-    const cBase = new THREE.Color(baseColHex);
-    const cPeak = new THREE.Color(peakColHex);
-    const cTmp = new THREE.Color();
-
-    for (let i = 0; i < rPos.count; i++) {
-      const vx = rPos.getX(i);
-      const vy = rPos.getY(i); // -0.5 .. +0.5
-      const vz = rPos.getZ(i);
-      const tY = vy + 0.5; // 0 (bottom) .. 1 (ridge top)
-      const angle = Math.atan2(vx, vz); // 0 = +Z (approach road valley), ±PI = -Z (behind tunnel)
-
-      // 道路手前 (+Z 方向) は谷間として標高を下げ、トンネル奥・左右は高い山並みにする
-      const valleyDip = 1.0 - 0.55 * Math.exp(-((angle * angle) / 0.24));
-      const n1 = fbm(Math.cos(angle) * 2.1 + seedOff, Math.sin(angle) * 2.1 - seedOff, 4) * 0.5 + 0.5;
-      const n2 = Math.sin(angle * 3.0 + seedOff) * 0.16 + Math.cos(angle * 7.0 - seedOff * 0.7) * 0.08;
-      const ridgeH = (minH + (maxH - minH) * Math.max(0.05, Math.min(1.0, n1 + n2))) * valleyDip;
-
-      // 半径方向にもわずかな稜線うねりを付与
-      const radialJitter = 1.0 + (n1 - 0.5) * 0.10 * tY;
-      rPos.setXYZ(i, vx * radialJitter, baseY + tY * ridgeH, vz * radialJitter);
-
-      cTmp.copy(cBase).lerp(cPeak, Math.pow(tY, 0.75));
-      rColors[i * 3] = cTmp.r;
-      rColors[i * 3 + 1] = cTmp.g;
-      rColors[i * 3 + 2] = cTmp.b;
-    }
-    rGeo.setAttribute("color", new THREE.BufferAttribute(rColors, 3));
-    rGeo.computeVertexNormals();
-
-    const rMat = new THREE.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.98,
-      metalness: 0.0,
-      side: THREE.BackSide,
-    });
-    cutTunnelOpening(rMat, roadCx, portalZ);
-    const rMesh = new THREE.Mesh(rGeo, rMat);
-    rMesh.position.set(roadCx, 0, (portalZ + ROAD_START_Z) / 2);
-    return rMesh;
-  };
-
-  // 中景の山並み（深緑〜やや霞んだ針葉樹林帯）
-  root.add(
-    buildPanoramicMountainRing({
-      radius: 215,
-      baseY: -10.0,
-      minH: 42.0,
-      maxH: 84.0,
-      segs: 96,
-      seedOff: 1.8,
-      baseColHex: 0x263524,
-      peakColHex: 0x3b4e42,
-    })
-  );
-  // 遠景の連山（レイリー散乱で青灰に霞む奥山）
-  root.add(
-    buildPanoramicMountainRing({
-      radius: 300,
-      baseY: -12.0,
-      minH: 76.0,
-      maxH: 146.0,
-      segs: 96,
-      seedOff: 5.4,
-      baseColHex: 0x3e5258,
-      peakColHex: 0x6c8294,
-    })
-  );
+  const mountains = buildFarMountains((x, z) => fbm(x, z, 4), (mat, opt) => cutTunnelOpening(mat, roadCx, portalZ, opt));
+  root.add(mountains.group);
 
   // =========================================================================
   // 3. 左右もたれ式コンクリート擁壁（坑門面壁 z = portalZ へ隙間なく密着）、路肩、斜面
@@ -661,9 +604,9 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
   root.add(buildShotcreteSlope({ xs, zs, roadCx, portalZ, wallEnd: portalZ + WALL_LEN, sampleH }));
 
   // =========================================================================
-  // 4. Phase C: アルファカット枝葉カード樹木（針葉樹・広葉樹）＋樹皮PBR＋放射状草束クラスター
+  // 4. 木と草
   // =========================================================================
-  root.add(buildPhotorealFoliage({ roadCx, portalZ, sampleH }));
+  root.add(buildFoliage(sampleH));
 
-  return { group: root, sampleH };
+  return { group: root, sampleH, setTimeMode: mountains.setTimeMode };
 }

@@ -435,7 +435,7 @@ export function buildEnvironment(scene, renderer) {
 
   scene.add(groundGroup);
 
-  const dayFog = new THREE.Fog(0xc0d4e6, 70, 470);
+  const dayFog = new THREE.Fog(0xc4d5e3, 80, 640);
   const nightFog = new THREE.Fog(0x070c16, 50, 330);
 
   function setTimeMode(isNight) {

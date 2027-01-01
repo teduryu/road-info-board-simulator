@@ -115,7 +115,8 @@ src/3d/
 ├── utils/              # 描画の数を減らす処理、決まった並びの乱数
 └── builders/           # 部品ごとの組み立て
     ├── housing / upper-display / lower-display / lamps / mast / accessories   # 表示板
-    ├── surroundings / surroundings-terrain / -foliage / -pbr   # 道路、坑門、山、木
+    ├── surroundings / surroundings-terrain / -pbr              # 道路、坑門、山の地形
+    ├── nature/         # 2000年4月下旬の山。木と草、土地の使われ方、遠くの山、谷の向かいの集落
     ├── road-shoulder / slope-shotcrete                         # 路肩と側溝、吹付けの斜面
     ├── tunnel-surfaces / tunnel-depth / tunnel-light           # 坑内の壁と路面、奥、光
     ├── portal-plates                                           # 坑口の扁額と工事の銘板
@@ -134,6 +135,7 @@ src/3d/
   - 同じ材質の動かない部品を1つにまとめる。道沿いのものは30mごとに分け、視界の外を描かない。
   - LEDの粒は、2.4m より離れたら面の少ない形にする。
   - `added/` と `interior.js` は、いろいろな面を1枚の絵に並べ（`utils/atlas.js`）、形も1つにまとめる。部品を足しても、描く回数は増えない。
+  - `nature/` の木と草も、1枚の絵と1つの材質で描く。手前の木だけ幹と枝を立体にし、奥の木は1本の絵を交差させた板にする。影を落とすのは手前だけ。
 - **影**: 太陽の影は、扉が動いたときと、視点が坑口側へ移ったときだけ描き直します。
 - **確かめるための入口**: ブラウザのコンソールから `__TIB_3D__.setPreset("driver")` や `__TIB_3D__.getStats()` を使えます。
 
