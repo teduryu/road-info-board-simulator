@@ -52,3 +52,17 @@ const TONES = Object.fromEntries(
 export function ledTone(colorKey, isNight) {
   return (TONES[colorKey] || TONES.amber)[isNight ? "night" : "day"];
 }
+
+/**
+ * LED1粒ごとの色（赤、緑、青の光の強さ）。2000年ごろの橙は、赤と黄緑の2種類の粒を混ぜて作る
+ * mixed は離れて見たときの色で、dot（下段の1ドット3粒）も cluster（上段の1ドット7粒）も、平均するとこの色になる
+ */
+const RED_7 = Array.from({ length: 7 }, () => [1, 0, 0]);
+export const LED_ELEMENTS = {
+  red: { mixed: [1, 0, 0], dot: [[1, 0, 0], [1, 0, 0], [1, 0, 0]], cluster: RED_7 },
+  amber: {
+    mixed: [1, 0.27, 0],
+    dot: [[1.35, 0, 0], [1.35, 0, 0], [0.3, 0.81, 0]],
+    cluster: RED_7.map((_, k) => (k === 2 || k === 5 ? [0.35, 0.945, 0] : [1.26, 0, 0])),
+  },
+};

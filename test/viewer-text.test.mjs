@@ -21,6 +21,19 @@ test("3Dの標識や銘板の文字が、すべて字形データにある", () 
   }
 });
 
+test("足された設備、扉の中、試験中の幕の文字が、すべて字形データにある", () => {
+  const known = new Set(["GONA_700", "NAARU_700", "NAARU_800"].flatMap((face) => Object.keys(faces[face])));
+  let checked = 0;
+  for (const file of ["added/added-atlas.js", "interior.js", "test-cover.js"]) {
+    const code = readFileSync(`src/3d/builders/${file}`, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+    for (const [, text] of code.matchAll(/"([^"\n]*[ぁ-ん゠-ヿ一-龠][^"\n]*)"/g)) {
+      checked++;
+      for (const ch of text) assert.ok(known.has(ch), `${file}: 「${ch}」がない（「${text}」）`);
+    }
+  }
+  assert.ok(checked > 20);
+});
+
 test("1970年の坑口の板の文字が、すべて筆文字の字形データにある", () => {
   const code = readFileSync("src/3d/builders/portal-plates.js", "utf8");
   const texts = [...code.matchAll(/(?:drawCarved|carve)\([^"\n]*"([^"]+)"/g), ...code.matchAll(/\["([^"]+)", "([^"]+)"\]/g)].flatMap((m) => m.slice(1));

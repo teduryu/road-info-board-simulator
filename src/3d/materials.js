@@ -601,21 +601,6 @@ export function createMaterialLibrary() {
       roughness: 0.34,
       metalness: 0.65,
     }),
-    pcbGreen: new THREE.MeshStandardMaterial({
-      color: 0x1b5e36,
-      roughness: 0.48,
-      metalness: 0.18,
-    }),
-    psuAluminum: new THREE.MeshStandardMaterial({
-      color: 0xb5bcc4,
-      roughness: 0.36,
-      metalness: 0.82,
-    }),
-    copperWire: new THREE.MeshStandardMaterial({
-      color: 0xc86428,
-      roughness: 0.45,
-      metalness: 0.45,
-    }),
   };
 
   let currentPaint = "brown";

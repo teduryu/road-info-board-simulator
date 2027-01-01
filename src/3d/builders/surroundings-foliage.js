@@ -7,7 +7,7 @@
  */
 
 import * as THREE from "three";
-import { ROAD_START_Z, WALK_END_Z } from "../layout.js";
+import { ROAD_START_Z, WALK_END_Z, YARD } from "../layout.js";
 import { heightCanvasToNormalTexture } from "./surroundings-pbr.js";
 import { DISTURBED } from "./board-works.js";
 import { makePrng } from "../utils/random.js";
@@ -464,6 +464,9 @@ function buildGrassTuftGeometry() {
 // 6. 公開エントリポイント（全樹木＋路肩・法面草束をInstancedMeshで構築）
 // ============================================================================
 
+/** 電気室の敷地と、そのまわり margin[m] の中か */
+const isInYard = (x, z, margin) => x > YARD.x0 && x < YARD.x1 + margin && z > YARD.z0 - margin && z < YARD.z1 + margin;
+
 export function buildPhotorealFoliage({ roadCx, portalZ, sampleH }) {
   const g = new THREE.Group();
   g.name = "Photoreal_AlphaCut_Foliage";
@@ -534,6 +537,7 @@ export function buildPhotorealFoliage({ roadCx, portalZ, sampleH }) {
     const tx = roadCx + side * (near + Math.pow(rand(), 1.35) * 52);
     const tz = portalZ + 42 + rand() * (ROAD_START_Z + 40 - (portalZ + 42));
     const ty = sampleH(tx, tz);
+    if (isInYard(tx, tz, 3)) continue;
     const spot = { x: tx, y: ty - 0.25, z: tz, sc: 0.85 + rand() * 0.95, rot: rand() * Math.PI * 2 };
     (rand() < 0.66 ? coniferSpots : broadSpots).push(spot);
   }
@@ -634,6 +638,7 @@ export function buildPhotorealFoliage({ roadCx, portalZ, sampleH }) {
     const d = 5.55 + Math.pow(rand(), 1.6) * 7.5;
     const x = roadCx + side * d;
     if (side < 0 && d < 8 && z > DISTURBED.z0 && z < DISTURBED.z1) continue; // 表示板の工事で荒れた所
+    if (isInYard(x, z, 0.4)) continue;
     grassSpots.push({ x, y: sampleH(x, z), z, sc: 0.6 + rand() * 0.95, rot: rand() * Math.PI * 2 });
   }
 

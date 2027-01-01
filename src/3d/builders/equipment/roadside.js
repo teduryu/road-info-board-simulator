@@ -143,7 +143,7 @@ export function buildWBeamGuardrailRun(xPos, zStart, zEnd, faceDir, railMat, pos
 }
 
 /** 道路照明灯（鋼製テーパーポール TS8B-S 準拠：H=8.0m・φ165→85mm・ハンドホール） */
-export function buildStreetLamp(x, z, armDirX, poleMat, darkMat, stainlessMat, lensMat) {
+export function buildStreetLamp(x, z, armDirX, poleMat, darkMat, stainlessMat, lensMat, lightColor = 0xffa434) {
   const g = new THREE.Group();
   g.position.set(x, 0.14, z);
 
@@ -217,8 +217,8 @@ export function buildStreetLamp(x, z, armDirX, poleMat, darkMat, stainlessMat, l
   globe.position.set(armDirX * 2.48, 8.165, 0);
   g.add(neck, cobraBody, rimRing, globe);
 
-  // 高圧ナトリウムランプ（HPS・約2100K 黄金オレンジ光）
-  const light = new THREE.PointLight(0xffa434, 0.0, 18.0, 1.75);
+  // 高圧ナトリウム灯（約2100K の黄金オレンジ）か、水銀灯の青白い光
+  const light = new THREE.PointLight(lightColor, 0.0, 18.0, 1.75);
   light.position.set(armDirX * 2.30, 7.85, 0);
   g.add(light);
 

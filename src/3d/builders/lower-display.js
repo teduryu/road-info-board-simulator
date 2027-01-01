@@ -21,6 +21,7 @@ function createLowerBulletLedMaterial() {
       uNight: { value: 0.0 },
       uGain: { value: 1.0 },
       uWeathered: { value: 1.0 },
+      uMixed: { value: new THREE.Color(0x000000) },
     },
     vertexShader: `
       attribute float aJitter;
@@ -52,6 +53,7 @@ function createLowerBulletLedMaterial() {
       uniform float uNight;
       uniform float uGain;
       uniform float uWeathered;
+      uniform vec3 uMixed;
       varying vec3 vColor;
       varying float vAging;
       varying vec3 vNormalW;
@@ -83,7 +85,7 @@ function createLowerBulletLedMaterial() {
 
         // 色度のわずかな経年バラつき
         vec3 tintShift = vec3(1.0, 1.0 - vJitter * 0.05, 1.0);
-        gl_FragColor = vec4(ledEmission(vColor * tintShift, ndv, uGain * jitterGain * ledDistanceGain(vDist, uNight)), 1.0);
+        gl_FragColor = vec4(ledEmission(ledBlend(vColor, uMixed, vDist) * tintShift, ndv, uGain * jitterGain * ledDistanceGain(vDist, uNight)), 1.0);
       }
     `,
   });
@@ -335,6 +337,7 @@ export function buildLowerDisplay(mats) {
     let litCount = 0;
     const palette = LED_SUBPIXEL_COLORS[colorKey];
     const glowCol = LED_COLOR[colorKey];
+    ledMat.uniforms.uMixed.value.copy(glowCol);
 
     for (let w = 0; w < 4; w++) {
       const bm = LOWER_GLYPHS[chars[w]] || LOWER_GLYPHS[" "];

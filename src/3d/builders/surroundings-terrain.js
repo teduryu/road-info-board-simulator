@@ -14,7 +14,7 @@ import { buildGutterLids, buildRoadShoulders, createGutterLidTexture } from "./r
 import { buildShotcreteSlope } from "./slope-shotcrete.js";
 import { DISTURBED } from "./board-works.js";
 import { weather } from "./weathering.js";
-import { ROAD_START_Z, WALL_LEN, WALL_TAPER, wallHeightRatio } from "../layout.js";
+import { ROAD_START_Z, WALL_LEN, WALL_TAPER, YARD, wallHeightRatio } from "../layout.js";
 import { makePrng } from "../utils/random.js";
 
 function hash2(ix, iz) {
@@ -84,7 +84,7 @@ function createHeightSampler(roadCx, portalZ) {
     return -0.02 + drop + farRise + (macro * 2.4 * smoothstep(4, 16, d) + micro * 0.7) * rough;
   };
 
-  return (x, z) => {
+  const natural = (x, z) => {
     const dx = Math.abs(x - roadCx);
 
     // 0. 道路の起点側は、曲がって見えなくなる先の山裾で閉じる
@@ -136,6 +136,19 @@ function createHeightSampler(roadCx, portalZ) {
     }
     return open > 0 ? h + (openHeight(x, z) - h) * open : h;
   };
+
+  return (x, z) => {
+    const h = natural(x, z);
+    const k = yardMask(x, z);
+    return k > 0 ? h + (YARD.y - h) * k : h;
+  };
+}
+
+/** 電気室の敷地の中で 1。まわりへ盛土の斜面で下りて 0 になる */
+function yardMask(x, z) {
+  if (x < YARD.x0) return 0;
+  const out = Math.hypot(Math.max(0, x - YARD.x1), Math.max(0, YARD.z0 - z, z - YARD.z1));
+  return 1 - smoothstep(0.2, 5.0, out);
 }
 
 function createTerrainDetailTexture() {
@@ -493,6 +506,7 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
   const colForest = new THREE.Color(0x283a24);
   const colHigh = new THREE.Color(0x21311e);
   const colDug = new THREE.Color(0x5f4f39);
+  const colYard = new THREE.Color(0x77736a);
   const tmpC = new THREE.Color();
 
   for (let i = 0; i < pos.count; i++) {
@@ -512,6 +526,10 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
     if (z > portalZ && dx > 5.4 && dx < 14.5) {
       tmpC.lerp(colMoss, 0.35);
     }
+
+    // 電気室の敷地に敷いた砕石
+    const yard = yardMask(x, z);
+    if (yard > 0.9) tmpC.lerp(colYard, 0.72 + nVar * 0.2);
 
     // 表示板の工事で掘り返し、踏み荒らした斜面の裾
     if (x < roadCx && dx < 9) {
@@ -647,5 +665,5 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
   // =========================================================================
   root.add(buildPhotorealFoliage({ roadCx, portalZ, sampleH }));
 
-  return { group: root };
+  return { group: root, sampleH };
 }

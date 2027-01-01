@@ -47,8 +47,20 @@ export const GUARDRAIL_RUNS = [
   { x: -1.84, z0: -16.0, z1: -1.8, face: 1, step: 2, delin: "white", isNew: true },
   { x: -1.84, z0: PORTAL_Z + 0.7, z1: PORTAL_Z + 24.0, face: 1, step: 2, delin: "white" },
   { x: 7.38, z0: PORTAL_Z + 0.7, z1: PORTAL_Z + 24.0, face: -1, step: 2, delin: "amber" },
-  { x: 7.38, z0: PORTAL_Z + 26.0, z1: 150.0, face: -1, step: 4, delin: "amber" },
+  // 電気室の敷地の出入口だけ、柵が切れる
+  { x: 7.38, z0: PORTAL_Z + 26.0, z1: -51.5, face: -1, step: 4, delin: "amber" },
+  { x: 7.38, z0: -43.5, z1: 150.0, face: -1, step: 4, delin: "amber" },
 ];
+
+/** 電気室とポンプ室、水槽を置いた谷側の平らな敷地 */
+export const YARD = { x0: 8.3, x1: 17.2, z0: -59.0, z1: -37.5, y: 0.02 };
+/** 谷側に並ぶ電柱 [x, z]。最後の1本が敷地の中にある */
+export const UTILITY_POLES = [[9.2, 176.5], [9.2, 140.5], [9.2, 104.5], [9.2, 68.5], [9.2, 32.5], [9.2, -3.5], [9.9, -39.0]];
+/** 1972年の規格の、幕を手で巻く情報板。表示板の手前に残っている */
+export const OLD_BOARD = { x: -2.42, z: 26 };
+/** 架空の国道の番号。欠番から選ぶ（59〜100、109〜111、214〜216 は、いまの国道にない） */
+export const ROUTE_NUMBER = "59";
+export const SIGN_ROUTE_Z = -26;
 
 export const SIGN_SPEED_Z = 40; // 規制標識「最高速度50」
 export const SIGN_TUNNEL_Z = PORTAL_Z + 30; // 警戒標識「その他の危険（トンネル内点灯）」

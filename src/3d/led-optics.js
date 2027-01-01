@@ -12,7 +12,7 @@
  */
 
 import * as THREE from "three";
-import { LED_LUMINANCE, NIGHT_CAMERA_GAIN } from "../core/led-luminance.js";
+import { LED_ELEMENTS, LED_LUMINANCE, NIGHT_CAMERA_GAIN } from "../core/led-luminance.js";
 
 // 画面上の基準値（リニアHDR）。仕様値ではなく見え方の調整値
 const DAY_SIGNAL = 1.2;
@@ -27,25 +27,15 @@ export function ledSignal(colorMode, isNight) {
   return isNight ? DAY_SIGNAL * (spec.night / spec.day) * NIGHT_CAMERA_GAIN : DAY_SIGNAL;
 }
 
-/** 発光色（リニア）。橙は赤素子＋緑素子の混色 */
-export const LED_COLOR = {
-  red: new THREE.Color(1.0, 0.0, 0.0),
-  amber: new THREE.Color(1.0, 0.27, 0.0),
-};
+const colorsOf = (pick) => Object.fromEntries(Object.entries(LED_ELEMENTS).map(([key, v]) => [key, pick(v)]));
+const toColor = (rgb) => new THREE.Color(...rgb);
 
-/** 下段1ドット内の3素子それぞれの色（平均が LED_COLOR に近くなる組み合わせ） */
-export const LED_SUBPIXEL_COLORS = {
-  red: [
-    new THREE.Color(1.0, 0.0, 0.0),
-    new THREE.Color(1.0, 0.006, 0.0),
-    new THREE.Color(1.0, 0.012, 0.002),
-  ],
-  amber: [
-    new THREE.Color(1.0, 0.18, 0.0),
-    new THREE.Color(0.84, 0.40, 0.0),
-    new THREE.Color(1.0, 0.25, 0.0),
-  ],
-};
+/** 離れて見たときの発光色（リニア） */
+export const LED_COLOR = colorsOf((v) => toColor(v.mixed));
+/** 下段1ドット内の3粒それぞれの色 */
+export const LED_SUBPIXEL_COLORS = colorsOf((v) => v.dot.map(toColor));
+/** 上段1ドット内の7粒（中央と、まわりの6つ）それぞれの色 */
+export const LED_CLUSTER_COLORS = colorsOf((v) => v.cluster.map(toColor));
 
 /** 上段・下段の砲弾型LEDで共用するGLSL */
 export const LED_GLSL = /* glsl */ `
@@ -54,6 +44,11 @@ export const LED_GLSL = /* glsl */ `
     float beam = mix(0.42, 1.0, pow(ndv, 1.6));
     float core = 1.0 + 0.55 * pow(ndv, 4.0);
     return color * beam * core * gain;
+  }
+
+  // 近くでは素子ごとの色が見え、離れると目の中で混ざって1つの色に見える
+  vec3 ledBlend(vec3 own, vec3 mixed, float dist) {
+    return mix(own, mixed, smoothstep(1.3, 3.2, dist));
   }
 
   // 離れると素子が画素より小さくなり、黒い地と平均されて昼は沈んで見える。その分だけ昼の遠目を持ち上げる

@@ -8,7 +8,7 @@ import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { UPPER_GLYPHS } from "../../data/glyphs-15x13.js";
 import { DIM, svgToX, svgToY, svgLen } from "../constants.js";
-import { LED_COLOR, LED_GLSL, ledSignal } from "../led-optics.js";
+import { LED_CLUSTER_COLORS, LED_COLOR, LED_GLSL, ledSignal } from "../led-optics.js";
 import { createLedDetail } from "../utils/optimize.js";
 
 const CHARS = ["ト", "ン", "ネ", "ル", "内"];
@@ -41,6 +41,7 @@ function createUpperBulletLedMaterial() {
     },
     vertexShader: `
       attribute float aJitter;
+      varying vec3 vOwnColor;
       varying vec3 vNormalW;
       varying vec3 vViewDir;
       varying float vJitter;
@@ -48,6 +49,7 @@ function createUpperBulletLedMaterial() {
 
       void main() {
         vJitter = aJitter;
+        vOwnColor = instanceColor;
         vec4 worldPos = modelMatrix * instanceMatrix * vec4(position, 1.0);
         mat3 normMat = mat3(modelMatrix) * mat3(instanceMatrix);
         vNormalW = normalize(normMat * normal);
@@ -61,6 +63,7 @@ function createUpperBulletLedMaterial() {
       uniform float uLit;
       uniform float uNight;
       uniform float uGain;
+      varying vec3 vOwnColor;
       varying vec3 vNormalW;
       varying vec3 vViewDir;
       varying float vJitter;
@@ -85,7 +88,7 @@ function createUpperBulletLedMaterial() {
 
         // 点灯時：砲弾型LEDの視野角指向性（色は保ったまま正面ほど強い）
         float jitterGain = 1.0 + vJitter * 0.14;
-        gl_FragColor = vec4(ledEmission(uColor, ndv, uGain * jitterGain * ledDistanceGain(vDist, uNight)), 1.0);
+        gl_FragColor = vec4(ledEmission(ledBlend(vOwnColor, uColor, vDist), ndv, uGain * jitterGain * ledDistanceGain(vDist, uNight)), 1.0);
       }
     `,
   });
@@ -233,6 +236,13 @@ export function buildUpperDisplay(mats) {
   const ledMat = createUpperBulletLedMaterial();
   const ledInst = new THREE.InstancedMesh(ledGeo, ledMat, totalLeds);
   let ledIdx = 0;
+  /** 7つの粒の色を、橙なら赤と黄緑に分けて塗る */
+  const paintLeds = (colorKey) => {
+    const colors = LED_CLUSTER_COLORS[colorKey];
+    for (let i = 0; i < totalLeds; i++) ledInst.setColorAt(i, colors[i % 7]);
+    ledInst.instanceColor.needsUpdate = true;
+  };
+  paintLeds("red");
   dotCenters.forEach((pt) => {
     hexOffsets.forEach(([ox, oy]) => {
       dummy.position.set(pt.x + ox, pt.y + oy, recessZ + 0.0085);
@@ -270,7 +280,12 @@ export function buildUpperDisplay(mats) {
   upperHalo.visible = false;
   root.add(upperHalo);
 
+  let painted = "red";
   function setState(colorMode, isNight) {
+    if (colorMode !== "off" && colorMode !== painted) {
+      painted = colorMode;
+      paintLeds(colorMode);
+    }
     ledMat.uniforms.uNight.value = isNight ? 1.0 : 0.0;
     if (colorMode === "off") {
       ledMat.uniforms.uLit.value = 0.0;
