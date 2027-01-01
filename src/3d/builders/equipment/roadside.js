@@ -3,9 +3,14 @@
  */
 
 import * as THREE from "three";
+import { weather } from "../weathering.js";
+
+/** 接触でへこんだ所。区間の始まりからの距離と深さ[m] */
+const DENTS = [[6.3, 0.05], [17.2, 0.09], [47.5, 0.06], [71.8, 0.11], [104.6, 0.05], [139.0, 0.08], [171.5, 0.06]];
+const DENT_HALF = 0.75;
 
 /** 防護柵（ガードレール Gr-B-2E 準拠：φ114.3mm支柱・4m定尺スプライス・袖ビーム・φ100mmデリネーター） */
-export function buildWBeamGuardrailRun(xPos, zStart, zEnd, faceDir, railMat, postMat, delinMat, postStep = 2.0) {
+export function buildWBeamGuardrailRun(xPos, zStart, zEnd, faceDir, railMat, postMat, delinMat, postStep = 2.0, isOld = false) {
   const g = new THREE.Group();
   const minZ = Math.min(zStart, zEnd);
   const maxZ = Math.max(zStart, zEnd);
@@ -34,7 +39,20 @@ export function buildWBeamGuardrailRun(xPos, zStart, zEnd, faceDir, railMat, pos
   for (let i = 1; i < pts.length; i++) profile.lineTo(pts[i][0], pts[i][1]);
   profile.closePath();
 
-  const beamGeo = new THREE.ExtrudeGeometry(profile, { depth: len, bevelEnabled: false });
+  // へこみのまわりだけ、長さ方向を細かく割る
+  const dents = isOld ? DENTS.filter(([at]) => at < len - 2) : [];
+  const cuts = [0, ...dents.flatMap(([at]) => [-1, -0.6, -0.3, 0, 0.3, 0.6, 1].map((k) => at + k * DENT_HALF)), len];
+  const beamGeo = new THREE.ExtrudeGeometry(profile, { depth: len, steps: cuts.length - 1, bevelEnabled: false });
+  if (dents.length) {
+    const bp = beamGeo.attributes.position;
+    for (let i = 0; i < bp.count; i++) {
+      const z = cuts[Math.round((bp.getZ(i) / len) * (cuts.length - 1))];
+      let push = 0;
+      for (const [at, depth] of dents) push += depth * Math.max(0, 1 - ((z - at) / DENT_HALF) ** 2) ** 1.5;
+      bp.setXYZ(i, bp.getX(i) - push, bp.getY(i) - push * 0.25, z);
+    }
+    beamGeo.computeVertexNormals();
+  }
   beamGeo.translate(0, 0, -len / 2);
   const beam = new THREE.Mesh(beamGeo, railMat);
   beam.position.set(xPos + faceDir * 0.055, 0.62, zMid);
@@ -83,6 +101,8 @@ export function buildWBeamGuardrailRun(xPos, zStart, zEnd, faceDir, railMat, pos
   for (let z = minZ + 0.5; z <= maxZ - 0.3; z += postStep) {
     const post = new THREE.Mesh(postGeo, postMat);
     post.position.set(xPos, 0.53, z); // 歩道面 y=0.14 から天端 y=0.92
+    // 30年のうちに少しずつ傾いた
+    if (isOld) post.rotation.set(Math.sin(z * 12.9) * 0.018, 0, Math.sin(z * 7.7) * 0.03);
     post.castShadow = true;
     const cap = new THREE.Mesh(capGeo, postMat);
     cap.position.set(xPos, 0.925, z);
@@ -175,7 +195,7 @@ export function buildStreetLamp(x, z, armDirX, poleMat, darkMat, stainlessMat, l
   g.add(arm);
 
   // 2000年時代 コブラヘッド型道路灯具（アルミダイキャスト流線フード＋安定器後部＋凸面プリズムガラスグローブ・高圧ナトリウム灯）
-  const cobraHoodMat = new THREE.MeshStandardMaterial({ color: 0xa6acb2, roughness: 0.46, metalness: 0.52 });
+  const cobraHoodMat = weather(new THREE.MeshStandardMaterial({ color: 0xa6acb2, roughness: 0.46, metalness: 0.52 }), "galvanized");
   // 後部ネック（ポールアーム接続部＋安定器収容部）
   const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.095, 0.30, 12).rotateZ(Math.PI / 2), cobraHoodMat);
   neck.scale.set(1.0, 0.78, 1.05);
@@ -213,7 +233,7 @@ export function buildPortalUpperDrainage(portalW, portalH, portalThick, portalMa
   const topY = portalH + 0.16;
   const ditchZ = -portalThick - 0.18;
   const ditchW = portalW + 0.45;
-  const wetChannelMat = new THREE.MeshStandardMaterial({ color: 0x3a3d3b, roughness: 0.65, metalness: 0.08 });
+  const wetChannelMat = weather(new THREE.MeshStandardMaterial({ color: 0x565a56, roughness: 0.65, metalness: 0.08 }), "sooty");
 
   // U型コンクリート排水溝（底盤＋山側側壁；道路側は笠コンクリートが前壁を兼ねる）
   const ditchFloor = new THREE.Mesh(new THREE.BoxGeometry(ditchW, 0.10, 0.46), wetChannelMat);
@@ -312,8 +332,8 @@ export function buildRockfallProtectionFence(portalW, portalH, mats) {
   const webGeo = new THREE.BoxGeometry(0.012, fenceH, 0.13);
   const basePlateGeo = new THREE.BoxGeometry(0.28, 0.022, 0.28);
   const boltGeo = new THREE.CylinderGeometry(0.010, 0.010, 0.036, 6);
-  const postMat = new THREE.MeshStandardMaterial({ color: 0x7a8086, roughness: 0.48, metalness: 0.65 });
-  const wireMat = new THREE.MeshStandardMaterial({ color: 0x9aa2aa, roughness: 0.36, metalness: 0.78 });
+  const postMat = mats.galvanized;
+  const wireMat = mats.galvanized;
 
   const postXs = [];
   for (let i = 0; i <= numSpans; i++) {
@@ -376,14 +396,14 @@ export function buildRockfallProtectionFence(portalW, portalH, mats) {
   }
 
   // 亜鉛メッキひし形金網（透過アルファテクスチャ）
-  const meshMat = new THREE.MeshStandardMaterial({
+  const meshMat = weather(new THREE.MeshStandardMaterial({
     map: createDiamondWireMeshTexture(),
     alphaTest: 0.32,
     transparent: false,
     roughness: 0.42,
     metalness: 0.65,
     side: THREE.DoubleSide,
-  });
+  }), "galvanized");
   const wireMesh = new THREE.Mesh(new THREE.PlaneGeometry(fullLen, fenceH - 0.08), meshMat);
   wireMesh.position.set(0, baseY + fenceH / 2, fenceZ - 0.095);
   g.add(wireMesh);

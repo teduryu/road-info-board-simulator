@@ -27,3 +27,25 @@ test("1970年の坑口の板の文字が、すべて筆文字の字形データ�
   assert.ok(texts.length > 12);
   for (const ch of texts.join("")) assert.ok(faces.FUDE[ch], `FUDE に「${ch}」がない`);
 });
+
+test("1999年の点検の印の文字が、すべて筆文字の字形データにある", () => {
+  const code = readFileSync("src/3d/builders/inspection-marks.js", "utf8");
+  const texts = [...code.matchAll(/\btext\(\d+, ["`]([^"`]+)["`]/g)].map((m) => m[1].replace(/\$\{[^}]*\}/g, "12345678"));
+  assert.ok(texts.length >= 9);
+  for (const ch of texts.join("")) assert.ok(faces.FUDE[ch], `FUDE に「${ch}」がない`);
+});
+
+test("古びさせる材質の種類が、すべて weathering.js にある", () => {
+  const code = readFileSync("src/3d/builders/weathering.js", "utf8");
+  const kinds = new Set([...code.matchAll(/^  (\w+): (?:\/\* glsl \*\/|SOOT_FILM)/gm)].map((m) => m[1]));
+  let checked = 0;
+  for (const file of readdirSync("src/3d/builders", { recursive: true }).filter((f) => f.endsWith(".js"))) {
+    const src = readFileSync(`src/3d/builders/${file}`, "utf8");
+    if (!/\bweather\(|\bold\(/.test(src)) continue;
+    for (const [, kind] of src.matchAll(/(?:\}\)|clone\(\)|mats\.\w+), "(\w+)"\)/g)) {
+      checked++;
+      assert.ok(kinds.has(kind), `${file}: 「${kind}」という汚れはない`);
+    }
+  }
+  assert.ok(checked > 15);
+});

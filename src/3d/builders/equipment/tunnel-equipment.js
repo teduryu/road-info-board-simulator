@@ -1,11 +1,15 @@
 /**
- * 坑内と坑口の設備（消火栓、押ボタン通報装置、非常電話、誘導表示板、ジェットファン、監査廊と照明）
+ * 坑内と坑口の設備（消火栓、押ボタン通報装置、非常電話、誘導表示板、ジェットファン、照明）
+ *
+ * 付いた時期で古さを変える。1970年の開通時は灯とケーブルラックと開閉器箱、1981年の基準を受けた80年代前半は
+ * 消火栓、通報装置、送風機、90年代は非常電話と誘導表示板（年代の割り振りは推定）。
  */
 
 import * as THREE from "three";
 import { NAARU_700, NAARU_800 } from "../../../data/sign-outlines-3d.js";
 import { fillSignText } from "../../canvas-text.js";
-import { drawRoundedRectPath } from "./sign-canvas.js";
+import { weather } from "../weathering.js";
+import { agePlate, drawRoundedRectPath } from "./sign-canvas.js";
 
 /**
  * トンネル消火栓・消火器・押ボタン一体盤（道路トンネル非常用施設設置基準・消防法準拠）
@@ -108,6 +112,7 @@ function createHydrantCabinetTexture() {
   ctx.stroke();
   ctx.fillStyle = "#f4f6f8";
   fillSignText(ctx, NAARU_800, 34, "押", w * 0.785, 582);
+  agePlate(ctx, w, h, { seed: 1983, fade: 0.14, grime: 0.9, rust: 0.8 });
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -149,6 +154,7 @@ function createPortalPushButtonTexture() {
 
   ctx.fillStyle = "#f4f6f8";
   fillSignText(ctx, NAARU_700, 20, "火災・事故通報", w / 2, 360);
+  agePlate(ctx, w, h, { seed: 1984, fade: 0.72, grime: 0.7, rust: 0.7 }); // 外にあるので日焼けが強い
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -253,6 +259,7 @@ function createExitGuideSignTexture(distanceText, arrowRight = false) {
   dust.addColorStop(1, "rgba(16, 20, 16, 0.0)");
   ctx.fillStyle = dust;
   ctx.fillRect(0, 0, w, 44);
+  agePlate(ctx, w, h, { seed: 1993, fade: 0.06, grime: 0.55 });
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -308,6 +315,7 @@ function createEmergencyPhoneHeaderTexture() {
   pdust.addColorStop(1, "rgba(14, 18, 14, 0.0)");
   ctx.fillStyle = pdust;
   ctx.fillRect(0, 0, w, 34);
+  agePlate(ctx, w, h, { seed: 1991, fade: 0.08, grime: 0.6 });
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -319,11 +327,10 @@ export function buildPortalPushButtonBox(x, y, z, mats, sosLampMat) {
   const g = new THREE.Group();
   g.position.set(x, y, z);
 
-  const redSideMat = new THREE.MeshStandardMaterial({ color: 0xb81d22, roughness: 0.42, metalness: 0.18 });
+  const redSideMat = weather(new THREE.MeshStandardMaterial({ color: 0xb2504a, roughness: 0.7 }), "sooty");
   const faceMat = new THREE.MeshStandardMaterial({
     map: createPortalPushButtonTexture(),
-    roughness: 0.38,
-    metalness: 0.12,
+    roughness: 0.72,
   });
   const box = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.54, 0.16), [
     redSideMat,
@@ -362,11 +369,10 @@ export function buildTunnelHydrantCabinet(x, z, mats, sosLampMat) {
 
   if (!buildTunnelHydrantCabinet._mats) {
     buildTunnelHydrantCabinet._mats = {
-      redMat: new THREE.MeshStandardMaterial({ color: 0xb81d22, roughness: 0.44, metalness: 0.20 }),
+      redMat: weather(new THREE.MeshStandardMaterial({ color: 0xa82a2a, roughness: 0.7 }), "sooty"),
       faceMat: new THREE.MeshStandardMaterial({
         map: createHydrantCabinetTexture(),
-        roughness: 0.40,
-        metalness: 0.14,
+        roughness: 0.68,
       }),
     };
   }
@@ -402,7 +408,7 @@ export function buildTunnelEmergencyPhone(x, z, mats) {
   const g = new THREE.Group();
   g.position.set(x, 0.65, z);
 
-  const hoodMat = new THREE.MeshStandardMaterial({ color: 0xd4d8dc, roughness: 0.42, metalness: 0.25 });
+  const hoodMat = weather(new THREE.MeshStandardMaterial({ color: 0xd6d2c2, roughness: 0.6 }), "film");
   const headerMat = new THREE.MeshStandardMaterial({
     map: createEmergencyPhoneHeaderTexture(),
     emissive: 0x0a5a2c,
@@ -536,26 +542,57 @@ export function buildJetFan(x, y, z, casingMat, darkMat, galvMat, stainlessMat) 
   });
 
   // 落下防止ワイヤーロープ（安全ワイヤ4本：ケーシング上部→天井アンカーへ斜め張り）
-  if (!buildJetFan._wireMat) {
-    buildJetFan._wireMat = new THREE.MeshStandardMaterial({ color: 0x9aa2aa, roughness: 0.35, metalness: 0.80 });
-  }
-  const wireMat = buildJetFan._wireMat;
   [[-0.36, 1.35], [0.36, 1.35], [-0.36, -1.35], [0.36, -1.35]].forEach(([wx, wz]) => {
     const p0 = new THREE.Vector3(wx, 0.38, wz * 0.82);
     const p1 = new THREE.Vector3(wx * 1.45, 0.98, wz);
     const wireLen = p0.distanceTo(p1);
-    const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, wireLen, 6), wireMat);
+    const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, wireLen, 6), galvMat);
     wire.position.copy(p0).add(p1).multiplyScalar(0.5);
     wire.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p1.clone().sub(p0).normalize());
     g.add(wire);
   });
 
-  // 側面電源端子箱＋フレキシブル電線管
+  // 側面電源端子箱と、後から付けた電線管。壁のケーブルラックまで、たるませて渡す
   const termBox = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.20, 0.24), darkMat);
-  termBox.position.set(r + 0.05, 0.04, 0);
+  const out = Math.sign(x) || 1;
+  termBox.position.set(out * (r + 0.05), 0.04, 0);
   g.add(termBox);
+  [[-0.05, 0.22], [0.05, 0.30]].forEach(([dz, sag]) => {
+    const cable = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(out * (r + 0.10), 0.0, dz),
+      new THREE.Vector3(out * (r + 0.34), -sag, dz * 2.2),
+      new THREE.Vector3(out * (r + 0.66), -0.02, dz * 3),
+      new THREE.Vector3(out * (2.78 - Math.abs(x)), 5.66 - y, dz * 4),
+    ]);
+    g.add(new THREE.Mesh(new THREE.TubeGeometry(cable, 18, 0.016, 6), darkMat));
+  });
 
   g.add(centerBody, silencerFront, silencerRear, bore, hub, noseFront, noseRear);
+  return g;
+}
+
+/** 開通のときから残る開閉器箱。塗装が浮いて錆び、今は使われていない（形と位置は推定）。右の壁に付く */
+export function buildOldSwitchBox(x, z, mats) {
+  const g = new THREE.Group();
+  g.position.set(x, 1.5, z);
+  const paint = weather(new THREE.MeshStandardMaterial({ color: 0x7c8a78, roughness: 0.75 }), "galvanized");
+  const box = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.58, 0.42), paint);
+  const lid = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.54, 0.38), paint);
+  lid.position.x = -0.09;
+  const hood = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.014, 0.46), paint);
+  hood.position.set(-0.02, 0.297, 0);
+  const latch = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.08, 0.03), mats.stainless);
+  latch.position.set(-0.105, 0, -0.15);
+  g.add(box, lid, hood, latch);
+  [-0.17, 0.17].forEach((dy) => {
+    const hinge = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.07, 8), mats.stainless);
+    hinge.position.set(-0.098, dy, 0.195);
+    g.add(hinge);
+  });
+  // 切り離された管が、途中まで残っている
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.62, 8), mats.galvanized);
+  pipe.position.set(0.02, 0.60, 0.08);
+  g.add(pipe);
   return g;
 }
 
@@ -563,8 +600,9 @@ export function buildJetFan(x, y, z, casingMat, darkMat, galvMat, stainlessMat) 
  * ケーブルラックと、ブラケット付きのナトリウム灯具
  * @param {number} tunnelLen 灯具まで作り込む区間の長さ
  * @param {number} boreLen ケーブルラックを通す長さ
+ * @param {Record<"bright" | "dim" | "dying" | "dead", THREE.Material>} lampMats 灯の具合ごとの、光る覆いの材質
  */
-export function buildCableRackAndLighting(portalGroup, tunnelLen, boreLen, mats, sodiumMat) {
+export function buildCableRackAndLighting(portalGroup, tunnelLen, boreLen, mats, lampMats) {
   // 左右ハンチ部 亜鉛メッキ鋼製ケーブルラック（親桁2本＋0.6m間隔子桁）
   const rackRailGeo = new THREE.BoxGeometry(0.022, 0.055, boreLen - 0.8);
   const rackRungGeo = new THREE.BoxGeometry(0.24, 0.014, 0.024);
@@ -585,17 +623,19 @@ export function buildCableRackAndLighting(portalGroup, tunnelLen, boreLen, mats,
 
   // 1970〜2000年 低圧ナトリウムランプ（SOX）トンネル照明灯具
   // 長尺アルミ防湿筐体（1.38m）＋かまぼこ型プリズム拡散グローブ（単色に近い深いオレンジ光）
-  const lpsHousingMat = new THREE.MeshStandardMaterial({ color: 0x5c6268, roughness: 0.54, metalness: 0.48 });
+  const lpsHousingMat = weather(new THREE.MeshStandardMaterial({ color: 0x767c80, roughness: 0.6, metalness: 0.4 }), "sooty");
   const fixtureBodyGeo = new THREE.BoxGeometry(0.26, 0.11, 1.38);
   const fixtureRimGeo = new THREE.BoxGeometry(0.28, 0.024, 1.41);
   // 半円筒かまぼこ型ディフューザーグローブ（低圧ナトリウム管のシルエット）
   const fixtureGlobeGeo = new THREE.CylinderGeometry(0.095, 0.095, 1.28, 12, 1, false, 0, Math.PI).rotateX(Math.PI / 2);
   const endCapGeo = new THREE.BoxGeometry(0.26, 0.14, 0.045);
   const bracketGeo = new THREE.BoxGeometry(0.04, 0.24, 0.06);
-  // 入口緩和照明（密配置）＋基本照明
-  const lampZs = [-1.6, -3.8, -6.2, -9.2, -12.6, -16.4, -20.6, -25.2];
+  // 入口は、外の明るさに目を慣らすために灯を密に並べ、奥へ行くほど間を空ける
+  const lampZs = [-1.5, -3.1, -4.7, -6.3, -7.9, -9.6, -11.5, -13.8, -16.6, -20.2, -24.6];
+  // 左右それぞれ、手前から数えた灯の具合（書いていないものは普通）
+  const worn = { "-1": { 3: "dim", 6: "dead", 9: "dim" }, 1: { 1: "dim", 4: "dying", 8: "dead", 10: "dim" } };
 
-  lampZs.forEach((lz) => {
+  lampZs.forEach((lz, i) => {
     [-2.45, 2.45].forEach((lx) => {
       const unit = new THREE.Group();
       unit.position.set(lx, 5.86, lz);
@@ -604,7 +644,7 @@ export function buildCableRackAndLighting(portalGroup, tunnelLen, boreLen, mats,
       const body = new THREE.Mesh(fixtureBodyGeo, lpsHousingMat);
       const rim = new THREE.Mesh(fixtureRimGeo, mats.galvanized);
       rim.position.y = -0.052;
-      const globe = new THREE.Mesh(fixtureGlobeGeo, sodiumMat);
+      const globe = new THREE.Mesh(fixtureGlobeGeo, lampMats[worn[Math.sign(lx)][i] ?? "bright"]);
       globe.rotation.z = Math.PI;
       globe.position.y = -0.056;
       const capF = new THREE.Mesh(endCapGeo, mats.darkMetal);

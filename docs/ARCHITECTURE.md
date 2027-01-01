@@ -119,12 +119,15 @@ src/3d/
     ├── road-shoulder / slope-shotcrete                         # 路肩と側溝、吹付けの斜面
     ├── tunnel-surfaces / tunnel-depth / tunnel-light           # 坑内の壁と路面、奥、光
     ├── portal-plates                                           # 坑口の扁額と工事の銘板
+    ├── weathering                                              # 30年の汚れと錆。材質ごとに、場面の中の位置で決める
+    ├── board-works / inspection-marks                          # 表示板の工事の跡、1999年の点検の跡
     └── equipment/      # 標識、ガードレールや照明、坑内の設備、路面標示
 ```
 
 - **座標**: 単位は m。表示板の真下の地面が原点で、車は +Z から -Z（坑口）へ進みます。
 - **寸法**: 表示板は `constants.js` の `DIM`、置き場所は `layout.js` だけで決めます。根拠は [`boards/gen3-tib-horizontal.md`](boards/gen3-tib-horizontal.md) にあります。
 - **描くとき**: 動きがあったときだけ描きます。点滅だけのときは毎秒30回までにし、灯が視界の外なら描きません。
+- **新しい材質と古い材質**: `surroundings.js` は、渡された新しい材質を `createOldMaterials` で古びさせてから道の設備に使います。新しいままなのは、表示板と、`layout.js` で `isNew` を付けた柵だけです。
 - **数を減らす工夫**（`utils/optimize.js`）:
   - 同じ材質の動かない部品を1つにまとめる。道沿いのものは30mごとに分け、視界の外を描かない。
   - LEDの粒は、2.4m より離れたら面の少ない形にする。

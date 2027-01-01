@@ -3,6 +3,7 @@
  */
 
 import * as THREE from "three";
+import { weather } from "../weathering.js";
 
 function applyPavementAbrasion(ctx, w, h, seedInit, count) {
   ctx.save();
@@ -16,7 +17,7 @@ function applyPavementAbrasion(ctx, w, h, seedInit, count) {
     const px = rnd() * w;
     const py = rnd() * h;
     const wheelWear = Math.exp(-((px / w - 0.24) ** 2) / 0.018) + Math.exp(-((px / w - 0.76) ** 2) / 0.018);
-    const alpha = 0.07 + wheelWear * 0.22;
+    const alpha = 0.10 + wheelWear * 0.30;
     ctx.fillStyle = `rgba(0,0,0,${alpha.toFixed(2)})`;
     ctx.fillRect(px, py, 2 + rnd() * 5, 2 + rnd() * 8);
   }
@@ -261,13 +262,13 @@ export function buildPavementMarkings(roadCx, portalZ) {
   const leftLaneCx = roadCx - 1.75; // 1.03m（左進入車線中心）
 
   // 1. 法定外表示「速度落せ」（縦1列・手前から奥へ読む配置：幅0.92m × 全長8.6m）
-  const textMat = new THREE.MeshStandardMaterial({
+  const textMat = weather(new THREE.MeshStandardMaterial({
     map: createSlowDownPavementTexture(),
     transparent: true,
     roughness: 0.84,
     metalness: 0.02,
     depthWrite: false,
-  });
+  }), "line");
   const textMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 8.60), textMat);
   textMesh.rotation.x = -Math.PI / 2;
   textMesh.position.set(leftLaneCx, 0.008, portalZ + 50);
@@ -275,13 +276,13 @@ export function buildPavementMarkings(roadCx, portalZ) {
   g.add(textMesh);
 
   // 2. 規制標示「最高速度 50（105）」（橙色・標識令別表第六準拠：幅1.85m × 縦3.8m）
-  const speedMat = new THREE.MeshStandardMaterial({
+  const speedMat = weather(new THREE.MeshStandardMaterial({
     map: createSpeed50PavementTexture(),
     transparent: true,
     roughness: 0.82,
     metalness: 0.02,
     depthWrite: false,
-  });
+  }), "line");
   const speedMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 3.80), speedMat);
   speedMesh.rotation.x = -Math.PI / 2;
   speedMesh.position.set(leftLaneCx, 0.008, portalZ + 40);

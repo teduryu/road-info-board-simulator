@@ -9,6 +9,7 @@
 import * as THREE from "three";
 import { ROAD_START_Z, WALK_END_Z } from "../layout.js";
 import { heightCanvasToNormalTexture } from "./surroundings-pbr.js";
+import { DISTURBED } from "./board-works.js";
 import { makePrng } from "../utils/random.js";
 
 /**
@@ -632,7 +633,7 @@ export function buildPhotorealFoliage({ roadCx, portalZ, sampleH }) {
     const z = portalZ + 40 + Math.pow(rand(), 0.9) * 150;
     const d = 5.55 + Math.pow(rand(), 1.6) * 7.5;
     const x = roadCx + side * d;
-    if (side < 0 && d < 5.9 && z > -1.7 && z < 1.2) continue; // 表示板の基礎・操作盤と非干渉
+    if (side < 0 && d < 8 && z > DISTURBED.z0 && z < DISTURBED.z1) continue; // 表示板の工事で荒れた所
     grassSpots.push({ x, y: sampleH(x, z), z, sc: 0.6 + rand() * 0.95, rot: rand() * Math.PI * 2 });
   }
 
@@ -640,7 +641,7 @@ export function buildPhotorealFoliage({ roadCx, portalZ, sampleH }) {
   for (let i = 0; i < 260; i++) {
     const side = rand() < 0.5 ? -1 : 1;
     const z = WALK_END_Z + 1 + rand() * (ROAD_START_Z - WALK_END_Z - 4);
-    if (side < 0 && z > -2.2 && z < 1.6) continue;
+    if (side < 0 && z > DISTURBED.z0 && z < DISTURBED.z1) continue;
     grassSpots.push({ x: roadCx + side * (4.85 + Math.pow(rand(), 0.8) * 0.65), y: 0.12, z, sc: 0.28 + rand() * 0.42, rot: rand() * Math.PI * 2 });
   }
 

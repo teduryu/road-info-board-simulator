@@ -113,7 +113,10 @@ export function createTunnelLight(THREE) {
       root.traverse((obj) => {
         if (!obj.isMesh || !box.setFromObject(obj).intersectsBox(bore)) return;
         [obj.material].flat().forEach((m) => {
-          if (m.isMeshStandardMaterial) m.onBeforeCompile = onBeforeCompile;
+          if (!m.isMeshStandardMaterial) return;
+          const wear = m.userData.wear; // weathering.js の汚れに重ねる
+          m.onBeforeCompile = wear ? (shader) => { onBeforeCompile(shader); wear(shader); } : onBeforeCompile;
+          if (wear) m.customProgramCacheKey = () => `bore+wear/${wear.kind}`;
         });
       });
     },
