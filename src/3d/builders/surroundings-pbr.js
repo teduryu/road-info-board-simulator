@@ -607,7 +607,7 @@ export function createTunnelLiningPBR() {
   const ad = albImg.data;
   const hd = hgtImg.data;
   for (let i = 0; i < ad.length; i += 4) {
-    ad[i] = 41; ad[i + 1] = 44; ad[i + 2] = 48; ad[i + 3] = 255;
+    ad[i] = 108; ad[i + 1] = 106; ad[i + 2] = 100; ad[i + 3] = 255;
     hd[i] = 130; hd[i + 1] = 130; hd[i + 2] = 130; hd[i + 3] = 255;
   }
 
@@ -615,8 +615,8 @@ export function createTunnelLiningPBR() {
   for (let i = 0; i < 10000; i++) {
     const x = rand() * w;
     const y = rand() * h;
-    const v = (28 + rand() * 30) | 0;
-    fillImageDataRect(ad, w, h, x, y, 2.5, 2.5, v, v + 1, v + 3);
+    const v = (90 + rand() * 34) | 0;
+    fillImageDataRect(ad, w, h, x, y, 2.5, 2.5, v + 2, v, v - 6);
     const hv = (96 + rand() * 68) | 0;
     fillImageDataRect(hd, w, h, x, y, 2.5, 2.5, hv, hv, hv);
   }

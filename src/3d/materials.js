@@ -362,13 +362,14 @@ function createNameplateTexture() {
   ctx.textAlign = "left";
   const rows = [
     ["形　　式", "TIB-H3 (LED横型・白熱点滅灯付)"],
-    ["製造年月", "平成12年3月 (2000年 新設)"],
     ["表示構成", "上段6×5固定 / 下段15×13×4窓"],
-    ["点滅周期", "80回/分 (建設省統一仕様準拠)"],
-    ["管 理 者", "建設省 関東地方建設局 国見国道"],
+    ["製造年月", "平成12年3月 (2000年 新設)"],
+    ["製造番号", "1203-017"],
+    ["製 造 者", "遠見信号電機株式会社"],
+    ["管 理 者", "関東地方建設局 国見国道工事事務所"],
   ];
   rows.forEach(([k, v], i) => {
-    const y = 104 + i * 28;
+    const y = 98 + i * 25;
     ctx.fillStyle = "#9aa4b2";
     fillSignText(ctx, GONA_700, 19, k, 38, y);
     ctx.fillStyle = "#eef2f6";

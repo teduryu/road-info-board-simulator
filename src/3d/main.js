@@ -11,6 +11,7 @@ import { formatBoardHash, formatViewerHash, parseViewerHash, replaceHash } from 
 import { onReducedMotionChange, prefersReducedMotion } from "../ui/motion.js";
 import { createSegControl, setText } from "../ui/seg-control.js";
 import { CAMERA_PRESETS, DIM, DRIVER } from "./constants.js";
+import { PORTAL_Z, TUNNEL_LEN } from "./layout.js";
 import { createCameraController } from "./controls.js";
 import { createMaterialLibrary } from "./materials.js";
 import { buildEnvironment } from "./environment.js";
@@ -30,6 +31,8 @@ const ALT_FRAME_PERIOD_MS = 1500; // 1.5秒交互表示
 const INITIAL_PRESET = "threeQuarter";
 /** 道沿いのものを分ける区間の長さ */
 const ROAD_CHUNK_M = 30;
+/** トンネルの奥は、見えるときは全部まとめて見えるので、分けない */
+const CHUNK_END_Z = PORTAL_Z - TUNNEL_LEN;
 /** 点滅灯の明るさの変化だけを描くときの間隔。電球の移り変わりは、これで滑らかに見える */
 const LAMP_REDRAW_MS = 1000 / 30;
 /** 視点を動かし終えてから、URLに書き込むまでの間 */
@@ -156,8 +159,8 @@ function boot() {
   // 静的メッシュを同一マテリアル・シャドウ設定ごとに自動バッチ統合し、行列更新を凍結
   const dynamicRoots = new Set([...housing.doorPivots, housing.interior, lamps.group]);
   // 道沿いのものは区間に分け、視界の外を描かない
-  mergeStaticMeshes(surroundings.group, { label: "Surroundings_Batch", chunkZ: ROAD_CHUNK_M });
-  splitInstancedMeshes(surroundings.group, ROAD_CHUNK_M);
+  mergeStaticMeshes(surroundings.group, { label: "Surroundings_Batch", chunkZ: ROAD_CHUNK_M, chunkEndZ: CHUNK_END_Z });
+  splitInstancedMeshes(surroundings.group, ROAD_CHUNK_M, CHUNK_END_Z);
   mergeStaticMeshes(env.groundGroup, { label: "Ground_Batch" });
   mergeStaticMeshes(tibRoot, { skipObjects: dynamicRoots, label: "TIB_Static_Batch" });
   mergeStaticMeshes(housing.interior, { label: "Housing_Interior_Batch" });
@@ -298,6 +301,12 @@ function boot() {
     panel.revealScene();
   });
 
+  // 番外の姿を選んだURLで開いたら、どこで選んでいるか見えるように開いておく
+  function revealExtras() {
+    const base = initialState();
+    if (state.paintMode !== base.paintMode || state.weathering !== base.weathering) $("extras").open = true;
+  }
+
   function showView({ preset, camera: view }, instant) {
     if (view) camController.setCamera(view);
     else camController.moveToPreset(preset ?? INITIAL_PRESET, instant);
@@ -306,6 +315,7 @@ function boot() {
   restartCycles();
   showView(initialView, true);
   refreshVisuals();
+  revealExtras();
 
   // 開いたままURLを書き換えたとき、別の共有URLへ移ったとき
   window.addEventListener("hashchange", () => {
@@ -315,6 +325,7 @@ function boot() {
     showView(view, false);
     alarm.clear();
     refreshVisuals();
+    revealExtras();
   });
   onReducedMotionChange((reduce) => setBlink(reduce ? "solid" : "on"));
 

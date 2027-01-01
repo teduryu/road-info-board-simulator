@@ -2,7 +2,7 @@
  * 第3世代 横型TIB 3Dシーン環境・屋外SkyベースIBL・全域シャドウ・ベイク済プロシージャル雲スカイドーム
  * - Three.js Sky（レイリー／ミー散乱）＋下半球アスファルト照り返しをPMREM環境マップへ遅延焼き込み（昼／夜は切替時に初回生成）
  * - 昼間スカイドームの fBm 巻雲・積雲＋太陽光リム散乱シェーダーを初期化時に1度だけ 2048×1024 テクスチャへベイクし、毎フレームのピクセル計算負荷を約20倍削減
- * - 夜間も星・薄雲・坑口地平グロー付きナイトスカイドームを表示
+ * - 夜間はナイトスカイドームと、点で描いた星を表示
  * - 4096×4096 広域シャドウマップ（静的シーン向けにオンデマンド更新運用）
  */
 
@@ -12,7 +12,9 @@ import { DIM } from "./constants.js";
 import { PORTAL_Z, APPROACH_LEN, APPROACH_CENTER_Z } from "./layout.js";
 
 const SKY_RADIUS = 420;
+const STAR_RADIUS = 400;
 import { createCurbBlockPBR } from "./builders/surroundings-pbr.js";
+import { makePrng } from "./utils/random.js";
 
 /**
  * コンクリート基礎と路面の接地部用 ソフトコンタクトシャドウテクスチャ
@@ -243,8 +245,70 @@ function createBakedDaySkyDome(renderer) {
   return mesh;
 }
 
+const PORTAL_GLOW_DIR = [0.05, 0.06, -0.99]; // 坑口の灯で、空の低い所がうっすら明るむ向き
+
 /**
- * 夜間背景用 山間部ナイトスカイドーム（微細な星・薄雲・遠景地平線グロー）
+ * 夜空の星。空に貼り付けず1つずつ点で描き、どの画角でも小さな点のままにする
+ * - 明るい星ほど少ない（1等級暗くなるごとに約3倍）
+ * - 地平線に近い所と、坑口の灯で明るむ向きでは、暗い星から見えなくなる
+ */
+function createStars(pixelRatio) {
+  const COUNT = 2600;
+  const LIMIT_MAG = 5.2;
+  const rand = makePrng(1970);
+  const glow = new THREE.Vector3(...PORTAL_GLOW_DIR).normalize();
+  const dir = new THREE.Vector3();
+  const pos = [];
+  const lum = [];
+  const size = [];
+  for (let i = 0; i < COUNT; i++) {
+    const y = rand();
+    const a = rand() * Math.PI * 2;
+    const r = Math.sqrt(1 - y * y);
+    dir.set(r * Math.cos(a), y, r * Math.sin(a));
+    const mag = Math.max(0, LIMIT_MAG + Math.log(1 - rand() * 0.999) / Math.log(3));
+    // 空が明るい向きほど、見える星の暗さの限りが下がる
+    const towardPortal = Math.max(0, dir.dot(glow));
+    const limit = LIMIT_MAG - 2.6 * Math.pow(towardPortal, 4) - 2.4 * Math.exp(-y * 9);
+    if (mag > limit) continue;
+    pos.push(dir.x * STAR_RADIUS, dir.y * STAR_RADIUS, dir.z * STAR_RADIUS);
+    lum.push(0.30 + 1.0 * Math.pow(10, -0.4 * mag * 0.75));
+    size.push((1.9 + 1.3 * Math.pow(10, -0.4 * mag * 0.6)) * pixelRatio);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute("aLum", new THREE.Float32BufferAttribute(lum, 1));
+  geo.setAttribute("aSize", new THREE.Float32BufferAttribute(size, 1));
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    vertexShader: `
+      attribute float aLum;
+      attribute float aSize;
+      varying float vLum;
+      void main() {
+        vLum = aLum;
+        gl_PointSize = aSize;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      varying float vLum;
+      void main() {
+        float a = 1.0 - smoothstep(0.2, 0.5, length(gl_PointCoord - 0.5));
+        gl_FragColor = vec4(vec3(0.72, 0.80, 0.95) * vLum * a, 1.0);
+      }
+    `,
+  });
+  const stars = new THREE.Points(geo, mat);
+  stars.name = "Night_Stars";
+  stars.visible = false;
+  return stars;
+}
+
+/**
+ * 夜間背景用 山間部ナイトスカイドーム（空の濃淡と、坑口の灯による明るみ）
  */
 function createNightSkyDome() {
   const geo = new THREE.SphereGeometry(SKY_RADIUS, 28, 16);
@@ -263,12 +327,6 @@ function createNightSkyDome() {
     fragmentShader: `
       varying vec3 vDir;
 
-      float hash21(vec2 p) {
-        p = fract(p * vec2(234.34, 435.345));
-        p += dot(p, p + 34.23);
-        return fract(p.x * p.y);
-      }
-
       void main() {
         vec3 dir = normalize(vDir);
         float y = dir.y;
@@ -279,16 +337,7 @@ function createNightSkyDome() {
           ? mix(horizon, zenith, pow(clamp(y, 0.0, 1.0), 0.55))
           : mix(horizon * 0.6, ground, smoothstep(0.0, 0.16, -y));
 
-        if (y > 0.08) {
-          vec2 starGrid = floor((dir.xz / (y + 0.35)) * 110.0);
-          float h = hash21(starGrid);
-          if (h > 0.9965) {
-            float b = (h - 0.9965) / 0.0035;
-            col += vec3(0.32, 0.38, 0.48) * b * smoothstep(0.08, 0.35, y);
-          }
-        }
-
-        float portalGlow = pow(max(dot(dir, normalize(vec3(0.05, 0.06, -0.99))), 0.0), 8.0);
+        float portalGlow = pow(max(dot(dir, normalize(vec3(${PORTAL_GLOW_DIR.join(", ")}))), 0.0), 8.0);
         col += vec3(0.09, 0.045, 0.012) * portalGlow;
 
         gl_FragColor = vec4(col, 1.0);
@@ -325,7 +374,8 @@ export function buildEnvironment(scene, renderer) {
   // シーン背景用の可視スカイドーム（昼はベイク済みテクスチャ／夜は軽量シェーダー）
   const daySkyDome = createBakedDaySkyDome(renderer);
   const nightSkyDome = createNightSkyDome();
-  scene.add(daySkyDome, nightSkyDome);
+  const stars = createStars(renderer.getPixelRatio());
+  scene.add(daySkyDome, nightSkyDome, stars);
 
   // ライティング（全域カバー 4096×4096 シャドウマップ）
   const hemiLight = new THREE.HemisphereLight(0xd6e8ff, 0x3b3d40, 0.85);
@@ -406,6 +456,7 @@ export function buildEnvironment(scene, renderer) {
     if (isNight) {
       daySkyDome.visible = false;
       nightSkyDome.visible = true;
+      stars.visible = true;
       scene.background = null;
       scene.environment = ensureEnvTex(true);
       scene.environmentIntensity = 0.65;
@@ -422,6 +473,7 @@ export function buildEnvironment(scene, renderer) {
     } else {
       daySkyDome.visible = true;
       nightSkyDome.visible = false;
+      stars.visible = false;
       scene.background = null;
       scene.environment = ensureEnvTex(false);
       scene.environmentIntensity = 0.85;

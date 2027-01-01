@@ -6,7 +6,21 @@
  * 「設計速度60km/hでトンネル入口の100m手前（95〜105m）を標準」に合わせる。
  */
 export const PORTAL_Z = -100;
-export const TUNNEL_LEN = 28.0;
+export const TUNNEL_LEN = 28.0; // 設備まで作り込む区間
+export const TUNNEL_DEPTH = 240.0; // その奥。壁と路面、灯、50mおきの設備だけを置く
+
+/** 坑内の断面（道路の中心線を x = 0 とする） */
+export const BORE = {
+  cx: 2.78, // 中央線
+  rx: 4.50, // 内空半幅（全幅9.0m）
+  wallH: 2.30, // 側壁の立ち上がり
+  ry: 4.30, // アーチの半径（頂部 6.60m）
+};
+
+// 消火栓は50mおき（道路トンネル非常用施設設置基準、1981年）。誘導表示板の間隔は推定で、坑口の近くには置かない
+export const HYDRANT_PITCH = 50;
+export const HYDRANT_FIRST = 8.5;
+export const GUIDE_SIGN_PITCH = 50;
 export const ROAD_START_Z = 165;
 
 export const ROAD_LEN = ROAD_START_Z - (PORTAL_Z - TUNNEL_LEN);
