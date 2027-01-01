@@ -49,10 +49,14 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
+// 擁壁の裏で地面が立ち上がる範囲（道路の中心線からの距離）。擁壁の厚みの中に収める
+const WALL_BACK_X0 = 5.72;
+const WALL_BACK_X1 = 6.02;
+
 /**
  * 地形高さサンプラー
  * - 道路・歩道帯（z >= portalZ - 0.15, |x - roadCx| < 5.33）は確実に路面下 (-0.10m)
- * - 擁壁背面（|x - roadCx| = 6.08m）で確実に擁壁天端 (3.25m) へ密着し、そこから切土法面が立ち上がる
+ * - 擁壁の厚みの中（|x - roadCx| = 5.72〜6.02m）で擁壁天端 (3.25m) まで上がり、そこから切土法面が立ち上がる。擁壁の前には出ない
  * - トンネル坑門後方（z <= portalZ - 0.25）は坑門天端 (8.95m) 以上を厳密に確保
  * - 擁壁が終わる坑口の約40m手前から先は、左が山側の自然斜面、右が谷側の下り斜面
  */
@@ -92,8 +96,8 @@ function createHeightSampler(roadCx, portalZ) {
       return -0.10;
     }
 
-    // 2. 擁壁裏の土盛り（dx: 5.33 -> 6.08 で 0 -> 3.25m）＋切土法面（1:1.35勾配）＋山体上昇
-    const wallBacking = smoothstep(5.33, 6.08, dx) * 3.25 * wallHeightRatio(z);
+    // 2. 擁壁裏の土盛り（dx: 5.72 -> 6.02 で 0 -> 3.25m）＋切土法面（1:1.35勾配）＋山体上昇
+    const wallBacking = -0.1 + smoothstep(WALL_BACK_X0, WALL_BACK_X1, dx) * (3.25 * wallHeightRatio(z) + 0.1);
     const slopeDist = Math.max(0, dx - 6.08);
     const cutSlope = wallBacking + Math.min(10.5, slopeDist * 0.72);
     const outerRise = Math.max(0, slopeDist - 12.0) * 0.34;
@@ -275,6 +279,98 @@ function buildRetainingWall(xFront, sideSign, zStart, zEnd, portalMat, darkMat, 
   return g;
 }
 
+/** 擁壁の足元の側溝。コンクリートの蓋（長さ50cm、両端に手掛けの切り欠き）が並ぶ */
+function createGutterLidTexture() {
+  const w = 96;
+  const h = 160;
+  const c = document.createElement("canvas");
+  c.width = w;
+  c.height = h;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#7d7d76";
+  ctx.fillRect(0, 0, w, h);
+  const rand = makePrng(2207);
+  for (let i = 0; i < 1400; i++) {
+    const v = (96 + rand() * 50) | 0;
+    ctx.fillStyle = `rgba(${v},${v},${v - 6},0.5)`;
+    ctx.fillRect(rand() * w, rand() * h, 1 + rand() * 2, 1 + rand() * 2);
+  }
+  // 壁ぎわにたまった土の汚れ
+  const dirt = ctx.createLinearGradient(w * 0.35, 0, w, 0);
+  dirt.addColorStop(0, "rgba(58,50,36,0)");
+  dirt.addColorStop(1, "rgba(58,50,36,0.55)");
+  ctx.fillStyle = dirt;
+  ctx.fillRect(0, 0, w, h);
+  ctx.fillStyle = "#23221e";
+  ctx.fillRect(0, 0, w, 3); // 蓋の継ぎ目
+  ctx.fillRect(0, 0, 3, h); // 側溝の縁
+  ctx.fillRect(w - 3, 0, 3, h);
+  ctx.fillRect(w * 0.32, 0, w * 0.36, 7); // 手掛け
+  ctx.fillRect(w * 0.32, h - 5, w * 0.36, 5);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/**
+ * 擁壁の足元。歩道の端に側溝の蓋を並べ、壁ぎわに薄く土をためる
+ * @param {number} xFront 擁壁の前面の足元
+ */
+function buildWallFoot(xFront, sideSign, zStart, zEnd, mats) {
+  const g = new THREE.Group();
+  const len = zEnd - zStart;
+  const WALK_Y = 0.14;
+
+  const lidGeo = new THREE.PlaneGeometry(0.3, len);
+  const uv = lidGeo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, sideSign > 0 ? uv.getX(i) : 1 - uv.getX(i), uv.getY(i) * (len / 0.5));
+  const lids = new THREE.Mesh(lidGeo, mats.lid);
+  lids.rotation.x = -Math.PI / 2;
+  lids.position.set(xFront - sideSign * 0.19, WALK_Y + 0.002, (zStart + zEnd) / 2);
+  lids.receiveShadow = true;
+  g.add(lids);
+
+  // 土だまり: 幅と高さを不ぞろいにした、壁に寄りかかる低い土手
+  const STEP = 0.35;
+  const n = Math.round(len / STEP);
+  const pos = [];
+  const col = [];
+  const idx = [];
+  const soil = new THREE.Color(0x54493a);
+  const moss = new THREE.Color(0x46512f);
+  const c = new THREE.Color();
+  for (let i = 0; i <= n; i++) {
+    const z = zStart + (i / n) * len;
+    const k = smoothstep(-0.32, 0.38, fbm(z * 0.45 + sideSign * 7.1, 2.3, 3));
+    const fine = smoothstep(-0.4, 0.4, fbm(z * 1.3, sideSign * 3.7, 2));
+    const width = 0.03 + 0.34 * k * (0.5 + 0.5 * fine);
+    const height = 0.01 + 0.10 * k;
+    // 壁側、中腹、歩道側
+    [[0.04, height], [-width * 0.45, height * 0.62], [-width, -0.004]].forEach(([dx, dy], j) => {
+      pos.push(xFront + sideSign * dx, WALK_Y + dy, z);
+      c.copy(soil).lerp(moss, k * fine * (j === 1 ? 0.8 : 0.3)).multiplyScalar(0.85 + 0.3 * fine);
+      col.push(c.r, c.g, c.b);
+    });
+    if (i === n) continue;
+    const a = i * 3;
+    [a, a + 1].forEach((v) => {
+      if (sideSign > 0) idx.push(v, v + 1, v + 3, v + 1, v + 4, v + 3);
+      else idx.push(v, v + 3, v + 1, v + 1, v + 3, v + 4);
+    });
+  }
+  const soilGeo = new THREE.BufferGeometry();
+  soilGeo.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  soilGeo.setAttribute("color", new THREE.Float32BufferAttribute(col, 3));
+  soilGeo.setIndex(idx);
+  soilGeo.computeVertexNormals();
+  const soilMesh = new THREE.Mesh(soilGeo, mats.soil);
+  soilMesh.receiveShadow = true;
+  g.add(soilMesh);
+  return g;
+}
+
 /**
  * 切土斜面に沿った実体3Dコンクリート法枠（擁壁背面端から開始してめり込みゼロ）
  */
@@ -386,7 +482,11 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
   // =========================================================================
   // 道路から近い所と坑口まわりは約1m、離れるほど粗い格子
   const halfX = [];
-  for (let d = 0; d < 20; d += 1.0) halfX.push(d);
+  for (let d = 0; d < 20; d += 1.0) {
+    // 擁壁の厚みの中で段を付けられるよう、ここだけ格子を割る
+    if (d === 6) halfX.push(WALL_BACK_X0, WALL_BACK_X1);
+    else halfX.push(d);
+  }
   for (let d = 20, step = 1.3; d < 170; d += step, step *= 1.13) halfX.push(d);
   const xs = [...halfX.slice(1).reverse().map((d) => -d), ...halfX];
   const zs = [];
@@ -417,7 +517,7 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
     const maxZ = Math.max(pos.getZ(a), pos.getZ(b), pos.getZ(c));
     const maxDiff = Math.max(Math.abs(ya - yb), Math.abs(yb - yc), Math.abs(yc - ya));
     const minX = Math.min(Math.abs(pos.getX(a) - roadCx), Math.abs(pos.getX(b) - roadCx), Math.abs(pos.getX(c) - roadCx));
-    if (maxZ > portalZ - 0.75 && maxDiff > 4.2 && minX < 5.6) continue;
+    if (maxZ > portalZ - 0.75 && maxDiff > 4.2 && minX < 5.8) continue;
     cleanIdx.push(a, b, c);
   }
   geo.setIndex(cleanIdx);
@@ -550,6 +650,14 @@ export function buildTerrainAndVegetation({ roadCx, portalZ, portalMat, mats }) 
   // =========================================================================
   root.add(buildRetainingWall(-2.52, -1, portalZ, portalZ + WALL_LEN, portalMat, mats.darkMetal, mats.galvanized));
   root.add(buildRetainingWall(8.08, 1, portalZ, portalZ + WALL_LEN, portalMat, mats.darkMetal, mats.galvanized));
+
+  const footMats = {
+    lid: new THREE.MeshStandardMaterial({ map: createGutterLidTexture(), roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }),
+    soil: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1.0 }),
+  };
+  const wallEnd = portalZ + WALL_LEN + WALL_TAPER;
+  root.add(buildWallFoot(-2.52, -1, portalZ + 0.05, wallEnd, footMats));
+  root.add(buildWallFoot(8.08, 1, portalZ + 0.05, wallEnd, footMats));
 
   const cribPBR = createConcreteSlabPBR(1, 2);
   const cribMat = new THREE.MeshStandardMaterial({

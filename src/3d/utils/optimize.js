@@ -79,8 +79,9 @@ function prepareGeometryForMerge(mesh, invRootMatrix, targetAttrs, forceNonIndex
  * @param {Set<THREE.Object3D>} [options.skipObjects] サブツリーごと統合対象外にするオブジェクト群
  * @param {string} [options.label] 統合メッシュ名の接頭辞
  * @param {number} [options.chunkZ] 奥行き方向にこの長さ[m]ごとに分けて統合する（視界の外の区間を描かずに済ませるため）
+ * @param {number} [options.chunkEndZ] これより奥は1つの区間として扱う
  */
-export function mergeStaticMeshes(root, { skipObjects = new Set(), label = "MergedStatic", chunkZ = Infinity } = {}) {
+export function mergeStaticMeshes(root, { skipObjects = new Set(), label = "MergedStatic", chunkZ = Infinity, chunkEndZ = -Infinity } = {}) {
   root.updateWorldMatrix(true, true);
   const invRootMatrix = root.matrixWorld.clone().invert();
 
@@ -97,7 +98,7 @@ export function mergeStaticMeshes(root, { skipObjects = new Set(), label = "Merg
   const chunkOf = (mesh) => {
     if (chunkZ === Infinity) return 0;
     mesh.geometry.computeBoundingSphere();
-    return Math.floor(center.copy(mesh.geometry.boundingSphere.center).applyMatrix4(mesh.matrixWorld).z / chunkZ);
+    return Math.floor(Math.max(chunkEndZ, center.copy(mesh.geometry.boundingSphere.center).applyMatrix4(mesh.matrixWorld).z) / chunkZ);
   };
 
   function collect(obj) {
@@ -205,11 +206,11 @@ export function mergeStaticMeshes(root, { skipObjects = new Set(), label = "Merg
 }
 
 /**
- * 道沿いに並ぶ InstancedMesh（木、草、道路鋲など）を、奥行き方向に chunkZ[m] ごとに分ける
+ * 道沿いに並ぶ InstancedMesh（木、草、道路鋲など）を、奥行き方向に chunkZ[m] ごとに分ける。chunkEndZ より奥は1つの区間として扱う
  *
  * 1つにまとめたままだと、1本でも視界に入れば全部を描くことになる
  */
-export function splitInstancedMeshes(root, chunkZ) {
+export function splitInstancedMeshes(root, chunkZ, chunkEndZ = -Infinity) {
   root.updateWorldMatrix(true, true);
   const meshes = [];
   root.traverse((obj) => { if (obj.isInstancedMesh) meshes.push(obj); });
@@ -224,7 +225,7 @@ export function splitInstancedMeshes(root, chunkZ) {
     for (let i = 0; i < mesh.count; i++) {
       mesh.getMatrixAt(i, matrix);
       worldPos.setFromMatrixPosition(matrix).applyMatrix4(mesh.matrixWorld);
-      const key = Math.floor(worldPos.z / chunkZ);
+      const key = Math.floor(Math.max(chunkEndZ, worldPos.z) / chunkZ);
       if (!chunks.has(key)) chunks.set(key, []);
       chunks.get(key).push(i);
     }

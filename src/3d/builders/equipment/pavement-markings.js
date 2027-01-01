@@ -1,5 +1,5 @@
 /**
- * 路面標示（速度落せ、50、減速の点）
+ * 路面標示（速度落せ、50）
  */
 
 import * as THREE from "three";
@@ -253,25 +253,10 @@ function createSpeed50PavementTexture() {
   return tex;
 }
 
-function createDecelDotTexture() {
-  const w = 64;
-  const h = 96;
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext("2d");
-  ctx.fillStyle = "#dce0e4";
-  ctx.fillRect(0, 0, w, h);
-  applyPavementAbrasion(ctx, w, h, 9419, 180);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
-/** 路面標示（法定外「速度落せ」手前→奥縦1列・縦3倍原則 / 規制105「50」橙色 / 減速ドットライン） */
-export function buildRoadDecelerationMarkings(roadCx, portalZ) {
+/** 路面標示（法定外「速度落せ」手前→奥縦1列・縦3倍原則 / 規制105「50」橙色） */
+export function buildPavementMarkings(roadCx, portalZ) {
   const g = new THREE.Group();
-  g.name = "Road_Deceleration_Markings";
+  g.name = "Pavement_Markings";
 
   const leftLaneCx = roadCx - 1.75; // 1.03m（左進入車線中心）
 
@@ -302,44 +287,6 @@ export function buildRoadDecelerationMarkings(roadCx, portalZ) {
   speedMesh.position.set(leftLaneCx, 0.008, portalZ + 40);
   speedMesh.receiveShadow = true;
   g.add(speedMesh);
-
-  // 3. 破線型減速マーク（ドットライン：警察庁『法定外表示等の設置指針』標準 30cm × 45cm・漸減ピッチ）
-  const dotMat = new THREE.MeshStandardMaterial({
-    map: createDecelDotTexture(),
-    transparent: true,
-    roughness: 0.84,
-    metalness: 0.02,
-    depthWrite: false,
-  });
-  const dotGeo = new THREE.PlaneGeometry(0.30, 0.45);
-  dotGeo.rotateX(-Math.PI / 2);
-
-  const dotZList = [];
-  const zFirst = portalZ + 34.0;
-  let z = zFirst;
-  while (z >= portalZ + 1.4) {
-    dotZList.push(z);
-    // 手前（坑口の34m手前）でピッチ 2.1m → 坑口直前でピッチ 1.15m へ漸減
-    const t = Math.max(0, Math.min(1, (zFirst - z) / (zFirst - (portalZ + 1.4))));
-    const pitch = 2.10 - t * 0.95;
-    z -= pitch;
-  }
-
-  // 外側線(-0.72)および中央線(+2.78)から約18cm内側へ配置
-  const dotXs = [leftLaneCx - 1.35, leftLaneCx + 1.35];
-  const dotMesh = new THREE.InstancedMesh(dotGeo, dotMat, dotZList.length * dotXs.length);
-  dotMesh.receiveShadow = true;
-  const dummy = new THREE.Object3D();
-  let idx = 0;
-  for (const dz of dotZList) {
-    for (const dx of dotXs) {
-      dummy.position.set(dx, 0.007, dz);
-      dummy.updateMatrix();
-      dotMesh.setMatrixAt(idx++, dummy.matrix);
-    }
-  }
-  dotMesh.instanceMatrix.needsUpdate = true;
-  g.add(dotMesh);
 
   return g;
 }

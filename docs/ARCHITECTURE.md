@@ -115,7 +115,7 @@ src/3d/
 ├── utils/              # 描画の数を減らす処理、決まった並びの乱数
 └── builders/           # 部品ごとの組み立て
     ├── housing / upper-display / lower-display / lamps / mast / accessories   # 表示板
-    ├── surroundings / surroundings-terrain / -foliage / -pbr / tunnel-depth   # 道路、山、木、トンネル
+    ├── surroundings / surroundings-terrain / -foliage / -pbr / tunnel-depth / tunnel-light   # 道路、山、木、トンネル
     └── equipment/      # 標識、ガードレールや照明、坑内の設備、路面標示
 ```
 

@@ -559,16 +559,21 @@ export function buildJetFan(x, y, z, casingMat, darkMat, galvMat, stainlessMat) 
   return g;
 }
 
-/** 監査歩廊の手すり・ケーブルラック・ブラケット付きナトリウム灯具 */
-export function buildTunnelGalleryAndLighting(portalGroup, archRx, tunnelLen, mats, sodiumMat) {
+/**
+ * 監査歩廊の手すり・ケーブルラック・ブラケット付きナトリウム灯具
+ * @param {number} tunnelLen 灯具まで作り込む区間の長さ
+ * @param {number} boreLen 手すりとケーブルラックを通す長さ
+ */
+export function buildTunnelGalleryAndLighting(portalGroup, archRx, tunnelLen, boreLen, mats, sodiumMat) {
   // 左右監査歩廊の転落防止手すり（亜鉛メッキ鋼管2段手すり・ピッチ2.5m）
-  const railBarGeo = new THREE.CylinderGeometry(0.018, 0.018, tunnelLen - 0.8, 8).rotateX(Math.PI / 2);
+  const railBarGeo = new THREE.CylinderGeometry(0.018, 0.018, boreLen - 0.8, 8).rotateX(Math.PI / 2);
   const postGeo = new THREE.CylinderGeometry(0.020, 0.020, 0.88, 8);
+  const farPostGeo = new THREE.BoxGeometry(0.036, 0.88, 0.036);
   [-1, 1].forEach((side) => {
     const rx = side * (archRx - 0.72);
     [0.64, 1.06].forEach((ry) => {
       const bar = new THREE.Mesh(railBarGeo, mats.galvanized);
-      bar.position.set(rx, ry, -tunnelLen / 2);
+      bar.position.set(rx, ry, -boreLen / 2);
       portalGroup.add(bar);
     });
     for (let z = -0.8; z >= -tunnelLen + 0.8; z -= 2.5) {
@@ -576,18 +581,24 @@ export function buildTunnelGalleryAndLighting(portalGroup, archRx, tunnelLen, ma
       p.position.set(rx, 0.66, z);
       portalGroup.add(p);
     }
+    // 奥の支柱は細部が見えないので、角柱で済ませる
+    for (let z = -0.8 - Math.ceil((tunnelLen - 1.6) / 2.5) * 2.5; z >= -boreLen + 0.8; z -= 2.5) {
+      const p = new THREE.Mesh(farPostGeo, mats.galvanized);
+      p.position.set(rx, 0.66, z);
+      portalGroup.add(p);
+    }
   });
 
   // 左右ハンチ部 亜鉛メッキ鋼製ケーブルラック（親桁2本＋0.6m間隔子桁）
-  const rackRailGeo = new THREE.BoxGeometry(0.022, 0.055, tunnelLen - 0.8);
+  const rackRailGeo = new THREE.BoxGeometry(0.022, 0.055, boreLen - 0.8);
   const rackRungGeo = new THREE.BoxGeometry(0.24, 0.014, 0.024);
   [-1, 1].forEach((side) => {
     const cx = side * 2.78;
     const cy = 5.66;
     const r1 = new THREE.Mesh(rackRailGeo, mats.galvanized);
-    r1.position.set(cx - 0.11, cy, -tunnelLen / 2);
+    r1.position.set(cx - 0.11, cy, -boreLen / 2);
     const r2 = new THREE.Mesh(rackRailGeo, mats.galvanized);
-    r2.position.set(cx + 0.11, cy, -tunnelLen / 2);
+    r2.position.set(cx + 0.11, cy, -boreLen / 2);
     portalGroup.add(r1, r2);
     for (let z = -1.0; z >= -tunnelLen + 1.0; z -= 1.2) {
       const rung = new THREE.Mesh(rackRungGeo, mats.galvanized);

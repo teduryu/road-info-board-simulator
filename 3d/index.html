@@ -20,39 +20,40 @@
 <link rel="icon" href="../assets/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
 <!-- stamp:begin（scripts/stamp.mjs が作る。手で編集しない） -->
-<link rel="stylesheet" href="../styles/3d.css?v=463b19cf">
+<link rel="stylesheet" href="../styles/3d.css?v=044566ed">
 <script type="importmap">
 {
  "imports": {
   "three": "../vendor/three@0.170.0/build/three.module.min.js",
   "three/addons/": "../vendor/three@0.170.0/examples/jsm/",
   "../src/3d/builders/accessories.js": "../src/3d/builders/accessories.js?v=6cf376a3",
-  "../src/3d/builders/equipment/pavement-markings.js": "../src/3d/builders/equipment/pavement-markings.js?v=f440bc3f",
+  "../src/3d/builders/equipment/pavement-markings.js": "../src/3d/builders/equipment/pavement-markings.js?v=f37271f4",
   "../src/3d/builders/equipment/road-signs.js": "../src/3d/builders/equipment/road-signs.js?v=84e38aed",
   "../src/3d/builders/equipment/roadside.js": "../src/3d/builders/equipment/roadside.js?v=78cfec20",
   "../src/3d/builders/equipment/sign-canvas.js": "../src/3d/builders/equipment/sign-canvas.js?v=a8ec7f5c",
-  "../src/3d/builders/equipment/tunnel-equipment.js": "../src/3d/builders/equipment/tunnel-equipment.js?v=7b3eeac9",
+  "../src/3d/builders/equipment/tunnel-equipment.js": "../src/3d/builders/equipment/tunnel-equipment.js?v=49ba2e4c",
   "../src/3d/builders/housing.js": "../src/3d/builders/housing.js?v=0f2ee5e3",
   "../src/3d/builders/lamps.js": "../src/3d/builders/lamps.js?v=2c9ddd43",
   "../src/3d/builders/lower-display.js": "../src/3d/builders/lower-display.js?v=ea349472",
   "../src/3d/builders/mast.js": "../src/3d/builders/mast.js?v=2aad595a",
   "../src/3d/builders/surroundings-foliage.js": "../src/3d/builders/surroundings-foliage.js?v=18afe94b",
-  "../src/3d/builders/surroundings-pbr.js": "../src/3d/builders/surroundings-pbr.js?v=bfb749e6",
-  "../src/3d/builders/surroundings-terrain.js": "../src/3d/builders/surroundings-terrain.js?v=f68be17c",
-  "../src/3d/builders/surroundings.js": "../src/3d/builders/surroundings.js?v=28285fc3",
-  "../src/3d/builders/tunnel-depth.js": "../src/3d/builders/tunnel-depth.js?v=edcf6568",
+  "../src/3d/builders/surroundings-pbr.js": "../src/3d/builders/surroundings-pbr.js?v=308ab1eb",
+  "../src/3d/builders/surroundings-terrain.js": "../src/3d/builders/surroundings-terrain.js?v=7644692e",
+  "../src/3d/builders/surroundings.js": "../src/3d/builders/surroundings.js?v=b2426b4c",
+  "../src/3d/builders/tunnel-depth.js": "../src/3d/builders/tunnel-depth.js?v=1f7cd93c",
+  "../src/3d/builders/tunnel-light.js": "../src/3d/builders/tunnel-light.js?v=7c34ae85",
   "../src/3d/builders/upper-display.js": "../src/3d/builders/upper-display.js?v=3ad12b3e",
   "../src/3d/canvas-text.js": "../src/3d/canvas-text.js?v=7359c20d",
   "../src/3d/constants.js": "../src/3d/constants.js?v=694fc8f3",
   "../src/3d/controls.js": "../src/3d/controls.js?v=392e9df3",
-  "../src/3d/environment.js": "../src/3d/environment.js?v=82bd7752",
-  "../src/3d/layout.js": "../src/3d/layout.js?v=8f907db6",
+  "../src/3d/environment.js": "../src/3d/environment.js?v=3c9194af",
+  "../src/3d/layout.js": "../src/3d/layout.js?v=93b3ff69",
   "../src/3d/led-optics.js": "../src/3d/led-optics.js?v=efd6615b",
-  "../src/3d/main.js": "../src/3d/main.js?v=2dfb426f",
-  "../src/3d/materials.js": "../src/3d/materials.js?v=e6d66150",
+  "../src/3d/main.js": "../src/3d/main.js?v=e3af5522",
+  "../src/3d/materials.js": "../src/3d/materials.js?v=d6778278",
   "../src/3d/post-processing.js": "../src/3d/post-processing.js?v=743b90f7",
   "../src/3d/ui.js": "../src/3d/ui.js?v=3d14cfcb",
-  "../src/3d/utils/optimize.js": "../src/3d/utils/optimize.js?v=5940f4ec",
+  "../src/3d/utils/optimize.js": "../src/3d/utils/optimize.js?v=509e5843",
   "../src/3d/utils/random.js": "../src/3d/utils/random.js?v=6dccd6c1",
   "../src/core/alarm.js": "../src/core/alarm.js?v=0505249f",
   "../src/core/cycle.js": "../src/core/cycle.js?v=1344fb99",
@@ -60,7 +61,7 @@
   "../src/core/modes.js": "../src/core/modes.js?v=21bb5477",
   "../src/core/url-state.js": "../src/core/url-state.js?v=8e548da5",
   "../src/data/glyphs-15x13.js": "../src/data/glyphs-15x13.js?v=51f78d53",
-  "../src/data/sign-outlines-3d.js": "../src/data/sign-outlines-3d.js?v=aea6f448",
+  "../src/data/sign-outlines-3d.js": "../src/data/sign-outlines-3d.js?v=d3450fdb",
   "../src/ui/motion.js": "../src/ui/motion.js?v=fc722275",
   "../src/ui/seg-control.js": "../src/ui/seg-control.js?v=4edcf2c4"
  }
@@ -149,26 +150,31 @@
         </div>
       </div>
       <div class="option-row">
-        <span class="option-title" id="paintToggleTitle">箱と支柱の色</span>
-        <div class="seg-group" id="paintToggle" role="group" aria-labelledby="paintToggleTitle">
-          <button type="button" class="seg-btn" data-val="brown">茶色</button>
-          <button type="button" class="seg-btn" data-val="gray">標準の灰色</button>
-        </div>
-      </div>
-      <div class="option-row">
-        <span class="option-title" id="weatherToggleTitle">傷みと汚れ</span>
-        <div class="seg-group" id="weatherToggle" role="group" aria-labelledby="weatherToggleTitle">
-          <button type="button" class="seg-btn" data-val="weathered">年月を経た姿</button>
-          <button type="button" class="seg-btn" data-val="clean">新しい姿</button>
-        </div>
-      </div>
-      <div class="option-row">
         <span class="option-title" id="doorToggleTitle">後ろの点検扉</span>
         <div class="seg-group" id="doorToggle" role="group" aria-labelledby="doorToggleTitle">
           <button type="button" class="seg-btn" data-val="closed">閉じる</button>
           <button type="button" class="seg-btn" data-val="open">開ける</button>
         </div>
       </div>
+
+      <details class="help extras" id="extras">
+        <summary>番外（2000年の設定にない姿）</summary>
+        <p class="extras-note">元の設定は、2000年に付いたばかりの「標準の灰色」「新しい姿」です。</p>
+        <div class="option-row">
+          <span class="option-title" id="paintToggleTitle">箱と支柱の色</span>
+          <div class="seg-group" id="paintToggle" role="group" aria-labelledby="paintToggleTitle">
+            <button type="button" class="seg-btn" data-val="brown">茶色</button>
+            <button type="button" class="seg-btn" data-val="gray">標準の灰色</button>
+          </div>
+        </div>
+        <div class="option-row">
+          <span class="option-title" id="weatherToggleTitle">傷みと汚れ</span>
+          <div class="seg-group" id="weatherToggle" role="group" aria-labelledby="weatherToggleTitle">
+            <button type="button" class="seg-btn" data-val="weathered">年月を経た姿</button>
+            <button type="button" class="seg-btn" data-val="clean">新しい姿</button>
+          </div>
+        </div>
+      </details>
 
       <details class="help">
         <summary>視点の動かし方</summary>
@@ -197,6 +203,6 @@
 </div>
 
 <!-- stamp:entry -->
-<script type="module" src="../src/3d/main.js?v=2dfb426f" onerror="showFallback('3Dの部品を読み込めませんでした。通信の状態を確かめて、読み込み直してください。')"></script>
+<script type="module" src="../src/3d/main.js?v=e3af5522" onerror="showFallback('3Dの部品を読み込めませんでした。通信の状態を確かめて、読み込み直してください。')"></script>
 </body>
 </html>
