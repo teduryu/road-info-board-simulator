@@ -23,6 +23,7 @@ import { buildUpperDisplay } from "./builders/upper-display.js";
 import { buildLowerDisplay } from "./builders/lower-display.js";
 import { buildMastAndConduits } from "./builders/mast.js";
 import { buildAccessories } from "./builders/accessories.js";
+import { buildTestCover } from "./builders/test-cover.js";
 import { buildSurroundings } from "./builders/surroundings.js";
 import { freezeStaticTransforms, mergeStaticMeshes, splitInstancedMeshes } from "./utils/optimize.js";
 
@@ -40,13 +41,15 @@ const CAMERA_URL_DELAY_MS = 400;
 
 const $ = (id) => document.getElementById(id);
 
+// 開いたときは、ふだんの姿（何も出していない）にする
 const initialState = () => ({
-  modeId: "sagyo",
+  modeId: "off",
   blinkMode: prefersReducedMotion() ? "solid" : "on",
   timeMode: "day",
   paintMode: "gray",
   weathering: "clean",
   doorsOpen: false,
+  cover: "none",
 });
 
 const state = { ...initialState(), frameIdx: 0, lampPhase: true, activePreset: INITIAL_PRESET };
@@ -151,19 +154,19 @@ function boot() {
   const lowerDisplay = buildLowerDisplay(mats);
   const mast = buildMastAndConduits(mats);
   const accessories = buildAccessories(mats);
+  const testCover = buildTestCover(mats);
   const surroundings = buildSurroundings(mats);
 
-  tibRoot.add(housing.group, lamps.group, upperDisplay.group, lowerDisplay.group, mast.group, accessories.group);
+  tibRoot.add(housing.group, lamps.group, upperDisplay.group, lowerDisplay.group, mast.group, accessories.group, testCover.group);
   scene.add(tibRoot, surroundings.group);
 
   // 静的メッシュを同一マテリアル・シャドウ設定ごとに自動バッチ統合し、行列更新を凍結
-  const dynamicRoots = new Set([...housing.doorPivots, housing.interior, lamps.group]);
+  const dynamicRoots = new Set([...housing.doorPivots, housing.interior, lamps.group, testCover.group]);
   // 道沿いのものは区間に分け、視界の外を描かない
   mergeStaticMeshes(surroundings.group, { label: "Surroundings_Batch", chunkZ: ROAD_CHUNK_M, chunkEndZ: CHUNK_END_Z });
   splitInstancedMeshes(surroundings.group, ROAD_CHUNK_M, CHUNK_END_Z);
   mergeStaticMeshes(env.groundGroup, { label: "Ground_Batch" });
   mergeStaticMeshes(tibRoot, { skipObjects: dynamicRoots, label: "TIB_Static_Batch" });
-  mergeStaticMeshes(housing.interior, { label: "Housing_Interior_Batch" });
   housing.doorPivots.forEach((pivot, idx) => {
     mergeStaticMeshes(pivot, { label: `Housing_Door_${idx}_Batch` });
   });
@@ -239,6 +242,7 @@ function boot() {
     if (state.doorsOpen) camController.moveToPreset("rear");
     refreshVisuals();
   });
+  const coverSeg = createSegControl("coverToggle", (v) => { state.cover = v; refreshVisuals(); });
   const soundSeg = createSegControl("soundToggle", (v) => { alarm.setSound(v === "on"); soundSeg.set(v); });
   soundSeg.set("off");
   const modeButtons = createModeButtons((mode) => {
@@ -253,7 +257,8 @@ function boot() {
     const mode = getCurrentMode();
     const isNight = state.timeMode === "night";
     const isWeathered = state.weathering === "weathered";
-    const status = describeAlarmPhase(alarm.getPhase(), mode) || mode.status;
+    const isTesting = state.cover === "test";
+    const status = (isTesting ? "試験中・" : "") + (describeAlarmPhase(alarm.getPhase(), mode) || mode.status);
 
     applyPaint(state.paintMode);
     setWeathering(isWeathered);
@@ -264,6 +269,7 @@ function boot() {
     upperDisplay.setState(mode.color, isNight);
     showFrame();
     housing.setDoorsOpen(state.doorsOpen);
+    testCover.setVisible(isTesting);
 
     showStatus(mode, status);
     setText($("sceneDesc"), `${isNight ? "夜" : "昼"}の山あいの道路とトンネルの入口。手前の警報表示板は「${status}」。`);
@@ -273,6 +279,7 @@ function boot() {
     paintSeg.set(state.paintMode);
     weatherSeg.set(state.weathering);
     doorSeg.set(state.doorsOpen ? "open" : "closed");
+    coverSeg.set(state.cover);
     showDriving(Boolean(camController.getDrive()));
 
     syncUrl();

@@ -222,6 +222,18 @@ const KINDS = {
     c = mix(c, vec3(0.045, 0.058, 0.022), 0.60 * moss * (1.0 - indoor));
     ro = 1.0;
   `,
+
+  // 足された設備。絵に描いた汚れの上に、大きなむらと雨だれ、跳ねた泥を重ねる
+  added: /* glsl */ `
+    float s = p.x + p.z;
+    vec3 a = wearNoise(vec2(s, p.y) * 0.17);
+    vec3 b = wearNoise(vec2(p.z - p.x, p.y) * 1.3);
+    c *= mix(vec3(1.06, 1.04, 0.99), vec3(0.74, 0.72, 0.66), a.g * 0.6 + b.g * 0.4);
+    float side = 1.0 - smoothstep(0.3, 0.8, abs(n.y));
+    c *= 1.0 - 0.34 * side * smoothstep(0.50, 0.74, wearDrip(s, 0.43));
+    float foot = exp(-max(0.0, p.y - 0.1) * 4.0);
+    c = mix(c, vec3(0.085, 0.072, 0.048), 0.55 * foot * (0.35 + 0.65 * b.r));
+  `,
 };
 
 let noise = null;

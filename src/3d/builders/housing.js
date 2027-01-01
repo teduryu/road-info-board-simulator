@@ -8,6 +8,7 @@
 import * as THREE from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { DIM, svgToX, svgToY } from "../constants.js";
+import { buildDoorPapers, buildInterior } from "./interior.js";
 
 /**
  * 側面板（前縁が上端 topDepth → 下端 bottomDepth と傾き、後ろは back まで伸びる・板厚 thick）
@@ -257,58 +258,7 @@ export function buildHousing(mats) {
   const interior = new THREE.Group();
   interior.name = "Internal_Electronics";
 
-  const innerBack = new THREE.Mesh(
-    new THREE.BoxGeometry(housingW - 0.06, housingH - 0.06, 0.010),
-    mats.galvanized
-  );
-  innerBack.position.set(0, shellCy, -0.070);
-  interior.add(innerBack);
-
-  for (let i = 0; i < 4; i++) {
-    const wx = DIM.lowerFaceLeftX + DIM.lowerWinPadX + i * (DIM.lowerWinW + DIM.lowerWinGap) + DIM.lowerWinW / 2;
-    const wy = DIM.lowerWinTopY - DIM.lowerWinH / 2;
-    const pcb = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.39, 0.014), mats.pcbGreen);
-    pcb.position.set(wx, wy, -0.088);
-    interior.add(pcb);
-
-    const heatsink = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.045, 0.025), mats.darkMetal);
-    heatsink.position.set(wx, wy + 0.12, -0.106);
-    interior.add(heatsink);
-
-    const ribbon = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.14, 0.004), mats.rubber);
-    ribbon.position.set(wx, wy - 0.12, -0.098);
-    interior.add(ribbon);
-  }
-
-  const psu = new THREE.Mesh(new RoundedBoxGeometry(0.38, 0.18, 0.075, 2, 0.004), mats.psuAluminum);
-  psu.position.set(-0.22, DIM.upperBoxCenterY, -0.115);
-  interior.add(psu);
-
-  const ctrlBox = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.19, 0.070, 2, 0.004), mats.psuAluminum);
-  ctrlBox.position.set(0.24, DIM.upperBoxCenterY, -0.112);
-  interior.add(ctrlBox);
-
-  const lampBackGeo = new THREE.CylinderGeometry(0.125, 0.085, 0.085, 20).rotateX(Math.PI / 2);
-  [DIM.lampYellowX, DIM.lampRedX].forEach((lx) => {
-    const lb = new THREE.Mesh(lampBackGeo, mats.darkMetal);
-    lb.position.set(lx, DIM.lampY, -0.118);
-    interior.add(lb);
-  });
-
-  const termBlock = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.22, 0.045), mats.darkMetal);
-  termBlock.position.set(-housingW / 2 + 0.12, shellCy - 0.08, -0.100);
-  interior.add(termBlock);
-
-  const harnessCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-housingW / 2 + 0.12, shellCy - 0.02, -0.135),
-    new THREE.Vector3(-0.62, shellCy + 0.14, -0.155),
-    new THREE.Vector3(-0.22, DIM.upperBoxCenterY - 0.06, -0.165),
-    new THREE.Vector3(0.24, DIM.upperBoxCenterY - 0.06, -0.165),
-    new THREE.Vector3(0.68, DIM.lampY - 0.08, -0.170),
-  ]);
-  const harness = new THREE.Mesh(new THREE.TubeGeometry(harnessCurve, 28, 0.011, 8, false), mats.copperWire);
-  interior.add(harness);
-
+  interior.add(buildInterior());
   root.add(interior);
 
   // 5. 背面保守扉: 観音開き2組・4枚（1枚の幅を約0.5mに抑え、背面の点検用足場の上で開けられる）
@@ -337,8 +287,11 @@ export function buildHousing(mats) {
   const doorH = housingH - 0.012;
   const doorW = (housingW - 0.012 - doorGap * 3) / 4;
 
+  /** 扉の内側に付くもの。閉じている間は描かない */
+  const insideDoors = [];
+
   // 扉: t2.3 の面板＋四周の折り返し（開くと内側は浅い皿状）
-  function createRearDoor(hingeX, dir, { withPlate = false } = {}) {
+  function createRearDoor(hingeX, dir, { withPlate = false, withPapers = false } = {}) {
     const pivot = new THREE.Group();
     pivot.position.set(hingeX, shellCy, rearZ - 0.004);
     const cx = dir * (doorW / 2);
@@ -383,6 +336,14 @@ export function buildHousing(mats) {
       pivot.add(plate);
     }
 
+    if (withPapers) {
+      const papers = buildDoorPapers();
+      papers.position.set(dir * (doorW * 0.5), 0, -doorDepth + sheetT + 0.001);
+      papers.visible = false;
+      pivot.add(papers);
+      insideDoors.push(papers);
+    }
+
     pivot.userData.openSign = dir; // 自由端が外側（-Z）へ振れる向き
     return pivot;
   }
@@ -392,7 +353,7 @@ export function buildHousing(mats) {
     createRearDoor(-outerX, 1, { withPlate: true }),
     createRearDoor(-doorGap / 2, -1),
     createRearDoor(doorGap / 2, 1),
-    createRearDoor(outerX, -1),
+    createRearDoor(outerX, -1, { withPapers: true }),
   ];
   root.add(...doorPivots);
 
@@ -416,11 +377,12 @@ export function buildHousing(mats) {
     }
     const changed = doorCurrentOpen !== prev;
     if (changed) {
-      const maxAngle = Math.PI * 0.5;
-      doorPivots.forEach((pivot) => {
+      doorPivots.forEach((pivot, i) => {
+        // 中央の2枚は背中合わせに開くので、ぶつからない角度で止まる
+        const maxAngle = Math.PI * (i === 1 || i === 2 ? 0.465 : 0.5);
         pivot.rotation.y = pivot.userData.openSign * doorCurrentOpen * maxAngle;
       });
-      interior.visible = doorCurrentOpen > 0.001;
+      [interior, ...insideDoors].forEach((o) => { o.visible = doorCurrentOpen > 0.001; });
     }
     return changed;
   }

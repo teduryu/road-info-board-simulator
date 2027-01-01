@@ -2,7 +2,7 @@
  * 表示の状態と URL ハッシュの行き来（2D・3D共用）
  *
  * 2D: #<機種>/<表示>/<塗装または板の種類>/<昼夜>[/blink=solid]
- * 3D: #<表示>/<塗装>/<昼夜>[/blink=solid][/age=weathered][/door=open][/view=<視点>｜/cam=<位置と注視点と画角>]
+ * 3D: #<表示>/<塗装>/<昼夜>[/blink=solid][/age=weathered][/door=open][/cover=test][/view=<視点>｜/cam=<位置と注視点と画角>]
  *
  * 後ろの「名前=値」は、初期の設定と違うものだけを書く。知らない名前や値は読み飛ばす。
  */
@@ -68,17 +68,19 @@ export function parseViewerHash(hash, { modeIds, presets }) {
     blinkMode: oneOf(["on", "solid"], extras.blink),
     weathering: oneOf(["weathered", "clean"], extras.age),
     doorsOpen: extras.door === undefined ? undefined : extras.door === "open",
+    cover: oneOf(["none", "test"], extras.cover),
     preset: oneOf(presets, extras.view),
     camera: (cam?.length === 6 || cam?.length === 7) && cam.every(Number.isFinite) ? cam : undefined,
   };
 }
 
 /** @param {{ preset?: string, camera?: number[] }} view 初期の視点なら両方とも省く */
-export function formatViewerHash({ modeId, paintMode, timeMode, blinkMode, weathering, doorsOpen }, { preset, camera } = {}) {
+export function formatViewerHash({ modeId, paintMode, timeMode, blinkMode, weathering, doorsOpen, cover }, { preset, camera } = {}) {
   return join([modeId, paintMode, timeMode], {
     blink: blinkMode === "solid" ? "solid" : undefined,
     age: weathering === "weathered" ? "weathered" : undefined,
     door: doorsOpen ? "open" : undefined,
+    cover: cover === "test" ? "test" : undefined,
     view: camera ? undefined : preset,
     cam: camera?.map((v) => +v.toFixed(2)).join(","),
   });

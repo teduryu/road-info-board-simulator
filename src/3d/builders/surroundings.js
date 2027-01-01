@@ -58,6 +58,7 @@ import {
   buildRockfallProtectionFence,
 } from "./equipment/roadside.js";
 import { buildPavementMarkings } from "./equipment/pavement-markings.js";
+import { buildAddedWorks } from "./added/index.js";
 import { makePrng } from "../utils/random.js";
 
 /** 型枠の模様1枚の実寸[m] */
@@ -444,7 +445,9 @@ export function buildSurroundings(newMats) {
   root.add(buildRoadSigns(mats));
 
   const streetLensMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 0.55, 0.55), toneMapped: false });
-  const lampR = buildStreetLamp(LAMP_PORTAL.x, LAMP_PORTAL.z, -1, mats.galvanized, mats.darkMetal, mats.stainless, streetLensMat);
+  // 坑口の1本は、開通のころに主流だった水銀灯のまま。高圧ナトリウム灯が広まるのは1975年ごろから
+  const mercuryLensMat = new THREE.MeshBasicMaterial({ toneMapped: false });
+  const lampR = buildStreetLamp(LAMP_PORTAL.x, LAMP_PORTAL.z, -1, mats.galvanized, mats.darkMetal, mats.stainless, mercuryLensMat, 0xc4e2ff);
   const lampL = buildStreetLamp(LAMP_BOARD.x, LAMP_BOARD.z, 1, mats.galvanized, mats.darkMetal, mats.stainless, streetLensMat);
   root.add(lampR.group, lampL.group);
 
@@ -632,6 +635,19 @@ export function buildSurroundings(newMats) {
   portalGroup.add(buildTunnelDepth(lampMats));
   portalGroup.add(buildOldSwitchBox(ARCH_RX - 0.13, -4.4, mats));
 
+  // ラジオの再放送に使う太いケーブル。案内の標識は、実例が見つからないので置いていない
+  const radioY = 4.55;
+  const radioX = -ARCH_RX * Math.sqrt(1 - ((radioY - ARCH_WALL_H) / ARCH_RY) ** 2) + 0.10;
+  const radioCable = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, boreLen - 1.2, 8).rotateX(Math.PI / 2), mats.darkMetal);
+  radioCable.position.set(radioX, radioY, -boreLen / 2);
+  portalGroup.add(radioCable);
+  const hangerGeo = new THREE.BoxGeometry(0.11, 0.022, 0.03);
+  for (let z = -1.2; z > -TUNNEL_LEN; z -= 1.6) {
+    const hanger = new THREE.Mesh(hangerGeo, mats.galvanized);
+    hanger.position.set(radioX - 0.045, radioY, z);
+    portalGroup.add(hanger);
+  }
+
   // 坑口から外へ漏れる光。坑内の明るさは tunnel-light.js が決めるので、坑外だけを照らす
   const portalSpillLight = new THREE.PointLight(0xff8a18, 2.2, 15.0, 1.75);
   portalSpillLight.position.set(0, 4.6, 1.4);
@@ -653,7 +669,7 @@ export function buildSurroundings(newMats) {
     portalMat,
     mats,
   });
-  root.add(terrain.group);
+  root.add(terrain.group, buildAddedWorks(terrain.sampleH));
   mapByWorldSize(root, portalMat, FORMWORK_SIZE);
 
   // =========================================================================
@@ -680,6 +696,7 @@ export function buildSurroundings(newMats) {
       isNight ? 1.45 : 0.60,
       isNight ? 0.32 : 0.54
     );
+    mercuryLensMat.color.setRGB(...(isNight ? [1.75, 2.25, 2.35] : [0.58, 0.61, 0.60]));
     lampR.light.intensity = isNight ? 17.0 : 0.0;
     lampL.light.intensity = isNight ? 15.0 : 0.0;
   }

@@ -85,7 +85,7 @@
 
 - **2D**: `#<機種>/<表示>/<塗装または板の種類>/<昼夜>[/blink=solid]`
   - 例: `#gen3-geom/jiko/shutoko/night` は、首都高C1・C2の事故の表示の夜
-- **3D**: `#<表示>/<塗装>/<昼夜>[/blink=solid][/age=weathered][/door=open][/view=<視点>]`
+- **3D**: `#<表示>/<塗装>/<昼夜>[/blink=solid][/age=weathered][/door=open][/cover=test][/view=<視点>]`
   - 視点を手で動かしたときは、`view` の代わりに `cam=<位置3つ>,<注視点3つ>,<画角>` が付く
   - 例: `#jiko/gray/night/view=driver`
 
@@ -120,6 +120,8 @@ src/3d/
     ├── tunnel-surfaces / tunnel-depth / tunnel-light           # 坑内の壁と路面、奥、光
     ├── portal-plates                                           # 坑口の扁額と工事の銘板
     ├── weathering                                              # 30年の汚れと錆。材質ごとに、場面の中の位置で決める
+    ├── interior / test-cover                                   # 表示板の扉の中、「試験中」の幕
+    ├── added/          # 30年のあいだに足された設備（電気室、電柱、地点標、国道番号、字幕式の情報板）
     ├── board-works / inspection-marks                          # 表示板の工事の跡、1999年の点検の跡
     └── equipment/      # 標識、ガードレールや照明、坑内の設備、路面標示
 ```
@@ -131,6 +133,7 @@ src/3d/
 - **数を減らす工夫**（`utils/optimize.js`）:
   - 同じ材質の動かない部品を1つにまとめる。道沿いのものは30mごとに分け、視界の外を描かない。
   - LEDの粒は、2.4m より離れたら面の少ない形にする。
+  - `added/` と `interior.js` は、いろいろな面を1枚の絵に並べ（`utils/atlas.js`）、形も1つにまとめる。部品を足しても、描く回数は増えない。
 - **影**: 太陽の影は、扉が動いたときと、視点が坑口側へ移ったときだけ描き直します。
 - **確かめるための入口**: ブラウザのコンソールから `__TIB_3D__.setPreset("driver")` や `__TIB_3D__.getStats()` を使えます。
 

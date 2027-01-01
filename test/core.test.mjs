@@ -33,7 +33,7 @@ test("2Dの古いURLと、おかしなURLを読める", () => {
 });
 
 test("3DのURLは、書いて読むと元に戻る", () => {
-  const state = { modeId: "kasai", paintMode: "brown", timeMode: "night", blinkMode: "solid", weathering: "weathered", doorsOpen: true };
+  const state = { modeId: "kasai", paintMode: "brown", timeMode: "night", blinkMode: "solid", weathering: "weathered", doorsOpen: true, cover: "test" };
   assert.deepEqual(defined(parse3d(formatViewerHash(state, { preset: "driver" }))), { ...state, preset: "driver" });
   assert.deepEqual(parse3d(formatViewerHash(state, { camera: [1, 2.5, -3, 0, 5, 0.25, 40] })).camera, [1, 2.5, -3, 0, 5, 0.25, 40]);
   assert.equal(formatViewerHash({ modeId: "sagyo", paintMode: "gray", timeMode: "day" }), "#sagyo/gray/day");
