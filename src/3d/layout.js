@@ -26,11 +26,12 @@ export const ROAD_START_Z = 165;
 export const ROAD_LEN = ROAD_START_Z - (PORTAL_Z - TUNNEL_LEN);
 export const ROAD_CENTER_Z = (ROAD_START_Z + PORTAL_Z - TUNNEL_LEN) / 2;
 export const APPROACH_LEN = ROAD_START_Z - PORTAL_Z;
-export const APPROACH_CENTER_Z = (ROAD_START_Z + PORTAL_Z) / 2;
 
 // 坑口前の切土（もたれ式擁壁＋法枠）は坑口から WALL_LEN まで。そこから WALL_TAPER で擁壁の高さを落とし、自然斜面へ移る
 export const WALL_LEN = 28.0;
 export const WALL_TAPER = 10.0;
+/** 歩道は擁壁の前だけにあり、ここから手前は路肩と側溝だけになる */
+export const WALK_END_Z = PORTAL_Z + WALL_LEN + WALL_TAPER;
 
 /** 擁壁の高さの割合（坑口側 1 → 擁壁の端 0.08） */
 export function wallHeightRatio(z) {

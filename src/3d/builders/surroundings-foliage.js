@@ -7,7 +7,7 @@
  */
 
 import * as THREE from "three";
-import { ROAD_START_Z } from "../layout.js";
+import { ROAD_START_Z, WALK_END_Z } from "../layout.js";
 import { heightCanvasToNormalTexture } from "./surroundings-pbr.js";
 import { makePrng } from "../utils/random.js";
 
@@ -612,6 +612,7 @@ export function buildPhotorealFoliage({ roadCx, portalZ, sampleH }) {
     const side = rand() > 0.5 ? 1 : -1;
     const z = portalZ + 0.8 + rand() * 24.5;
     const onSlope = rand() > 0.32;
+    if (onSlope && side > 0 && rand() < 0.86) continue; // 右はモルタル吹付け。割れ目の草だけ
     let x, y;
     if (onSlope) {
       x = roadCx + side * (6.4 + rand() * 6.8);
@@ -633,6 +634,14 @@ export function buildPhotorealFoliage({ roadCx, portalZ, sampleH }) {
     const x = roadCx + side * d;
     if (side < 0 && d < 5.9 && z > -1.7 && z < 1.2) continue; // 表示板の基礎・操作盤と非干渉
     grassSpots.push({ x, y: sampleH(x, z), z, sc: 0.6 + rand() * 0.95, rot: rand() * Math.PI * 2 });
+  }
+
+  // 歩道のない区間の路肩。柵の外側に寄って生える
+  for (let i = 0; i < 260; i++) {
+    const side = rand() < 0.5 ? -1 : 1;
+    const z = WALK_END_Z + 1 + rand() * (ROAD_START_Z - WALK_END_Z - 4);
+    if (side < 0 && z > -2.2 && z < 1.6) continue;
+    grassSpots.push({ x: roadCx + side * (4.85 + Math.pow(rand(), 0.8) * 0.65), y: 0.12, z, sc: 0.28 + rand() * 0.42, rot: rand() * Math.PI * 2 });
   }
 
   const grassInst = new THREE.InstancedMesh(grassGeo, grassMat, grassSpots.length);

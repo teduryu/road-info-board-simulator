@@ -115,7 +115,10 @@ src/3d/
 ├── utils/              # 描画の数を減らす処理、決まった並びの乱数
 └── builders/           # 部品ごとの組み立て
     ├── housing / upper-display / lower-display / lamps / mast / accessories   # 表示板
-    ├── surroundings / surroundings-terrain / -foliage / -pbr / tunnel-depth / tunnel-light   # 道路、山、木、トンネル
+    ├── surroundings / surroundings-terrain / -foliage / -pbr   # 道路、坑門、山、木
+    ├── road-shoulder / slope-shotcrete                         # 路肩と側溝、吹付けの斜面
+    ├── tunnel-surfaces / tunnel-depth / tunnel-light           # 坑内の壁と路面、奥、光
+    ├── portal-plates                                           # 坑口の扁額と工事の銘板
     └── equipment/      # 標識、ガードレールや照明、坑内の設備、路面標示
 ```
 

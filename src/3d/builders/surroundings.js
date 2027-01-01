@@ -1,17 +1,18 @@
 /**
- * 第3世代 横型TIB 周辺環境ビルダー（超精細 2車線アプローチ道路・道路付属設備・NATMトンネル坑口・山岳地形）
+ * 第3世代 横型TIB 周辺環境ビルダー（2車線の道路・道路付属設備・1970年の造りのトンネル坑口・山の地形）
  * - 3マップPBRアスファルト（わだち艶むら・ひび割れ・補修パッチ・骨材バンプ）＋街渠エプロン＋U字溝グレーチング
  * - equipment/ による国交省・道路協会準拠の道路付属設備・トンネル非常用設備・換気照明設備
- * - 実寸NATM馬蹄形コンクリート坑門・タイル目地腰壁・覆工打継目地・監査歩廊手すり・ケーブルラック
- * - surroundings-terrain.js による連続fBm山岳地形・実体3D法枠・もたれ式擁壁・多層有機樹木群
+ * - コンクリート坑門、タイルの腰壁、矢板工法の覆工（tunnel-surfaces.js）、坑口の板（portal-plates.js）、ケーブルラック
+ * - surroundings-terrain.js による山の地形、もたれ式擁壁、左の法枠、右のモルタル吹付け、路肩、林
  */
 
 import * as THREE from "three";
-import { GONA_700, GONA_900 } from "../../data/sign-outlines-3d.js";
 import { fillSignText } from "../canvas-text.js";
 import {
   BORE,
   PORTAL_Z,
+  ROAD_START_Z,
+  WALK_END_Z,
   TUNNEL_LEN,
   TUNNEL_DEPTH,
   HYDRANT_PITCH,
@@ -20,7 +21,6 @@ import {
   ROAD_LEN,
   ROAD_CENTER_Z,
   APPROACH_LEN,
-  APPROACH_CENTER_Z,
   GUARDRAIL_RUNS,
   LAMP_BOARD,
   LAMP_PORTAL,
@@ -31,13 +31,13 @@ import {
   buildRoadWearDecals,
   createWeatheredRoadLineTexture,
   createConcreteSlabPBR,
-  createCurbBlockPBR,
   createFormworkNormalMap,
-  createTunnelLiningPBR,
   buildGroundContactAOs,
 } from "./surroundings-pbr.js";
 import { buildTunnelDepth } from "./tunnel-depth.js";
 import { createTunnelLight } from "./tunnel-light.js";
+import { LINING_PERIOD, PAVEMENT_PERIOD, buildDripChannels, createConcretePavementMap, createLiningPBR } from "./tunnel-surfaces.js";
+import { buildPortalPlates } from "./portal-plates.js";
 import { buildRoadSigns } from "./equipment/road-signs.js";
 import {
   buildPortalPushButtonBox,
@@ -45,7 +45,7 @@ import {
   buildTunnelEmergencyPhone,
   buildTunnelExitGuideSign,
   buildJetFan,
-  buildTunnelGalleryAndLighting,
+  buildCableRackAndLighting,
 } from "./equipment/tunnel-equipment.js";
 import {
   buildWBeamGuardrailRun,
@@ -215,203 +215,6 @@ function createTunnelTileTexture() {
   return tex;
 }
 
-function createTunnelNameplatePBR() {
-  // 実物の国道・自動車専用道路 坑口扁額（鋳造アルミ／ブロンズ梨地＋浮き彫り文字＋雨だれ経年）
-  const w = 1024;
-  const h = 288;
-  const colorCanvas = document.createElement("canvas");
-  colorCanvas.width = w;
-  colorCanvas.height = h;
-  const ctx = colorCanvas.getContext("2d");
-
-  const bumpCanvas = document.createElement("canvas");
-  bumpCanvas.width = w;
-  bumpCanvas.height = h;
-  const bctx = bumpCanvas.getContext("2d");
-
-  // 1. 鋳造梨地（ダークブロンズ・スレート地）ベース
-  const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, "#2d312e");
-  grad.addColorStop(0.45, "#252927");
-  grad.addColorStop(1, "#1e2220");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, w, h);
-
-  bctx.fillStyle = "#484848";
-  bctx.fillRect(0, 0, w, h);
-
-  // 細かな鋳肌（梨地）ノイズ
-  let seed = 4729;
-  const rnd = () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-  for (let i = 0; i < 16000; i++) {
-    const px = rnd() * w;
-    const py = rnd() * h;
-    const v = rnd() > 0.5 ? 255 : 0;
-    ctx.fillStyle = `rgba(${v},${v},${v},${0.025 + rnd() * 0.035})`;
-    ctx.fillRect(px, py, 2, 2);
-    bctx.fillStyle = `rgba(${v},${v},${v},${0.12 + rnd() * 0.14})`;
-    bctx.fillRect(px, py, 2, 2);
-  }
-
-  // 1970年（昭和45年）竣工から30年分の雨だれ・排気煤・わずかな緑青くすみ
-  const patGrad = ctx.createLinearGradient(0, 0, 0, h);
-  patGrad.addColorStop(0, "rgba(42, 62, 52, 0.22)");
-  patGrad.addColorStop(0.25, "rgba(32, 42, 36, 0.08)");
-  patGrad.addColorStop(1, "rgba(18, 22, 20, 0.16)");
-  ctx.fillStyle = patGrad;
-  ctx.fillRect(0, 0, w, h);
-
-  for (let i = 0; i < 42; i++) {
-    const sx = 30 + rnd() * (w - 60);
-    const sw = 4 + rnd() * 14;
-    const sh = 40 + rnd() * 150;
-    const sg = ctx.createLinearGradient(sx, 0, sx, sh);
-    sg.addColorStop(0, `rgba(18, 20, 18, ${0.14 + rnd() * 0.14})`);
-    sg.addColorStop(1, "rgba(18, 20, 18, 0)");
-    ctx.fillStyle = sg;
-    ctx.fillRect(sx, 0, sw, sh);
-  }
-
-  // 2. 内側装飾リブ（鋳造浮き彫り細線・控えめなマットアルミ銀）
-  const drawEmbossedRect = (x, y, rw, rh, lw) => {
-    ctx.strokeStyle = "rgba(10, 12, 11, 0.72)";
-    ctx.lineWidth = lw;
-    ctx.strokeRect(x + 2, y + 3, rw, rh);
-    ctx.strokeStyle = "#b5bcc2";
-    ctx.lineWidth = lw;
-    ctx.strokeRect(x, y, rw, rh);
-    ctx.strokeStyle = "rgba(245, 248, 250, 0.45)";
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(x - 1, y - 1, rw, rh);
-
-    bctx.strokeStyle = "#e6e6e6";
-    bctx.lineWidth = lw + 2;
-    bctx.strokeRect(x, y, rw, rh);
-  };
-  drawEmbossedRect(24, 22, w - 48, h - 44, 5);
-
-  // 3. 浮き彫り文字描画ヘルパー（鋳造アルミ研磨面の立体感）
-  const drawCastText = (text, x, y, face, size, scaleX, faceGradTop, faceGradBot) => {
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(scaleX, 1.0);
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-
-    // 下側への鋳造ドロップシャドウ
-    ctx.fillStyle = "rgba(8, 10, 9, 0.78)";
-    fillSignText(ctx, face, size, text, 3, 4.5);
-    // 上縁のわずかな金属ハイライト
-    ctx.fillStyle = "rgba(245, 248, 252, 0.55)";
-    fillSignText(ctx, face, size, text, -1.2, -1.5);
-    // 表面マットアルミ研磨グラデーション
-    const fg = ctx.createLinearGradient(0, -45, 0, 45);
-    fg.addColorStop(0, faceGradTop);
-    fg.addColorStop(1, faceGradBot);
-    ctx.fillStyle = fg;
-    fillSignText(ctx, face, size, text, 0, 0);
-    ctx.restore();
-
-    // 対応するバンプマップ（浮き彫り高さ）
-    bctx.save();
-    bctx.translate(x, y);
-    bctx.scale(scaleX, 1.0);
-    bctx.textAlign = "center";
-    bctx.textBaseline = "middle";
-    bctx.fillStyle = "#f2f2f2";
-    fillSignText(bctx, face, size, text, 0, 0);
-    bctx.restore();
-  };
-
-  // 主表記：「新 国 見 ト ン ネ ル」（ゴナ系極太角ゴシック・ゆとりある字間）
-  drawCastText(
-    "国 見 ト ン ネ ル",
-    w / 2,
-    114,
-    GONA_900,
-    84,
-    1.04,
-    "#e4e8ec",
-    "#c2c8ce"
-  );
-
-  // 副表記：「延 長  1,240 m」（実物の国道トンネル扁額どおり延長のみを端正に配置）
-  drawCastText(
-    "延 長  1,240 m",
-    w / 2,
-    214,
-    GONA_700,
-    42,
-    1.02,
-    "#cfd5db",
-    "#aeb5bc"
-  );
-
-  const map = new THREE.CanvasTexture(colorCanvas);
-  map.colorSpace = THREE.SRGBColorSpace;
-  map.anisotropy = 4;
-
-  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
-  bumpMap.anisotropy = 4;
-
-  return { map, bumpMap };
-}
-
-function createConstructionPlaque1970Texture() {
-  // 昭和45年（1970年）3月竣工 トンネル建設銘板（諸元銘板・鋳造ブロンズ30年経年）
-  const w = 512;
-  const h = 384;
-  const c = document.createElement("canvas");
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext("2d");
-
-  const grad = ctx.createLinearGradient(0, 0, 0, h);
-  grad.addColorStop(0, "#31362f");
-  grad.addColorStop(0.5, "#262a25");
-  grad.addColorStop(1, "#1e211d");
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, w, h);
-
-  // 30年分の緑青・くすみ
-  const pat = ctx.createLinearGradient(0, 0, 0, h * 0.6);
-  pat.addColorStop(0, "rgba(58, 92, 74, 0.30)");
-  pat.addColorStop(1, "rgba(58, 92, 74, 0.0)");
-  ctx.fillStyle = pat;
-  ctx.fillRect(0, 0, w, h * 0.6);
-
-  ctx.strokeStyle = "#a9a38c";
-  ctx.lineWidth = 8;
-  ctx.strokeRect(14, 14, w - 28, h - 28);
-  ctx.strokeStyle = "rgba(180,174,150,0.5)";
-  ctx.lineWidth = 2;
-  ctx.strokeRect(24, 24, w - 48, h - 48);
-
-  ctx.textAlign = "center";
-  ctx.textBaseline = "middle";
-  ctx.fillStyle = "#d4ceb8";
-  fillSignText(ctx, GONA_900, 44, "国 見 ト ン ネ ル", w / 2, 78);
-
-  ctx.fillStyle = "#bfb8a0";
-  fillSignText(ctx, GONA_700, 28, "昭和45年3月 竣工", w / 2, 142);
-
-  ctx.textAlign = "left";
-  fillSignText(ctx, GONA_700, 26, "延　　長　　1,240 m", 86, 206);
-  fillSignText(ctx, GONA_700, 26, "幅　　員　　7.0 m", 86, 252);
-
-  ctx.textAlign = "center";
-  ctx.fillStyle = "#cfc8b0";
-  fillSignText(ctx, GONA_700, 26, "建 設 省 関 東 地 方 建 設 局", w / 2, 322);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-
 function createPortalSootPlumeTexture() {
   // 2000年（ディーゼル排ガス規制強化前）の30年分・坑口アーチ頂部黒煙煤プルーム
   const w = 512;
@@ -524,15 +327,6 @@ export function buildSurroundings(mats) {
     roughness: 0.88,
     metalness: 0.04,
   });
-  const tunnelLiningPBR = createTunnelLiningPBR();
-  const tunnelLiningMat = new THREE.MeshStandardMaterial({
-    map: tunnelLiningPBR.map,
-    normalMap: tunnelLiningPBR.normalMap,
-    normalScale: new THREE.Vector2(0.9, 0.9),
-    roughness: 0.94,
-    metalness: 0.02,
-    side: THREE.DoubleSide,
-  });
   const tunnelTileMat = new THREE.MeshStandardMaterial({
     map: createTunnelTileTexture(),
     roughness: 0.46,
@@ -591,7 +385,23 @@ export function buildSurroundings(mats) {
     roughness: 0.92,
     metalness: 0.06,
   });
-  layStrip(ROAD_CX, 0.002, 7.6, roadMat);
+  // アスファルトは坑口まで。坑内は、1970年のトンネルで多かったコンクリート舗装
+  const layRoad = (mat, zNear, zFar, toV) => {
+    const len = zNear - zFar;
+    const geo = new THREE.PlaneGeometry(7.6, len, 1, Math.round(len / 4));
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setY(i, toV(uv.getY(i) * len));
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.rotation.x = -Math.PI / 2;
+    mesh.position.set(ROAD_CX, 0.002, (zNear + zFar) / 2);
+    mesh.receiveShadow = true;
+    root.add(mesh);
+  };
+  layRoad(roadMat, ROAD_START_Z, PORTAL_Z, (m) => m / roadLen);
+  layRoad(
+    new THREE.MeshStandardMaterial({ map: createConcretePavementMap(7.6), roughness: 0.9 }),
+    PORTAL_Z, PORTAL_Z - TUNNEL_LEN - TUNNEL_DEPTH, (m) => m / PAVEMENT_PERIOD
+  );
   root.add(buildRoadWearDecals(ROAD_CX, PORTAL_Z), buildGroundContactAOs(PORTAL_Z));
 
   // 左右コンクリート街渠エプロン（外側線と縁石の間の排水帯）
@@ -612,37 +422,28 @@ export function buildSurroundings(mats) {
   });
   const grateGeo = new THREE.PlaneGeometry(0.28, 0.88);
   for (let z = 58; z >= PORTAL_Z + 1.5; z -= 8.0) {
-    [-0.84, 6.40].forEach((gx) => {
+    // 歩道のない区間では、側溝の蓋の列に混ざる
+    (z > WALK_END_Z ? [-1.13, 6.69] : [-0.84, 6.40]).forEach((gx) => {
       const gr = new THREE.Mesh(grateGeo, grateMat);
       gr.rotation.x = -Math.PI / 2;
-      gr.position.set(gx, 0.006, z);
+      gr.position.set(gx, z > WALK_END_Z ? 0.012 : 0.006, z);
       root.add(gr);
     });
   }
 
-  // 左右の管理用歩道・路肩コンクリート（アプローチ区間のみ）
-  const approachLen = APPROACH_LEN;
-  const approachCz = APPROACH_CENTER_Z;
-  const walkPBR = createConcreteSlabPBR(1, Math.round(approachLen / 2.08));
+  const walkPBR = createConcreteSlabPBR(1, Math.round(APPROACH_LEN / 2.08));
   const walkMat = new THREE.MeshStandardMaterial({
     map: walkPBR.map,
     normalMap: walkPBR.normalMap,
     normalScale: new THREE.Vector2(0.75, 0.75),
     roughness: 0.88,
   });
-  const leftWalk = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.14, approachLen), walkMat);
-  leftWalk.position.set(-1.74, 0.07, approachCz);
-  leftWalk.receiveShadow = true;
-  const rightWalk = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.14, approachLen), walkMat);
-  rightWalk.position.set(7.30, 0.07, approachCz);
-  rightWalk.receiveShadow = true;
-  root.add(leftWalk, rightWalk);
 
   // トンネル内部の左右監査廊（内空幅9.0mに厳密収容：幅0.76m・高さ0.22m）
   const inspectLen = TUNNEL_LEN + TUNNEL_DEPTH;
   const inspectGeo = new THREE.BoxGeometry(0.76, 0.22, inspectLen);
   const inspectUv = inspectGeo.attributes.uv;
-  for (let i = 0; i < inspectUv.count; i++) inspectUv.setY(i, inspectUv.getY(i) * (inspectLen / approachLen));
+  for (let i = 0; i < inspectUv.count; i++) inspectUv.setY(i, inspectUv.getY(i) * (inspectLen / APPROACH_LEN));
   const leftInspect = new THREE.Mesh(inspectGeo, walkMat);
   leftInspect.position.set(ROAD_CX - ARCH_RX + 0.38, 0.11, PORTAL_Z - inspectLen / 2);
   const rightInspect = new THREE.Mesh(inspectGeo, walkMat);
@@ -685,21 +486,6 @@ export function buildSurroundings(mats) {
   studLenses.instanceMatrix.needsUpdate = true;
   root.add(studBases, studLenses);
 
-  // 右側L型縁石
-  const curbPBR = createCurbBlockPBR(Math.round(approachLen / 0.605));
-  const rightCurb = new THREE.Mesh(
-    new THREE.BoxGeometry(0.18, 0.14, approachLen),
-    new THREE.MeshStandardMaterial({
-      map: curbPBR.map,
-      normalMap: curbPBR.normalMap,
-      normalScale: new THREE.Vector2(0.85, 0.85),
-      roughness: 0.86,
-    })
-  );
-  rightCurb.position.set(6.52, 0.07, approachCz);
-  rightCurb.receiveShadow = true;
-  root.add(rightCurb);
-
   // =========================================================================
   // 2. 実物仕様 道路付属設備（Gr-B-2Eガードレール・標識2基・TS8B-S照明灯2基）
   // =========================================================================
@@ -716,7 +502,7 @@ export function buildSurroundings(mats) {
   root.add(lampR.group, lampL.group);
 
   // =========================================================================
-  // 3. 実寸NATM 2車線コンクリート・トンネル坑門（at z = PORTAL_Z）
+  // 3. 2車線コンクリート・トンネル坑門（at z = PORTAL_Z）
   // =========================================================================
   const portalGroup = new THREE.Group();
   portalGroup.name = "Tunnel_Portal";
@@ -776,65 +562,7 @@ export function buildSurroundings(mats) {
   const archRing = new THREE.Mesh(new THREE.ExtrudeGeometry(ringShape, { depth: 0.15, bevelEnabled: false }), portalMat);
   portalGroup.add(archRing);
 
-  // 坑門扁額（鋳造ブロンズ地＋浮き彫り文字＋立体アルミ鋳造額縁＋四隅化粧ナット）
-  const npW = 3.24;
-  const npH = 0.92;
-  const npY = 7.62;
-  const npPBR = createTunnelNameplatePBR();
-  const npSideMat = new THREE.MeshStandardMaterial({
-    color: 0x262928,
-    roughness: 0.68,
-    metalness: 0.35,
-  });
-  const npFrontMat = new THREE.MeshStandardMaterial({
-    map: npPBR.map,
-    bumpMap: npPBR.bumpMap,
-    bumpScale: 0.018,
-    roughness: 0.56,
-    metalness: 0.32,
-  });
-  // 6面配列マテリアルにより、文字テクスチャは正面(+Z: index 4)のみに貼り天面への回り込みを完全に防止
-  const nameplate = new THREE.Mesh(
-    new THREE.BoxGeometry(npW, npH, 0.07),
-    [npSideMat, npSideMat, npSideMat, npSideMat, npFrontMat, npSideMat]
-  );
-  nameplate.position.set(0, npY, 0.045);
-  nameplate.castShadow = true;
-  nameplate.receiveShadow = true;
-  portalGroup.add(nameplate);
-
-  // 立体鋳造外枠ベゼル（上下左右4本のアルミ鋳造縁枠）
-  const npFrameMat = new THREE.MeshStandardMaterial({
-    color: 0x7b8288,
-    roughness: 0.48,
-    metalness: 0.55,
-  });
-  const frameT = 0.048;
-  const frameD = 0.095;
-  const topRail = new THREE.Mesh(new THREE.BoxGeometry(npW + frameT * 2, frameT, frameD), npFrameMat);
-  topRail.position.set(0, npY + npH / 2 + frameT / 2 - 0.008, 0.055);
-  const botRail = new THREE.Mesh(new THREE.BoxGeometry(npW + frameT * 2, frameT, frameD), npFrameMat);
-  botRail.position.set(0, npY - npH / 2 - frameT / 2 + 0.008, 0.055);
-  const leftRail = new THREE.Mesh(new THREE.BoxGeometry(frameT, npH, frameD), npFrameMat);
-  leftRail.position.set(-npW / 2 - frameT / 2 + 0.008, npY, 0.055);
-  const rightRail = new THREE.Mesh(new THREE.BoxGeometry(frameT, npH, frameD), npFrameMat);
-  rightRail.position.set(npW / 2 + frameT / 2 - 0.008, npY, 0.055);
-  [topRail, botRail, leftRail, rightRail].forEach((r) => {
-    r.castShadow = true;
-    r.receiveShadow = true;
-    portalGroup.add(r);
-  });
-
-  // 四隅の化粧キャップナット＋座金
-  const npWasherGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.012, 16).rotateX(Math.PI / 2);
-  const npBoltGeo = new THREE.CylinderGeometry(0.020, 0.020, 0.028, 6).rotateX(Math.PI / 2);
-  [[-1.44, 0.31], [1.44, 0.31], [-1.44, -0.31], [1.44, -0.31]].forEach(([bx, by]) => {
-    const nw = new THREE.Mesh(npWasherGeo, mats.stainless);
-    nw.position.set(bx, npY + by, 0.084);
-    const nb = new THREE.Mesh(npBoltGeo, mats.stainless);
-    nb.position.set(bx, npY + by, 0.096);
-    portalGroup.add(nw, nb);
-  });
+  portalGroup.add(buildPortalPlates({ nameY: 7.62, plaqueX: -ARCH_RX - 0.78, plaqueY: 2.68 }));
 
   // 左右ゼブラ反射板（坑口障害物標示：車道側へ下向き45度の「ハの字」・アルミ枠付き）
   const hazardLeftMat = new THREE.MeshStandardMaterial({
@@ -873,23 +601,6 @@ export function buildSurroundings(mats) {
   sootPlume.position.set(0, 7.25, 0.046);
   portalGroup.add(sootPlume);
 
-  // 昭和45年（1970年）竣工 建設銘板（諸元銘板・坑口左壁）
-  const plaqueFrame = new THREE.Mesh(
-    new THREE.BoxGeometry(0.56, 0.42, 0.028),
-    new THREE.MeshStandardMaterial({ color: 0x3b3d36, roughness: 0.65, metalness: 0.45 })
-  );
-  plaqueFrame.position.set(-ARCH_RX - 0.78, 2.68, 0.054);
-  const plaqueFace = new THREE.Mesh(
-    new THREE.PlaneGeometry(0.52, 0.38),
-    new THREE.MeshStandardMaterial({
-      map: createConstructionPlaque1970Texture(),
-      roughness: 0.58,
-      metalness: 0.38,
-    })
-  );
-  plaqueFace.position.set(-ARCH_RX - 0.78, 2.68, 0.070);
-  portalGroup.add(plaqueFrame, plaqueFace);
-
   // 左坑口脇 押ボタン式通報装置（P）＋赤色位置表示灯
   const sosLampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 0.22, 0.15), toneMapped: false });
   portalGroup.add(buildPortalPushButtonBox(-ARCH_RX - 0.72, 1.62, 0.10, mats, sosLampMat));
@@ -901,6 +612,10 @@ export function buildSurroundings(mats) {
   const liningPts = getTunnelArchPoints(28);
   const liningPos = [];
   const liningUV = [];
+  // 横は断面に沿った長さの割合、縦は奥行き
+  const alongArch = [0];
+  for (let i = 1; i < liningPts.length; i++) alongArch.push(alongArch[i - 1] + liningPts[i].distanceTo(liningPts[i - 1]));
+  const archLen = alongArch.at(-1);
   const liningIdx = [];
   const segZ = 24;
   const liningZ0 = portalThick - 0.02; // 坑門の厚みの分は、坑門の内面が見える
@@ -908,7 +623,7 @@ export function buildSurroundings(mats) {
     const depth = liningZ0 + (iz / segZ) * (boreLen - liningZ0);
     for (let ip = 0; ip < liningPts.length; ip++) {
       liningPos.push(liningPts[ip].x, liningPts[ip].y, -depth);
-      liningUV.push(ip / (liningPts.length - 1), depth / TUNNEL_LEN);
+      liningUV.push(alongArch[ip] / archLen, depth / LINING_PERIOD);
     }
   }
   const stride = liningPts.length;
@@ -921,6 +636,15 @@ export function buildSurroundings(mats) {
       liningIdx.push(a, b, d, b, c, d);
     }
   }
+  const liningPBR = createLiningPBR(archLen, ARCH_WALL_H + 0.14); // 継ぎ目はタイルのすぐ上
+  const tunnelLiningMat = new THREE.MeshStandardMaterial({
+    map: liningPBR.map,
+    normalMap: liningPBR.normalMap,
+    normalScale: new THREE.Vector2(0.8, 0.8),
+    roughness: 0.94,
+    metalness: 0.02,
+    side: THREE.DoubleSide,
+  });
   const liningGeo = new THREE.BufferGeometry();
   liningGeo.setIndex(liningIdx);
   liningGeo.setAttribute("position", new THREE.Float32BufferAttribute(liningPos, 3));
@@ -928,13 +652,8 @@ export function buildSurroundings(mats) {
   liningGeo.computeVertexNormals();
   portalGroup.add(new THREE.Mesh(liningGeo, tunnelLiningMat));
 
-  // 覆工コンクリート打継目地（セントル1スパン10.5mピッチ）
-  const jointMat = new THREE.MeshStandardMaterial({ color: 0x16181a, roughness: 0.95 });
-  [-10.5, -21.0].forEach((jz) => {
-    const jointCurvePts = liningPts.map((p) => new THREE.Vector3(p.x * 0.994, p.y * 0.996, jz));
-    const jCurve = new THREE.CatmullRomCurve3(jointCurvePts);
-    portalGroup.add(new THREE.Mesh(new THREE.TubeGeometry(jCurve, 32, 0.024, 6, false), jointMat));
-  });
+  // 水のしみ出す継ぎ目にかぶせた樋
+  portalGroup.add(buildDripChannels(liningPts, boreLen));
 
   // 坑内左右の白色タイル腰壁（目地＆下部排ガス汚れ付き）
   const tileWallGeo = new THREE.PlaneGeometry(boreLen, ARCH_WALL_H - 0.22);
@@ -962,14 +681,14 @@ export function buildSurroundings(mats) {
     portalGroup.add(buildTunnelExitGuideSign(ARCH_RX - 0.08, 2.02, -d, `${d} m`, false, mats));
   }
 
-  // 監査歩廊手すり＋ケーブルラック＋低圧ナトリウムランプ（SOX）トンネル照明灯具
+  // ケーブルラック＋低圧ナトリウムランプ（SOX）トンネル照明灯具
   // 低圧ナトリウム特有の単色に近い深い橙光（589nm・約1800K）
   const sodiumMat = new THREE.MeshBasicMaterial({
     color: new THREE.Color(2.5, 0.92, 0.08),
     toneMapped: false,
   });
-  buildTunnelGalleryAndLighting(portalGroup, ARCH_RX, TUNNEL_LEN, boreLen, mats, sodiumMat);
-  portalGroup.add(buildTunnelDepth(liningPts, { lamp: sodiumMat, joint: jointMat }));
+  buildCableRackAndLighting(portalGroup, TUNNEL_LEN, boreLen, mats, sodiumMat);
+  portalGroup.add(buildTunnelDepth(sodiumMat));
 
   // 坑口から外へ漏れる光。坑内の明るさは tunnel-light.js が決めるので、坑外だけを照らす
   const portalSpillLight = new THREE.PointLight(0xff8a18, 2.2, 15.0, 1.75);
@@ -984,7 +703,7 @@ export function buildSurroundings(mats) {
   tunnelLight.apply(root);
 
   // =========================================================================
-  // 5. 連続fBm山岳地形・立体3D法枠・もたれ式擁壁・多層有機樹木群
+  // 5. 山の地形、もたれ式擁壁、法枠とモルタル吹付け、路肩、林
   // =========================================================================
   const terrain = buildTerrainAndVegetation({
     roadCx: ROAD_CX,
