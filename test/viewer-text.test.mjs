@@ -62,3 +62,10 @@ test("古びさせる材質の種類が、すべて weathering.js にある", ()
   }
   assert.ok(checked > 15);
 });
+
+test("手書きの看板の文字が、すべて手書きの字形データにある", () => {
+  const code = readFileSync("src/3d/builders/nature/village-atlas.js", "utf8");
+  const texts = [...code.matchAll(/\{ text: "([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(texts.length >= 6);
+  for (const ch of texts.join("")) assert.ok(faces.TEGAKI[ch], `TEGAKI に「${ch}」がない`);
+});

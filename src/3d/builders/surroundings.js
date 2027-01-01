@@ -59,6 +59,7 @@ import {
 } from "./equipment/roadside.js";
 import { buildPavementMarkings } from "./equipment/pavement-markings.js";
 import { buildAddedWorks } from "./added/index.js";
+import { buildVillage } from "./nature/village.js";
 import { makePrng } from "../utils/random.js";
 
 /** 型枠の模様1枚の実寸[m] */
@@ -669,7 +670,8 @@ export function buildSurroundings(newMats) {
     portalMat,
     mats,
   });
-  root.add(terrain.group, buildAddedWorks(terrain.sampleH));
+  const village = buildVillage(terrain.sampleH);
+  root.add(terrain.group, village.group, buildAddedWorks(terrain.sampleH));
   mapByWorldSize(root, portalMat, FORMWORK_SIZE);
 
   // =========================================================================
@@ -678,6 +680,8 @@ export function buildSurroundings(newMats) {
   function setTimeMode(isNight) {
     // 低圧ナトリウムランプ（SOX）：昼間も入口緩和照明が深いオレンジで点灯、夜間は坑口外へ温かく漏れ出す
     tunnelLight.setTimeMode(isNight);
+    village.setTimeMode(isNight);
+    terrain.setTimeMode(isNight);
     portalSpillLight.intensity = isNight ? 9.5 : 2.2;
     portalSodiumLight.intensity = isNight ? 20.0 : 12.0;
     sodiumMat.color.setRGB(
